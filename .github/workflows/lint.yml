@@ -26,16 +26,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The download script is the installation method actionlint's documentation recommends.
-      - name: Download actionlint
-        id: actionlint
-        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
-      - name: Install just
-        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install actionlint and just
+        run: |
+          scripts/ci/install-actionlint.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Check workflows
-        env:
-          ACTIONLINT: ${{ steps.actionlint.outputs.executable }}
-        run: PATH="$(dirname "$ACTIONLINT"):$PATH" just lint-actionlint
+        run: just lint-actionlint
 
   zizmor:
     name: Workflow security (zizmor)
