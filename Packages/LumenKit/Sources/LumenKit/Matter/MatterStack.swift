@@ -249,6 +249,9 @@ public final class MatterStack {
     }
 
     func checkForFirmwareUpdate(on node: MatterNode) async {
+        #if DEBUG
+            if isDemo { return await DemoFirmware.check(node) }
+        #endif
         await firmwareUpdater.check(node)
     }
 
@@ -263,7 +266,11 @@ public final class MatterStack {
     }
 
     func installFirmwareUpdate(on node: MatterNode) async {
-        guard case .available(let update) = node.firmware, let lumenController else { return }
+        guard case .available(let update) = node.firmware else { return }
+        #if DEBUG
+            if isDemo { return await DemoFirmware.install(update, on: node) }
+        #endif
+        guard let lumenController else { return }
         await firmwareUpdater.install(
             update, on: node, providerNodeID: lumenController.nodeID, vendorID: FabricIdentity.vendorID)
     }

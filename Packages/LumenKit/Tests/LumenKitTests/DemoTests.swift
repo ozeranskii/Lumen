@@ -25,6 +25,28 @@
             #expect(byName["Desk Lamp"]?.supportsStartUpBehavior == true)
         }
 
+        @Test("A demo light finds and installs a firmware update")
+        func updatesFirmware() async throws {
+            DemoFirmware.step = .milliseconds(1)
+            defer { DemoFirmware.step = .milliseconds(800) }
+            let stack = MatterStack.demo()
+            let light = try #require(stack.lights.first { $0.name == "Hallway" })
+            #expect(light.supportsFirmwareUpdates)
+            #expect(light.info.firmware == DemoFirmware.installed.string)
+
+            await stack.checkForFirmwareUpdate(light)
+            let update = try #require(light.firmwareStatus.update)
+            #expect(light.firmwareStatus == .available(update))
+            #expect(update.softwareVersionString == DemoFirmware.latest.string)
+
+            await stack.installFirmwareUpdate(light)
+            #expect(light.firmwareStatus == .updated(update))
+            #expect(light.info.firmware == DemoFirmware.latest.string)
+
+            await stack.checkForFirmwareUpdate(light)
+            #expect(light.firmwareStatus == .upToDate)
+        }
+
         @Test("Commands change the simulated state")
         func commandsChangeState() async throws {
             let stack = MatterStack.demo()

@@ -143,6 +143,17 @@
             try requireReachable()
         }
 
+        /// Reports a new software version, as a device does when it restarts on new firmware.
+        func restart(on version: UInt32, named name: String) {
+            func path(_ attribute: MTRAttributeIDType) -> Path {
+                Path(endpoint: MatterNode.rootEndpoint, cluster: .basicInformationID, attribute: attribute)
+            }
+            set([
+                path(.clusterBasicInformationAttributeSoftwareVersionID): DataValue.unsigned(version),
+                path(.clusterBasicInformationAttributeSoftwareVersionStringID): DataValue.utf8String(name),
+            ])
+        }
+
         private func set(_ changes: [Path: [String: Any]]) {
             values.merge(changes) { _, new in new }
             observer?.connection(

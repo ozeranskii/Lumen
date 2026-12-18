@@ -63,6 +63,26 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit()
     }
 
+    func testFirmwareUpdate() throws {
+        try skipOnFirstMacOS27Release()
+        launch(showingLightSettings: true)
+        sidebarRow("Hallway").click()
+        let check = app.buttons["Check for Update"]
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        check.click()
+        let update = app.buttons["Update…"]
+        XCTAssertTrue(update.waitForExistence(timeout: 5))
+        try audit()
+
+        // The demo plays the update's steps in a few seconds.
+        update.click()
+        let confirm = app.sheets.buttons["Update"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.click()
+        XCTAssertTrue(app.buttons["Check Again"].waitForExistence(timeout: 20))
+        try audit()
+    }
+
     func testAddLight() throws {
         launch()
         menuItem("File", "Add Light from Another App…").click()
