@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/ci.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/lint.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/lint.yml/badge.svg" alt="Lint"></a>
+  <a href="https://github.com/ozeranskii/Lumen/actions/workflows/codeql.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/ozeranskii/Lumen"><img src="https://api.scorecard.dev/projects/github.com/ozeranskii/Lumen/badge" alt="OpenSSF Scorecard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-26.2%2B-blue?logo=apple" alt="macOS 26.2+">
