@@ -37,6 +37,7 @@ shellcheck := require("shellcheck")
 screencapture := require("screencapture")
 jq := require("jq")
 typos := require("typos")
+oxipng := require("oxipng")
 periphery := require("periphery")
 lychee := require("lychee")
 
@@ -304,11 +305,13 @@ screenshot name:
     {{ screencapture }} -l "$id" {{ quote(screenshots_dir / name + ".png") }}
     echo "{{ style("green") }}{{ screenshots_dir / name + ".png" }}{{ NORMAL }}"
 
-# Compose the README images in docs/images from the captures, and draw the app icon.
+# Compose the README images in docs/images from the captures, draw the app icon, and
+# recompress them without changing a pixel.
 [group("docs")]
 screenshots:
     swift scripts/screenshots/screenshots.swift compose {{ quote(screenshots_dir) }} docs/images
     swift scripts/screenshots/screenshots.swift icon {{ quote(debug_app) }} docs/images
+    {{ oxipng }} --opt max --strip safe --quiet docs/images/*.png
 
 # Refresh the bundled Matter PAA roots from the CSA ledger (takes a few minutes).
 [group("maintenance")]
