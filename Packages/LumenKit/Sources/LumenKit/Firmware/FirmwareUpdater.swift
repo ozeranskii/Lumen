@@ -121,7 +121,10 @@ final class FirmwareUpdater {
             node.firmware = .transferring(update, fraction)
         case .transferEnded(let error?):
             fail(nodeID, FirmwareError.transferFailed(error))
-        case .transferEnded(error: .none), .applying:
+        case .transferEnded(error: .none):
+            // The device checks the image, then asks to install it.
+            node.firmware = .transferring(update, 1)
+        case .applying:
             node.firmware = .installing(update)
         case .applied(let version) where version >= update.softwareVersion:
             cancel(nodeID: nodeID)

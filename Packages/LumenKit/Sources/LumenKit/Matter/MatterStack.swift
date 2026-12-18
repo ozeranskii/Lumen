@@ -47,7 +47,8 @@ public final class MatterStack {
         didSet { settings.set(allowUnverifiedDevices, forKey: LumenSettings.allowUnverifiedDevices) }
     }
 
-    @ObservationIgnored private var nodes: [MatterNode] = []
+    /// The nodes on Lumen's fabric, including any without lights.
+    @ObservationIgnored private(set) var nodes: [MatterNode] = []
     @ObservationIgnored private var lumenController: LumenController?
     @ObservationIgnored private var browser: CommissionableBrowser?
     @ObservationIgnored private let keyStore: KeyStore
@@ -244,7 +245,11 @@ public final class MatterStack {
     /// ``LightAccessory/firmwareStatus`` has the answer.
     public func checkForFirmwareUpdate(_ light: LightAccessory) async {
         guard light.supportsFirmwareUpdates else { return }
-        await firmwareUpdater.check(light.node)
+        await checkForFirmwareUpdate(on: light.node)
+    }
+
+    func checkForFirmwareUpdate(on node: MatterNode) async {
+        await firmwareUpdater.check(node)
     }
 
     /// Installs the available firmware update on the light's node.
@@ -253,11 +258,14 @@ public final class MatterStack {
     /// which installs it and restarts. ``LightAccessory/firmwareStatus`` follows the update;
     /// Lumen needs to stay open until the node has the image.
     public func installFirmwareUpdate(_ light: LightAccessory) async {
-        guard light.supportsFirmwareUpdates, case .available(let update) = light.firmwareStatus,
-            let lumenController
-        else { return }
+        guard light.supportsFirmwareUpdates else { return }
+        await installFirmwareUpdate(on: light.node)
+    }
+
+    func installFirmwareUpdate(on node: MatterNode) async {
+        guard case .available(let update) = node.firmware, let lumenController else { return }
         await firmwareUpdater.install(
-            update, on: light.node, providerNodeID: lumenController.nodeID, vendorID: FabricIdentity.vendorID)
+            update, on: node, providerNodeID: lumenController.nodeID, vendorID: FabricIdentity.vendorID)
     }
 
     // MARK: - Removing lights

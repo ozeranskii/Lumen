@@ -44,7 +44,6 @@ A native macOS app that controls Matter lights directly, from white and color bu
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
 - [Releases](#releases)
-- [Roadmap](#roadmap)
 - [License](#license)
 
 ## Features
@@ -60,6 +59,7 @@ A native macOS app that controls Matter lights directly, from white and color bu
 - **Identify Light:** the light blinks (Identify cluster).
 - **Live state:** updates arrive in real time through a Matter subscription, including changes made in Home.
 - **Device details:** manufacturer, model, firmware and serial number; for a light behind a bridge, those of the bridged device.
+- **Firmware updates:** Lumen looks up the device's newest firmware in the Matter registry and installs it over Matter as the device's OTA provider, after checking it against the checksum the manufacturer published. See [Firmware updates](#firmware-updates).
 - **Diagnostics:** everything the device reports, from its Thread signal, uptime, and reboots to every cluster and attribute, with a plain-text report for bug reports. See [Diagnostics](#diagnostics).
 - **Clean removal:** Lumen removes only its own fabric from the light (`RemoveFabric`); the light stays in other apps.
 - **System setup:** new lights are added with the system Matter setup flow (MatterSupport). macOS handles the QR code, Bluetooth discovery, and Thread credentials; the Home app isn't needed. Lights already in another app are added with a pairing code (Multi-Admin).
@@ -213,7 +213,7 @@ Lumen is dark only: the window is a dark stage, and the only color on it comes f
 
 - **All Lights and rooms** light the top of the stage with the color of each light that's on, and show a tile for each light, lit from its orb with its color and brightness. Click the orb on a tile to turn the light on or off, or the tile to open the light. The switch next to the title turns all of them on or off.
 - **A light's page** shows the light as a glowing orb; click it to turn the light on or off. Large sliders set brightness, color temperature and, on color lights, color and saturation, and scene tiles apply a scene. A light that only switches on and off shows just its power. The glow breathes while the light identifies itself.
-- **The settings inspector** (**View → Show Light Settings**, ⌃⌘I, or the inspector button at the trailing end of the toolbar on a light's page) opens beside the page and holds the light's name, room, power-on behavior, device details, and **Remove from Lumen…**. Press Escape to close it.
+- **The settings inspector** (**View → Show Light Settings**, ⌃⌘I, or the inspector button at the trailing end of the toolbar on a light's page) opens beside the page and holds the light's name, room, power-on behavior, firmware updates, device details, and **Remove from Lumen…**. Press Escape to close it.
 
 Animations follow the light's real changes, including changes made in other apps, and become simple fades with **Reduce Motion**. **Increase Contrast** makes borders solid, brightens secondary text, and dims the glows behind text, and **Reduce Transparency** makes the sidebar, toolbar, and menu bar panel opaque. Lumen keeps running when you close the window, so the menu bar extra stays available.
 
@@ -278,6 +278,16 @@ Widgets show each light as Lumen last saw it; Lumen updates them whenever a ligh
 - **Copy Report** copies all of it as text for a bug report, leaving out serial numbers, unique IDs, and operational certificates.
 
 Lights that share a device, such as a bridge's lights, share its diagnostics.
+
+### Firmware updates
+
+**Light Settings → Firmware Update** shows for devices that can update over Matter, which have the cluster for receiving updates (`OTA Software Update Requestor`).
+
+1. **Check for Update** asks the [CSA Distributed Compliance Ledger](https://csa-iot.org/certification/distributed-compliance-ledger/), where manufacturers record each certified software version, for a newer version of the device's product. Lumen offers a version only if the ledger marks it valid, it applies to the installed version, and the manufacturer published an HTTPS image address and a SHA-256 checksum.
+2. **Update…** downloads the image and checks its size, checksum, and Matter OTA header against the ledger; Lumen doesn't use an image that differs in any of them.
+3. Lumen then announces itself to the device as its OTA provider (`AnnounceOTAProvider`). The device downloads the image from Lumen over the Matter network (BDX), with the progress in the card, and asks Lumen before installing it. It restarts on the new firmware, and Lumen shows the version the device reports. Keep Lumen open until the download finishes.
+
+The update is for the whole device, so lights that share a device update together. Lights behind a bridge update through the bridge's own app. Many manufacturers publish images in the ledger only for some products, or update their devices through their own apps instead; Lumen then reports the firmware as up to date.
 
 ## Shortcuts and Siri
 
@@ -370,7 +380,7 @@ Design decisions follow Apple's documentation:
 
 ## Privacy and security
 
-- **No cloud, no accounts, no analytics.** Lumen talks only to your lights: over your local network, and over Thread through the border router. It has no server and makes no internet requests.
+- **No cloud, no accounts, no analytics.** Lumen talks only to your lights: over your local network, and over Thread through the border router. It has no server, and it goes to the internet only when you check for or install a firmware update: it asks the Distributed Compliance Ledger of the Connectivity Standards Alliance (CSA) for the device's newest version, sending only the vendor ID, product ID, and version numbers, and downloads the image from the address the manufacturer published there.
 - **Your own fabric.** Lumen is its own Matter administrator with its own root certificate authority. It doesn't share keys with Apple Home or a vendor, and removing a light from Lumen removes only Lumen's fabric.
 - **Keys stay on the Mac.** Fabric keys are P-256 keys generated in the Secure Enclave where available (otherwise in software) and stored in the data protection keychain, shared only with Lumen's own extensions through a keychain access group. Matter.framework's controller secrets go to the keychain too.
 - **Verified devices.** Lumen checks each light's device attestation against the CSA production PAA roots bundled with the app and refuses lights that fail, unless you turn on **Allow Unverified Devices** (meant only for your own or test devices).
@@ -419,11 +429,6 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 For now, releases contain **source code only**: build the release you want as described in [Building from source](#building-from-source). An unsigned download couldn't use the keychain and App Group entitlements Lumen relies on, so none is published.
 
 The release workflow is ready to attach a disk image signed with Developer ID and notarized by Apple once signing is set up; [RELEASING.md](RELEASING.md) describes the pipeline and how to verify a download with its checksums and build attestation.
-
-## Roadmap
-
-- **Matter groups** (multicast), so many lights change in the same instant. Matter.framework has no public API for group commands yet; until then Lumen sends each light its command concurrently.
-- **Firmware updates** (OTA). Matter.framework provides only the provider side (`MTROTAProviderDelegate`); Lumen would also need to fetch images from the CSA ledger and vendors. Apple Home already updates lights that are also in Home.
 
 ## License
 

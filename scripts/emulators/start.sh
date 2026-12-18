@@ -81,13 +81,7 @@ for device in "${devices[@]}"; do
 done
 echo
 
-# Base64 DER in a property list array: base64 has characters that only a quoted string
-# may hold. A PEM body is the DER in base64.
-der() { printf '"%s"' "$(base64 -i "$1" | tr -d '\n')"; }
-pem() { printf '"%s"' "$(sed '/-----/d' "$1" | tr -d '\n')"; }
-certificates="$sdk/credentials"
-LUMEN_DEVELOPMENT_PAA_ROOTS="($(der "$certificates/development/paa-root-certs/Chip-Test-PAA-FFF1-Cert.der"),$(der "$certificates/development/paa-root-certs/Chip-Test-PAA-NoVID-Cert.der"))"
-LUMEN_DEVELOPMENT_CD_SIGNERS="($(pem "$certificates/test/certification-declaration/Chip-Test-CD-Signing-Cert.pem"))"
-export LUMEN_DEVELOPMENT_PAA_ROOTS LUMEN_DEVELOPMENT_CD_SIGNERS
+# shellcheck source=scripts/emulators/development-attestation.sh
+source "$(dirname "$0")/development-attestation.sh" "$sdk"
 
 "$@"

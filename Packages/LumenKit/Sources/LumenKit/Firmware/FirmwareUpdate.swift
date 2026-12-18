@@ -63,7 +63,7 @@ public enum FirmwareStatus: Sendable, Equatable {
 }
 
 /// Why Lumen couldn't check for or install a firmware update.
-public enum FirmwareError: LocalizedError, Equatable {
+enum FirmwareError: LocalizedError, Equatable {
     /// The device hasn't reported its vendor, product or software version yet.
     case versionUnknown
     /// The Matter registry couldn't be reached or answered with an error.
@@ -77,7 +77,7 @@ public enum FirmwareError: LocalizedError, Equatable {
     /// The transfer to the device stopped, with the reason.
     case transferFailed(String)
 
-    public var errorDescription: String? {
+    var errorDescription: String? {
         switch self {
         case .versionUnknown:
             String(

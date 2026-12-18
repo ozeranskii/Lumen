@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Builds the Matter SDK's all-devices-app, which emulates Matter devices for testing, and
-# prints the path of the executable. A build that already exists is reused.
+# Builds an example app of the Matter SDK and prints the path of the executable. A build
+# that already exists is reused.
 #
-# Usage: scripts/emulators/build-matter-sdk.sh <SDK directory>
+# Usage: scripts/emulators/build-matter-sdk.sh <SDK directory> [all-devices | ota-requestor]
+#
+# all-devices, the default, emulates Matter devices for testing; ota-requestor is a device
+# that downloads firmware updates from an OTA provider, for testing Lumen's.
 #
 # The SDK is checked out at a pinned commit into <SDK directory>, with only the
 # submodules macOS needs. The first build downloads about 6 GB and takes around ten
@@ -13,9 +16,14 @@
 set -euo pipefail
 
 commit="d412545fa7212d8cdae58abbcec909b7610b609a"
-target="darwin-arm64-all-devices-no-ble"
-sdk="${1:?usage: build-matter-sdk.sh <SDK directory>}"
-app="$sdk/out/$target/all-devices-app"
+usage="usage: build-matter-sdk.sh <SDK directory> [all-devices | ota-requestor]"
+sdk="${1:?$usage}"
+case "${2:-all-devices}" in
+    all-devices) target="darwin-arm64-all-devices-no-ble" executable="all-devices-app" ;;
+    ota-requestor) target="darwin-arm64-ota-requestor-no-ble" executable="chip-ota-requestor-app" ;;
+    *) echo "$usage" >&2; exit 2 ;;
+esac
+app="$sdk/out/$target/$executable"
 
 if [[ -x "$app" && "$(git -C "$sdk" rev-parse HEAD)" == "$commit" ]]; then
     echo "$app"

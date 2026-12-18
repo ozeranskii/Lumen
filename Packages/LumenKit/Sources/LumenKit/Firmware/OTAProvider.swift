@@ -149,7 +149,7 @@ final class OTAProvider: NSObject {
 /// isolated (SE-0470).
 extension OTAProvider: @MainActor MTROTAProviderDelegate {
     func handleQueryImage(
-        forNodeID nodeID: NSNumber, controller: MTRDeviceController,
+        forNodeID nodeID: NSNumber, controller _: MTRDeviceController,
         params: MTROTASoftwareUpdateProviderClusterQueryImageParams,
         completion: @escaping (MTROTASoftwareUpdateProviderClusterQueryImageResponseParams?, (any Error)?) -> Void
     ) {
@@ -172,7 +172,7 @@ extension OTAProvider: @MainActor MTROTAProviderDelegate {
     }
 
     func handleApplyUpdateRequest(
-        forNodeID nodeID: NSNumber, controller: MTRDeviceController,
+        forNodeID nodeID: NSNumber, controller _: MTRDeviceController,
         params: MTROTASoftwareUpdateProviderClusterApplyUpdateRequestParams,
         completion: @escaping (MTROTASoftwareUpdateProviderClusterApplyUpdateResponseParams?, (any Error)?) -> Void
     ) {
@@ -185,7 +185,7 @@ extension OTAProvider: @MainActor MTROTAProviderDelegate {
     }
 
     func handleNotifyUpdateApplied(
-        forNodeID nodeID: NSNumber, controller: MTRDeviceController,
+        forNodeID nodeID: NSNumber, controller _: MTRDeviceController,
         params: MTROTASoftwareUpdateProviderClusterNotifyUpdateAppliedParams,
         completion: @escaping MTRStatusCompletion
     ) {
@@ -194,7 +194,7 @@ extension OTAProvider: @MainActor MTROTAProviderDelegate {
     }
 
     func handleBDXTransferSessionBegin(
-        forNodeID nodeID: NSNumber, controller: MTRDeviceController, fileDesignator: String, offset: NSNumber,
+        forNodeID nodeID: NSNumber, controller _: MTRDeviceController, fileDesignator: String, offset: NSNumber,
         completion: @escaping MTRStatusCompletion
     ) {
         do {
@@ -207,13 +207,13 @@ extension OTAProvider: @MainActor MTROTAProviderDelegate {
     }
 
     func handleBDXTransferSessionEnd(
-        forNodeID nodeID: NSNumber, controller: MTRDeviceController, metrics: MTRMetrics, error: (any Error)?
+        forNodeID nodeID: NSNumber, controller _: MTRDeviceController, metrics: MTRMetrics, error: (any Error)?
     ) {
         endTransfer(nodeID: nodeID.uint64Value, error: error)
     }
 
     func handleBDXQuery(
-        forNodeID nodeID: NSNumber, controller: MTRDeviceController, blockSize: NSNumber, blockIndex: NSNumber,
+        forNodeID nodeID: NSNumber, controller _: MTRDeviceController, blockSize: NSNumber, blockIndex: NSNumber,
         bytesToSkip: NSNumber, completion: @escaping (Data?, Bool) -> Void
     ) {
         let block = block(

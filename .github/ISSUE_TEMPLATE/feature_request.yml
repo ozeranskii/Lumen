@@ -4,7 +4,7 @@ labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: Thanks for the suggestion. Please check the [roadmap](https://github.com/ozeranskii/Lumen#roadmap) and the [existing issues](https://github.com/ozeranskii/Lumen/issues) first.
+      value: Thanks for the suggestion. Please check the [existing issues](https://github.com/ozeranskii/Lumen/issues) first.
   - type: textarea
     id: problem
     attributes:
