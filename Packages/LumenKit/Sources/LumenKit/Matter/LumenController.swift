@@ -69,7 +69,15 @@ final class LumenController {
             intermediateCertificate: nil,
             rootCertificate: fabric.rootCertificate
         )
-        parameters.productAttestationAuthorityCertificates = ProductAttestation.productionRoots
+        var attestationRoots = ProductAttestation.productionRoots
+        #if DEBUG
+            // Emulated test devices, when a debug build is launched to trust them.
+            if let development = DevelopmentAttestation.load() {
+                attestationRoots += development.productAttestationAuthorities
+                parameters.certificationDeclarationCertificates = development.certificationDeclarationSigners
+            }
+        #endif
+        parameters.productAttestationAuthorityCertificates = attestationRoots
         parameters.setOperationalCertificateIssuer(
             issuer, queue: DispatchQueue(label: "\(Log.subsystem).matter.issuer.\(role.rawValue)")
         )

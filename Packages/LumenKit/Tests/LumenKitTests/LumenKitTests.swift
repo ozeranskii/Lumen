@@ -541,3 +541,30 @@ struct LightSnapshotTests {
         #expect(try #require(store.snapshot(for: second.id)).isOn)
     }
 }
+
+#if DEBUG
+    @Suite struct DevelopmentAttestationTests {
+        private let defaults: UserDefaults
+        private let suite = "LumenKitTests.DevelopmentAttestation.\(UUID().uuidString)"
+
+        init() throws {
+            defaults = try #require(UserDefaults(suiteName: suite))
+        }
+
+        @Test func trustsNothingWithoutLaunchArguments() {
+            #expect(DevelopmentAttestation.load(from: defaults) == nil)
+        }
+
+        @Test func decodesTheCertificatesItIsGiven() {
+            let root = Data([0x30, 0x82, 0x01])
+            let signer = Data([0x30, 0x82, 0x02])
+            defaults.set([root.base64EncodedString()], forKey: DevelopmentAttestation.rootsKey)
+            defaults.set([signer.base64EncodedString(), "not base64"], forKey: DevelopmentAttestation.signersKey)
+            let expected = DevelopmentAttestation(
+                productAttestationAuthorities: [root], certificationDeclarationSigners: [signer]
+            )
+            #expect(DevelopmentAttestation.load(from: defaults) == expected)
+            defaults.removePersistentDomain(forName: suite)
+        }
+    }
+#endif

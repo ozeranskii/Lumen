@@ -22,6 +22,9 @@ debug_app := derived_data / "Build/Products/Debug/Lumen.app"
 # The UI tests' ad hoc build (Config/UITesting.xcconfig), apart from the signed one.
 ui_test_data := derived_data / "UITesting"
 ui_test_results := ui_test_data / "UITests.xcresult"
+# The Matter SDK, for its emulated devices, and the build of Lumen that commissions them.
+matter_sdk := cache_directory() / "Lumen" / "connectedhomeip"
+emulator_data := cache_directory() / "Lumen" / "Emulators"
 lsregister := "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
 # Tools resolved from PATH on first use; `just setup` installs them with Homebrew.
@@ -159,6 +162,24 @@ test-ui test="": generate
         -xcconfig Config/UITesting.xcconfig -derivedDataPath {{ quote(ui_test_data) }} \
         -resultBundlePath {{ quote(ui_test_results) }} \
         -only-testing:LumenUITests{{ if test != "" { "/AccessibilityAuditTests/" + test } else { "" } }}
+
+# Emulate one Matter device of each class Lumen supports and open a build that can add
+# them. The first run builds the Matter SDK's all-devices-app: about 6 GB, around ten
+# minutes.
+[arg("reset", long, value="true", help="Forget the devices' fabrics and state")]
+[group("test")]
+[script]
+emulators reset="false": generate
+    {{ if path_exists("Config/Signing.local.xcconfig") == "true" { "" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } }}
+    app="$(scripts/emulators/build-matter-sdk.sh {{ quote(matter_sdk) }})"
+    # A build of its own (Config/Emulators.xcconfig), so test devices never reach the
+    # Lumen in everyday use.
+    xcodebuild -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
+        -configuration Debug -xcconfig Config/Emulators.xcconfig \
+        -derivedDataPath {{ quote(emulator_data / "DerivedData") }} -allowProvisioningUpdates -quiet build
+    scripts/emulators/start.sh "$app" {{ quote(emulator_data / "devices") }} \
+        {{ quote(emulator_data / "DerivedData/Build/Products/Debug/Lumen.app") }} \
+        {{ if reset == "true" { "--reset" } else { "" } }}
 
 # Format Swift sources in place.
 [group("lint")]
