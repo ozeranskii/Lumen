@@ -67,6 +67,11 @@
             )
         }
 
+        /// Demo lights have no firmware to update.
+        func announceOTAProvider(providerNodeID: UInt64, vendorID: UInt16, requestorEndpoint: UInt16) async throws {
+            try requireReachable()
+        }
+
         func write(_ value: [String: Any], endpoint: UInt16, cluster: MTRClusterIDType, attribute: MTRAttributeIDType) {
             set([Path(endpoint: endpoint, cluster: cluster, attribute: attribute): value])
         }

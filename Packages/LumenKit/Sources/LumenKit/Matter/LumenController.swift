@@ -35,9 +35,14 @@ final class LumenController {
     /// The app creates the fabric on first launch; the setup extension only joins an
     /// existing one.
     ///
+    /// - Parameter otaProvider: The provider that sends firmware updates to devices, for
+    ///   the app's controller. The controller then advertises itself on the network, so
+    ///   devices can reach it to download an update.
     /// - Throws: ``LumenError/fabricMissing`` if the extension runs before the app has
     ///   created the fabric, or a key, certificate or Matter.framework error.
-    static func start(role: ControllerRole, keyStore: KeyStore, paths: AppPaths) throws -> LumenController {
+    static func start(
+        role: ControllerRole, keyStore: KeyStore, paths: AppPaths, otaProvider: OTAProvider? = nil
+    ) throws -> LumenController {
         try paths.prepare()
         let storedFabric = try keyStore.read(account: KeychainAccount.fabric)
         guard storedFabric != nil || role == .app else { throw LumenError.fabricMissing }
@@ -78,6 +83,10 @@ final class LumenController {
             }
         #endif
         parameters.productAttestationAuthorityCertificates = attestationRoots
+        if let otaProvider {
+            parameters.setOTAProviderDelegate(otaProvider, queue: .main)
+            parameters.shouldAdvertiseOperational = true
+        }
         parameters.setOperationalCertificateIssuer(
             issuer, queue: DispatchQueue(label: "\(Log.subsystem).matter.issuer.\(role.rawValue)")
         )

@@ -54,6 +54,9 @@ public final class MatterStack {
     @ObservationIgnored private let paths: AppPaths
     @ObservationIgnored private let registry: LightRegistry
     @ObservationIgnored private let settings: UserDefaults
+    @ObservationIgnored private lazy var firmwareUpdater = FirmwareUpdater(
+        directory: paths.root.appending(path: "Firmware", directoryHint: .isDirectory),
+        node: { [weak self] nodeID in self?.nodes.first { $0.nodeID == nodeID } })
     #if DEBUG
         /// A Boolean value that indicates whether the stack shows ``demo()`` lights, with no
         /// controller behind them.
@@ -83,7 +86,8 @@ public final class MatterStack {
         }
         status = .starting
         do {
-            let lumenController = try LumenController.start(role: .app, keyStore: keyStore, paths: paths)
+            let lumenController = try LumenController.start(
+                role: .app, keyStore: keyStore, paths: paths, otaProvider: firmwareUpdater.provider)
             self.lumenController = lumenController
             usesSecureEnclave = lumenController.usesSecureEnclave
             controllerNodeID = lumenController.nodeID
@@ -125,6 +129,7 @@ public final class MatterStack {
         if answered < leaving.count {
             Log.matter.notice("Erasing the fabric; \(leaving.count - answered) nodes didn't answer in time")
         }
+        for node in leaving { firmwareUpdater.cancel(nodeID: node.nodeID) }
         detachAll()
         lumenController?.shutdownAndErase()
         lumenController = nil
@@ -233,6 +238,28 @@ public final class MatterStack {
         browser = nil
     }
 
+    // MARK: - Firmware
+
+    /// Looks for a newer firmware version for the light's node in the Matter registry;
+    /// ``LightAccessory/firmwareStatus`` has the answer.
+    public func checkForFirmwareUpdate(_ light: LightAccessory) async {
+        guard light.supportsFirmwareUpdates else { return }
+        await firmwareUpdater.check(light.node)
+    }
+
+    /// Installs the available firmware update on the light's node.
+    ///
+    /// Lumen downloads the image, checks it against the registry, and sends it to the node,
+    /// which installs it and restarts. ``LightAccessory/firmwareStatus`` follows the update;
+    /// Lumen needs to stay open until the node has the image.
+    public func installFirmwareUpdate(_ light: LightAccessory) async {
+        guard light.supportsFirmwareUpdates, case .available(let update) = light.firmwareStatus,
+            let lumenController
+        else { return }
+        await firmwareUpdater.install(
+            update, on: light.node, providerNodeID: lumenController.nodeID, vendorID: FabricIdentity.vendorID)
+    }
+
     // MARK: - Removing lights
 
     /// Removes Lumen's fabric from the light's node and forgets the node.
@@ -252,6 +279,7 @@ public final class MatterStack {
         } catch let error where force {
             Log.matter.error("RemoveFabric failed; forgetting anyway: \(error.localizedDescription, privacy: .public)")
         }
+        firmwareUpdater.cancel(nodeID: node.nodeID)
         node.detach()
         lumenController?.controller.forgetDevice(withNodeID: NSNumber(value: node.nodeID))
         registry.remove(node.nodeID)
