@@ -30,7 +30,7 @@ Matter.framework writes its own messages to the same log; leave the predicate ou
 
 ## Development setup
 
-You need macOS 26.2 or later and Xcode 26.2 or later. The other tools, [just](https://just.systems), [XcodeGen](https://github.com/yonaskolb/XcodeGen), Vale, actionlint, zizmor, ShellCheck, typos, Periphery, and lychee, are listed in the `Brewfile`. See [Building from source](README.md#building-from-source) for the full steps, including signing with a free Personal Team.
+You need macOS 26.2 or later and Xcode 26.2 or later. The other tools, [just](https://just.systems), [XcodeGen](https://github.com/yonaskolb/XcodeGen), Vale, actionlint, zizmor, ShellCheck, typos, Periphery, lychee, and oxipng, are listed in the `Brewfile`. See [Building from source](README.md#building-from-source) for the full steps, including signing with a free Personal Team.
 
 ```sh
 brew install just
@@ -178,7 +178,7 @@ To make the images again:
    just screenshots
    ```
 
-   The script behind it, `scripts/screenshots/screenshots.swift`, writes lossless PNG files with the sRGB profile and no other metadata, sized at twice the width GitHub shows them.
+   The script behind it, `scripts/screenshots/screenshots.swift`, writes lossless PNG files with the sRGB profile and no other metadata, at the captures' Retina resolution, and oxipng then recompresses them without changing a pixel.
 
 ## Commits and pull requests
 

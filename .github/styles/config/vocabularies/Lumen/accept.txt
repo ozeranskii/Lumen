@@ -8,6 +8,7 @@ Lumen
 LumenKit
 Matter
 Multi-Admin
+oxipng
 reflashing
 ShellCheck
 Siri
