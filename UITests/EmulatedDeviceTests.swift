@@ -73,6 +73,8 @@ final class EmulatedDeviceTests: XCTestCase {
     private func add(_ device: String, expecting controls: Set<Control>) throws {
         let variable = "LUMEN_EMULATOR_" + device.uppercased().replacingOccurrences(of: "-", with: "_")
         let code = try XCTUnwrap(environment[variable], "No setup code for \(device)")
+        let sidebarRows = app.outlines["Sidebar"].outlineRows
+        let rowsBefore = sidebarRows.count
 
         menuItem("File", "Add Light from Another App…").click()
         let sheet = app.sheets.firstMatch
@@ -104,10 +106,28 @@ final class EmulatedDeviceTests: XCTestCase {
         let turnedOn = expectation(for: NSPredicate(format: "value == 1"), evaluatedWith: power)
         wait(for: [turnedOn], timeout: 10)
 
+        remove(device, leaving: rowsBefore, in: sidebarRows)
+    }
+
+    /// Removes the selected device and waits until the sidebar is back to the rows it had.
+    ///
+    /// Lumen first asks the device to leave its fabric, then forgets it. If the device
+    /// doesn't answer, the test fails and removes it from Lumen only, so it isn't left behind.
+    private func remove(_ device: String, leaving rows: Int, in sidebarRows: XCUIElementQuery) {
         menuItem("Light", "Remove from Lumen…").click()
-        let remove = app.buttons["Remove"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 5))
-        remove.click()
+        let dialog = app.sheets.firstMatch
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5), "\(device): no confirmation")
+        dialog.buttons["Remove"].click()
+        let fallback = app.sheets.buttons["Remove from Lumen Only"]
+        let deadline = Date.now.addingTimeInterval(30)
+        while sidebarRows.count != rows, Date.now < deadline {
+            if fallback.exists {
+                XCTFail("\(device) didn't leave Lumen's fabric")
+                fallback.click()
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertEqual(sidebarRows.count, rows, "\(device) wasn't removed")
     }
 
     private func menuItem(_ menu: String, _ item: String) -> XCUIElement {
