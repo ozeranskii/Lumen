@@ -133,8 +133,14 @@ struct LightSettingsPanel: View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Eyebrow("About")
             DetailList {
-                if light.sharesNode {
+                if light.sharesNode && !light.isBridged {
                     DetailRow(title: "Device", value: light.deviceName)
+                }
+                if let deviceType = light.deviceType {
+                    DetailRow(title: "Type", value: deviceType.localizedName)
+                }
+                if light.isBridged {
+                    DetailRow(title: "Bridge", value: light.deviceName)
                 }
                 DetailRow(title: "Manufacturer", value: light.info.vendor ?? "—")
                 DetailRow(title: "Model", value: light.info.product ?? "—")

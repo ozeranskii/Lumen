@@ -52,8 +52,67 @@ public struct LightCapabilities: OptionSet, Sendable, Hashable, Codable {
 /// The kind of device behind a light's endpoint.
 public enum LightKind: String, Sendable, Hashable, Codable {
     case light
-    /// A plug-in unit or mounted control that switches whatever is connected to it.
+    /// A plug-in unit that switches whatever is plugged into it.
     case outlet
+    /// A control mounted in a wall or ceiling that switches the load wired to it.
+    case mountedControl
+}
+
+/// The Matter device type of a light's endpoint, from the Matter Device Library
+/// specification's lighting and smart plug types.
+public enum LightDeviceType: String, Sendable, Hashable, Codable, CaseIterable {
+    case onOffLight
+    case dimmableLight
+    case colorTemperatureLight
+    case extendedColorLight
+    case onOffPlugInUnit
+    case dimmablePlugInUnit
+    case mountedOnOffControl
+    case mountedDimmableLoadControl
+
+    /// The device type's identifier.
+    var id: UInt32 {
+        switch self {
+        case .onOffLight: MatterDeviceType.onOffLight
+        case .dimmableLight: MatterDeviceType.dimmableLight
+        case .colorTemperatureLight: MatterDeviceType.colorTemperatureLight
+        case .extendedColorLight: MatterDeviceType.extendedColorLight
+        case .onOffPlugInUnit: MatterDeviceType.onOffPlugInUnit
+        case .dimmablePlugInUnit: MatterDeviceType.dimmablePlugInUnit
+        case .mountedOnOffControl: MatterDeviceType.mountedOnOffControl
+        case .mountedDimmableLoadControl: MatterDeviceType.mountedDimmableLoadControl
+        }
+    }
+
+    /// Every type, the one to show first when an endpoint lists several: lights before
+    /// plugs and mounted controls, and each type before the types it extends.
+    static let byPrecedence: [LightDeviceType] = [
+        .extendedColorLight, .colorTemperatureLight, .dimmableLight, .onOffLight,
+        .mountedDimmableLoadControl, .mountedOnOffControl, .dimmablePlugInUnit, .onOffPlugInUnit,
+    ]
+
+    /// The kind of device the type stands for.
+    public var kind: LightKind {
+        switch self {
+        case .onOffLight, .dimmableLight, .colorTemperatureLight, .extendedColorLight: .light
+        case .onOffPlugInUnit, .dimmablePlugInUnit: .outlet
+        case .mountedOnOffControl, .mountedDimmableLoadControl: .mountedControl
+        }
+    }
+
+    /// The device type's name, as the specification gives it, for the current locale.
+    public var localizedName: String {
+        switch self {
+        case .onOffLight: String(localized: "On/Off Light", bundle: .module)
+        case .dimmableLight: String(localized: "Dimmable Light", bundle: .module)
+        case .colorTemperatureLight: String(localized: "Color Temperature Light", bundle: .module)
+        case .extendedColorLight: String(localized: "Extended Color Light", bundle: .module)
+        case .onOffPlugInUnit: String(localized: "On/Off Plug-in Unit", bundle: .module)
+        case .dimmablePlugInUnit: String(localized: "Dimmable Plug-in Unit", bundle: .module)
+        case .mountedOnOffControl: String(localized: "Mounted On/Off Control", bundle: .module)
+        case .mountedDimmableLoadControl: String(localized: "Mounted Dimmable Load Control", bundle: .module)
+        }
+    }
 }
 
 /// A color as hue and saturation, each from 0 to 1.
@@ -112,10 +171,18 @@ struct EndpointDescription: Sendable, Hashable {
             || !deviceTypes.isDisjoint(with: MatterDeviceType.lights.union(MatterDeviceType.outlets))
     }
 
-    var kind: LightKind {
-        deviceTypes.isDisjoint(with: MatterDeviceType.outlets) || !deviceTypes.isDisjoint(with: MatterDeviceType.lights)
-            ? .light : .outlet
+    /// The endpoint's most specific lighting or smart plug device type, or `nil` if it
+    /// lists none.
+    ///
+    /// An endpoint can list more than one; a light type wins over the others, and a type
+    /// with more features over the ones it extends, so an Extended Color Light that also
+    /// lists Dimmable Light counts as an Extended Color Light.
+    var deviceType: LightDeviceType? {
+        LightDeviceType.byPrecedence.first { deviceTypes.contains($0.id) }
     }
+
+    /// The kind of device, from its device type; an endpoint without one counts as a light.
+    var kind: LightKind { deviceType?.kind ?? .light }
 
     /// A Boolean value that indicates whether the endpoint stands for a device behind a bridge.
     var isBridged: Bool { deviceTypes.contains(MatterDeviceType.bridgedNode) }

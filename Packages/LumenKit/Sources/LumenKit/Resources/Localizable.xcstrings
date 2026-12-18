@@ -32,6 +32,16 @@
         }
       }
     },
+    "Color Temperature Light" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа с цветовой температурой"
+          }
+        }
+      }
+    },
     "Could not verify the device’s authenticity (Matter attestation)." : {
       "localizations" : {
         "ru" : {
@@ -48,6 +58,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дневной свет"
+          }
+        }
+      }
+    },
+    "Dimmable Light" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа с диммером"
+          }
+        }
+      }
+    },
+    "Dimmable Plug-in Unit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розетка с диммером"
+          }
+        }
+      }
+    },
+    "Extended Color Light" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цветная лампа"
           }
         }
       }
@@ -122,6 +162,26 @@
         }
       }
     },
+    "Mounted Dimmable Load Control" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встраиваемый диммер"
+          }
+        }
+      }
+    },
+    "Mounted On/Off Control" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встраиваемый выключатель"
+          }
+        }
+      }
+    },
     "Night Light" : {
       "localizations" : {
         "ru" : {
@@ -138,6 +198,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Океан"
+          }
+        }
+      }
+    },
+    "On/Off Light" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа без диммера"
+          }
+        }
+      }
+    },
+    "On/Off Plug-in Unit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розетка"
           }
         }
       }

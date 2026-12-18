@@ -19,9 +19,37 @@ extension LightKind {
     /// The symbol's shape changes too, so color isn't the only cue.
     func symbolName(isOn: Bool, isReachable: Bool) -> String {
         switch self {
-        case .outlet: isOn && isReachable ? "powerplug.fill" : "powerplug"
         case .light where !isReachable: "lightbulb.slash"
         case .light: isOn ? "lightbulb.fill" : "lightbulb"
+        case .outlet: isOn && isReachable ? "powerplug.fill" : "powerplug"
+        case .mountedControl: isOn && isReachable ? "lightswitch.on.fill" : "lightswitch.off"
+        }
+    }
+}
+
+extension View {
+    /// Animates a light's symbol as the device it stands for turns on or off.
+    ///
+    /// Symbols change with Magic Replace, which keeps what the two have in common, so a
+    /// mounted control's rocker flips in place. A bulb then bounces up as it lights, and a
+    /// plug bounces down as if pushed into its socket. With Reduce Motion, symbols change
+    /// without moving.
+    func powerEffect(_ kind: LightKind, isOn: Bool, reduceMotion: Bool) -> some View {
+        modifier(PowerEffect(kind: kind, isOn: isOn))
+            .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
+            .symbolEffectsRemoved(reduceMotion)
+    }
+}
+
+private struct PowerEffect: ViewModifier {
+    let kind: LightKind
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        switch kind {
+        case .light: content.symbolEffect(.bounce.up, value: isOn)
+        case .outlet: content.symbolEffect(.bounce.down, value: isOn)
+        case .mountedControl: content
         }
     }
 }

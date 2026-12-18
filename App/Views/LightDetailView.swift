@@ -96,7 +96,8 @@ private struct LightHero: View {
             .toggleStyle(
                 LightPowerToggleStyle { isOn in
                     LightGlow(
-                        symbol: light.symbolName, glow: light.glowColor, brightness: light.brightness, isOn: isOn,
+                        symbol: light.symbolName, kind: light.kind, glow: light.glowColor, brightness: light.brightness,
+                        isOn: isOn,
                         isPulsing: light.isIdentifying, diameter: Layout.heroOrb)
                 }
             )

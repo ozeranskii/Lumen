@@ -1,3 +1,4 @@
+import LumenKit
 import SwiftUI
 
 // The visual building blocks of Lumen's controls. They take plain values, not lights,
@@ -202,6 +203,8 @@ struct CapsuleSlider: View {
 /// itself, in step with the blinking light.
 struct LightGlow: View {
     let symbol: String
+    /// The kind of device, for how the symbol moves as it turns on or off.
+    var kind: LightKind = .light
     /// The color of the emitted light.
     let glow: Color
     let brightness: Double
@@ -223,7 +226,7 @@ struct LightGlow: View {
             } else {
                 halo
             }
-            LightOrb(symbol: symbol, glow: glow, brightness: brightness, isOn: isOn, diameter: diameter)
+            LightOrb(symbol: symbol, kind: kind, glow: glow, brightness: brightness, isOn: isOn, diameter: diameter)
         }
         .frame(width: diameter * 2, height: diameter * 2)
         .animation(Motion.power(reduceMotion: reduceMotion), value: isOn)
@@ -247,6 +250,8 @@ struct LightGlow: View {
 /// on, an unlit glass bulb while it's off.
 struct LightOrb: View {
     let symbol: String
+    /// The kind of device, for how the symbol moves as it turns on or off.
+    var kind: LightKind = .light
     let glow: Color
     var brightness: Double = 1
     let isOn: Bool
@@ -277,9 +282,7 @@ struct LightOrb: View {
                 .font(.system(size: diameter * 0.42, weight: .medium))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(isOn ? Color.black.opacity(0.62) : Color.textTertiary)
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: isOn)
-                .symbolEffectsRemoved(reduceMotion)
+                .powerEffect(kind, isOn: isOn, reduceMotion: reduceMotion)
         }
         .animation(Motion.power(reduceMotion: reduceMotion), value: isOn)
         .frame(width: diameter, height: diameter)

@@ -69,8 +69,13 @@ public final class LightAccessory: Identifiable {
     /// The name Lumen stores for a light that shares its node with other lights.
     public internal(set) var customName: String?
 
+    /// The light's Matter device type, or `nil` if its endpoint lists none Lumen knows.
+    public private(set) var deviceType: LightDeviceType?
+    /// A Boolean value that indicates whether the light is behind a bridge, such as a
+    /// Zigbee light that a hub brings into Matter.
+    public private(set) var isBridged = false
+
     @ObservationIgnored let node: MatterNode
-    private var isBridged = false
     private var bridgedLabel: String?
     private var bridgedInfo = Info()
     private var bridgedReachable = true
@@ -243,6 +248,7 @@ public final class LightAccessory: Identifiable {
     func update(description: EndpointDescription) {
         endpointDescription = description
         kind = description.kind
+        deviceType = description.deviceType
         isBridged = description.isBridged
         supportsIdentify = description.serverClusters.contains(Cluster.identifyID.rawValue)
         updateCapabilities()
