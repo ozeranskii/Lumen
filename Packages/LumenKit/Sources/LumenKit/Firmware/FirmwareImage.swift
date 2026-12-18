@@ -25,7 +25,8 @@ struct FirmwareImage: Sendable, Equatable {
         } else {
             let downloaded: URL
             do {
-                let (location, response) = try await URLSession(configuration: .ephemeral).download(from: update.imageURL)
+                let (location, response) = try await URLSession(configuration: .ephemeral).download(
+                    from: update.imageURL)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw FirmwareError.registryUnavailable }
                 downloaded = location
             } catch let error as FirmwareError {

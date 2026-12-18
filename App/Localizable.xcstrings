@@ -1,26 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Bridge" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мост"
-          }
-        }
-      }
-    },
-    "Type" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тип"
-          }
-        }
-      }
-    },
     "“%@” will move to the new room." : {
       "localizations" : {
         "ru" : {
@@ -367,6 +347,16 @@
         }
       }
     },
+    "Bridge" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мост"
+          }
+        }
+      }
+    },
     "Brightness" : {
       "localizations" : {
         "ru" : {
@@ -427,12 +417,42 @@
         }
       }
     },
+    "Check Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить снова"
+          }
+        }
+      }
+    },
+    "Check for Update" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить обновление"
+          }
+        }
+      }
+    },
     "Check that it has power and isn’t switched off at the wall, and that your Thread border router is on and on the same network as this Mac." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверьте, что на лампу подаётся питание и она не выключена выключателем, а пограничный маршрутизатор Thread включён и находится в той же сети, что и этот Mac."
+          }
+        }
+      }
+    },
+    "Checking for an update…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск обновления…"
           }
         }
       }
@@ -733,6 +753,16 @@
         }
       }
     },
+    "Downloading the update…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка обновления…"
+          }
+        }
+      }
+    },
     "End Device" : {
       "localizations" : {
         "ru" : {
@@ -839,6 +869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прошивка"
+          }
+        }
+      }
+    },
+    "Firmware Update" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновление прошивки"
           }
         }
       }
@@ -983,6 +1023,26 @@
         }
       }
     },
+    "Installed version %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установлена версия %@."
+          }
+        }
+      }
+    },
+    "Installing. The device restarts when it’s done." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установка. Когда она закончится, устройство перезапустится."
+          }
+        }
+      }
+    },
     "Instant" : {
       "localizations" : {
         "ru" : {
@@ -999,6 +1059,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Интерфейс %@"
+          }
+        }
+      }
+    },
+    "Keep Lumen open until the device has the update." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не закрывайте Lumen, пока устройство не получит обновление."
           }
         }
       }
@@ -1149,6 +1219,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lumen"
+          }
+        }
+      }
+    },
+    "Lumen asks the Matter registry for the device’s newest firmware, sending only its vendor, product and version numbers." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen узнаёт о новой прошивке в реестре Matter и передаёт туда только коды производителя, модели и номер версии."
           }
         }
       }
@@ -1756,6 +1836,16 @@
         }
       }
     },
+    "Release Notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что нового"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "ru" : {
@@ -2012,6 +2102,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Безопасность"
+          }
+        }
+      }
+    },
+    "Sending the update" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передача обновления"
+          }
+        }
+      }
+    },
+    "Sending the update to the device…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передача обновления на устройство…"
           }
         }
       }
@@ -2342,6 +2452,26 @@
         }
       }
     },
+    "The device downloads the update from Lumen, then restarts to install it and is off for a moment. Keep Lumen open until the download finishes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройство загрузит обновление из Lumen, а затем перезапустится, чтобы установить его, и ненадолго выключится. Не закрывайте Lumen, пока загрузка не закончится."
+          }
+        }
+      }
+    },
+    "The firmware is up to date." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установлена последняя прошивка."
+          }
+        }
+      }
+    },
     "The light can’t dim." : {
       "localizations" : {
         "ru" : {
@@ -2490,6 +2620,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В этой комнате больше нет ламп Lumen."
+          }
+        }
+      }
+    },
+    "The update is for the whole device, “%@”, with all its lights." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновление устанавливается на всё устройство «%@» со всеми его лампами."
           }
         }
       }
@@ -2754,6 +2894,16 @@
         }
       }
     },
+    "Type" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тип"
+          }
+        }
+      }
+    },
     "Unassigned" : {
       "localizations" : {
         "ru" : {
@@ -2780,6 +2930,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Работает"
+          }
+        }
+      }
+    },
+    "Update" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить"
+          }
+        }
+      }
+    },
+    "Update “%@” to version %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Update “%1$@” to version %2$@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить «%1$@» до версии %2$@?"
+          }
+        }
+      }
+    },
+    "Update…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить…"
+          }
+        }
+      }
+    },
+    "Updated to version %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновлено до версии %@."
           }
         }
       }
@@ -2834,12 +3030,32 @@
         }
       }
     },
+    "Version %@ is available." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступна версия %@."
+          }
+        }
+      }
+    },
     "Very Smooth" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Очень плавно"
+          }
+        }
+      }
+    },
+    "Waiting for the device…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ожидание устройства…"
           }
         }
       }

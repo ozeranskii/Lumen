@@ -80,11 +80,18 @@ public enum FirmwareError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .versionUnknown:
-            String(localized: "The device hasn’t reported its firmware version yet. Try again in a moment.", bundle: .module)
+            String(
+                localized: "The device hasn’t reported its firmware version yet. Try again in a moment.",
+                bundle: .module)
         case .registryUnavailable:
-            String(localized: "Couldn’t reach the Matter registry. Check the internet connection and try again.", bundle: .module)
+            String(
+                localized: "Couldn’t reach the Matter registry. Check the internet connection and try again.",
+                bundle: .module)
         case .imageMismatch:
-            String(localized: "The downloaded update doesn’t match what the manufacturer published, so Lumen didn’t use it.", bundle: .module)
+            String(
+                localized:
+                    "The downloaded update doesn’t match what the manufacturer published, so Lumen didn’t use it.",
+                bundle: .module)
         case .deviceDidNotAsk:
             String(localized: "The device didn’t ask for the update. Make sure it’s on and try again.", bundle: .module)
         case .deviceDeclined:

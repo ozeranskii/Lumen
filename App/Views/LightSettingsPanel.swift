@@ -22,6 +22,9 @@ struct LightSettingsPanel: View {
                     if light.supportsStartUpBehavior {
                         behaviorCard
                     }
+                    if light.supportsFirmwareUpdates {
+                        FirmwareCard(light: light)
+                    }
                     aboutCard
                     Button("Remove from Lumen…", role: .destructive) {
                         appState.lightPendingRemoval = light

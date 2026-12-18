@@ -35,7 +35,8 @@ struct FirmwareCatalog: Sendable {
         let newer = list.modelVersions.softwareVersions.filter { $0 > installedVersion }.sorted(by: >)
         for version in newer.prefix(Self.versionsToTry) {
             guard let entry: VersionEntry = try await decode(product.appending(path: "\(version)")) else { continue }
-            if let update = entry.modelVersion.update(vendorID: vendorID, productID: productID, from: installedVersion) {
+            if let update = entry.modelVersion.update(vendorID: vendorID, productID: productID, from: installedVersion)
+            {
                 return update
             }
         }

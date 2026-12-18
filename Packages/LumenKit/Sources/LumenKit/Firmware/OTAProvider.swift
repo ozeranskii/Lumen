@@ -157,7 +157,8 @@ extension OTAProvider: @MainActor MTROTAProviderDelegate {
         let bdx = NSNumber(value: MTROTASoftwareUpdateProviderDownloadProtocol.bdxSynchronous.rawValue)
         if let offer = offer(
             nodeID: nodeID.uint64Value, vendorID: params.vendorID.uint16Value, productID: params.productID.uint16Value,
-            softwareVersion: params.softwareVersion.uint32Value, supportsBDX: params.protocolsSupported.contains { ($0 as? NSNumber) == bdx })
+            softwareVersion: params.softwareVersion.uint32Value,
+            supportsBDX: params.protocolsSupported.contains { ($0 as? NSNumber) == bdx })
         {
             response.status = NSNumber(value: MTROTASoftwareUpdateProviderStatus.updateAvailable.rawValue)
             response.imageURI = offer.designator

@@ -44,7 +44,8 @@ struct FirmwareCatalogTests {
 
     @Test func findsTheNewestApplicableVersion() async throws {
         let update = try #require(
-            try await catalog(version3: Self.version3()).latestUpdate(vendorID: 4874, productID: 80, installedVersion: 1))
+            try await catalog(version3: Self.version3()).latestUpdate(
+                vendorID: 4874, productID: 80, installedVersion: 1))
         #expect(update.softwareVersion == 3)
         #expect(update.softwareVersionString == "3.0")
         #expect(update.imageURL == URL(string: "https://example.com/3.ota"))
@@ -73,12 +74,14 @@ struct FirmwareCatalogTests {
     }
 
     @Test(arguments: [
-        Self.version3().replacingOccurrences(of: #""softwareVersionValid":true"#, with: #""softwareVersionValid":false"#),
+        Self.version3().replacingOccurrences(
+            of: #""softwareVersionValid":true"#, with: #""softwareVersionValid":false"#),
         Self.version3().replacingOccurrences(of: "https://example.com/3.ota", with: "http://example.com/3.ota"),
         Self.version3().replacingOccurrences(of: #""otaChecksumType":1"#, with: #""otaChecksumType":7"#),
     ])
     func skipsAVersionLumenCannotVerify(record: String) async throws {
-        let update = try await catalog(version3: record).latestUpdate(vendorID: 4874, productID: 80, installedVersion: 1)
+        let update = try await catalog(version3: record).latestUpdate(
+            vendorID: 4874, productID: 80, installedVersion: 1)
         #expect(update == nil)
     }
 
@@ -164,17 +167,18 @@ struct OTAProviderTests {
     }
 
     @Test func offersTheStagedImageToItsNode() {
-        let offer = provider.offer(nodeID: nodeID, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true)
+        let offer = provider.offer(
+            nodeID: nodeID, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true)
         #expect(offer == .init(designator: "65521-32769-2.ota", softwareVersion: 2, softwareVersionString: "2.0"))
         #expect(events.list == [.queried(accepted: true)])
     }
 
     @Test(arguments: [
-        (UInt64(42), UInt16(0xFFF1), UInt16(0x8001), UInt32(2), true),  // already on version 2
-        (UInt64(42), UInt16(0xFFF1), UInt16(0x8002), UInt32(1), true),  // another product
-        (UInt64(42), UInt16(0xFFF2), UInt16(0x8001), UInt32(1), true),  // another vendor
-        (UInt64(42), UInt16(0xFFF1), UInt16(0x8001), UInt32(1), false),  // no BDX
-        (UInt64(7), UInt16(0xFFF1), UInt16(0x8001), UInt32(1), true),  // another node
+        (UInt64(42), UInt16(0xFFF1), UInt16(0x8001), UInt32(2), true), // already on version 2
+        (UInt64(42), UInt16(0xFFF1), UInt16(0x8002), UInt32(1), true), // another product
+        (UInt64(42), UInt16(0xFFF2), UInt16(0x8001), UInt32(1), true), // another vendor
+        (UInt64(42), UInt16(0xFFF1), UInt16(0x8001), UInt32(1), false), // no BDX
+        (UInt64(7), UInt16(0xFFF1), UInt16(0x8001), UInt32(1), true), // another node
     ])
     func offersNothingElse(nodeID: UInt64, vendorID: UInt16, productID: UInt16, version: UInt32, bdx: Bool) {
         let offer = provider.offer(
@@ -193,7 +197,8 @@ struct OTAProviderTests {
         try provider.beginTransfer(nodeID: nodeID, designator: "65521-32769-2.ota", offset: 0)
         var received = Data()
         for index in 0... {
-            let block = try #require(provider.block(nodeID: nodeID, blockSize: 1024, blockIndex: UInt64(index), bytesToSkip: 0))
+            let block = try #require(
+                provider.block(nodeID: nodeID, blockSize: 1024, blockIndex: UInt64(index), bytesToSkip: 0))
             received += block.0
             if block.isEOF { break }
             #expect(block.0.count == 1024)
@@ -229,7 +234,9 @@ struct OTAProviderTests {
 
     @Test func stopsOfferingAnUnstagedImage() throws {
         provider.unstage(nodeID: nodeID)
-        #expect(provider.offer(nodeID: nodeID, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
+        #expect(
+            provider.offer(nodeID: nodeID, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true)
+                == nil)
         #expect(provider.block(nodeID: nodeID, blockSize: 1024, blockIndex: 0, bytesToSkip: 0) == nil)
     }
 }
