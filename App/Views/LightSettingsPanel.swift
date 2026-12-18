@@ -193,7 +193,11 @@ struct DetailRow: View {
                 .textSelection(.enabled)
         }
         .padding(.vertical, Spacing.xSmall)
-        .accessibilityElement(children: .combine)
+        // One element with the title as its label and the value as its value: combining
+        // the children leaves out the selectable value text.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(value)
         .accessibilityAddTraits(.isStaticText)
     }
 }

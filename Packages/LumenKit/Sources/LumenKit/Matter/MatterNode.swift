@@ -112,8 +112,11 @@ final class MatterNode {
             let light =
                 existing[description.endpoint]
                 ?? LightAccessory(id: LightID(nodeID: nodeID, endpoint: description.endpoint), node: self)
+            let bridgedNodeEndpoint = light.bridgedNodeEndpoint
             light.update(description: description)
-            if existing[description.endpoint] == nil { light.refreshFromCache() }
+            if existing[description.endpoint] == nil || light.bridgedNodeEndpoint != bridgedNodeEndpoint {
+                light.refreshFromCache()
+            }
             return light
         }
         guard updated.map(\.endpoint) != lights.map(\.endpoint) else { return }
@@ -136,6 +139,8 @@ final class MatterNode {
                 // DeviceTypeStruct: field 0 is the device type, field 1 its revision.
                 description.deviceTypes = Set(
                     DataValue.structArray(value).compactMap { DataValue.number($0[0])?.uint32Value })
+            case Attribute.clusterDescriptorAttributePartsListID.rawValue:
+                description.parts = Set(DataValue.numberArray(value).map(\.uint16Value))
             default:
                 continue
             }
@@ -170,6 +175,11 @@ final class MatterNode {
                 descriptorChanged = true
             } else if endpoint == Self.rootEndpoint, cluster == Cluster.basicInformationID.rawValue {
                 applyBasicInformation(attribute: path.attribute.uint32Value, value: value)
+            } else if cluster == Cluster.bridgedDeviceBasicInformationID.rawValue {
+                // A bridged device composed of several endpoints keeps it on its Bridged Node endpoint.
+                for light in lights where light.bridgedNodeEndpoint == endpoint {
+                    light.apply(cluster: cluster, attribute: path.attribute.uint32Value, value: value)
+                }
             } else if let light = lights.first(where: { $0.endpoint == endpoint }) {
                 light.apply(cluster: cluster, attribute: path.attribute.uint32Value, value: value)
             }

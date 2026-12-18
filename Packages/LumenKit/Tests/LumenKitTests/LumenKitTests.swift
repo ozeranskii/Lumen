@@ -210,7 +210,25 @@ struct EndpointTests {
         ]
         let lights = EndpointDescription.lights(in: endpoints)
         #expect(lights.map(\.endpoint) == [3, 4])
-        #expect(lights.allSatisfy { $0.isBridged })
+        #expect(lights.map(\.bridgedNodeEndpoint) == [3, 4])
+    }
+
+    @Test func findsTheBridgedNodeAboveALight() {
+        // all-devices-app's composed bridged device: aggregator, Bridged Node, light.
+        let endpoints = [
+            EndpointDescription(
+                endpoint: 1, deviceTypes: [MatterDeviceType.aggregator], serverClusters: [0x001D], parts: [2, 3]),
+            EndpointDescription(
+                endpoint: 2, deviceTypes: [MatterDeviceType.bridgedNode], serverClusters: [0x001D, 0x0039],
+                parts: [3]),
+            EndpointDescription(
+                endpoint: 3, deviceTypes: [MatterDeviceType.dimmableLight], serverClusters: [onOff, level]),
+            EndpointDescription(
+                endpoint: 4, deviceTypes: [MatterDeviceType.onOffLight], serverClusters: [onOff]),
+        ]
+        let lights = EndpointDescription.lights(in: endpoints)
+        #expect(lights.map(\.endpoint) == [3, 4])
+        #expect(lights.map(\.bridgedNodeEndpoint) == [2, nil])
     }
 
     @Test func skipsDevicesThatAreNotLights() {
