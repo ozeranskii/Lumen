@@ -89,7 +89,7 @@
                 path(.descriptorID, .clusterDescriptorAttributeDeviceTypeListID): deviceTypes([.rootNodeID]),
                 path(.descriptorID, .clusterDescriptorAttributeServerListID): clusters([
                     .descriptorID, .basicInformationID, .generalDiagnosticsID, .threadNetworkDiagnosticsID,
-                    .operationalCredentialsID,
+                    .operationalCredentialsID, .otaSoftwareUpdateRequestorID,
                 ]),
                 path(.descriptorID, .clusterDescriptorAttributePartsListID): .array([
                     DataValue.unsigned(lightEndpointID)
@@ -108,9 +108,10 @@
                 path(.basicInformationID, .clusterBasicInformationAttributeHardwareVersionStringID):
                     DataValue.utf8String(
                         "1.0"),
+                path(.basicInformationID, .clusterBasicInformationAttributeSoftwareVersionID): DataValue.unsigned(
+                    DemoFirmware.installed.version),
                 path(.basicInformationID, .clusterBasicInformationAttributeSoftwareVersionStringID):
-                    DataValue.utf8String(
-                        "2.4.1"),
+                    DataValue.utf8String(DemoFirmware.installed.string),
                 path(.basicInformationID, .clusterBasicInformationAttributeManufacturingDateID): DataValue.utf8String(
                     "20250314"),
                 path(.basicInformationID, .clusterBasicInformationAttributeSpecificationVersionID): DataValue.unsigned(
