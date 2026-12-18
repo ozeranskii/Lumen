@@ -45,6 +45,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func testLightSettings() throws {
+        try skipOnFirstMacOS27Release()
         launch(showingLightSettings: true)
         sidebarRow("Hallway").click()
         XCTAssertTrue(app.buttons["Diagnostics…"].waitForExistence(timeout: 5))
@@ -52,6 +53,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func testDiagnostics() throws {
+        try skipOnFirstMacOS27Release()
         launch(showingLightSettings: true)
         sidebarRow("Hallway").click()
         let diagnostics = app.buttons["Diagnostics…"]
@@ -83,6 +85,21 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Skips a test that shows the light settings inspector on macOS 27.0.
+    ///
+    /// On the macOS 27.0.1 CI image, selecting a light with the inspector open makes AppKit
+    /// abort: a split view column keeps changing its minimum size until the window runs out
+    /// of constraint update passes. The same steps pass on macOS 26 and macOS 27.2, at the
+    /// same window size. The skip lifts itself once the image moves past macOS 27.0; if the
+    /// tests fail there, the issue is Lumen's.
+    private func skipOnFirstMacOS27Release() throws {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        try XCTSkipIf(
+            version.majorVersion == 27 && version.minorVersion == 0,
+            "AppKit aborts on macOS 27.0 when a light is selected with the inspector open."
+        )
+    }
 
     private func launch(showingLightSettings: Bool = false) {
         app.launchArguments += ["-showsLightInspector", showingLightSettings ? "YES" : "NO"]
