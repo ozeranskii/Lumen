@@ -105,16 +105,26 @@ public final class MatterStack {
         status = .idle
     }
 
+    /// How long a reset waits for nodes to leave Lumen's fabric before erasing it anyway.
+    static let resetLeaveTimeout: Duration = .seconds(20)
+
     /// Erases Lumen's fabric, keys, certificates and cached devices, then starts afresh.
     ///
-    /// Lumen first asks each reachable node to remove its fabric; nodes stay with their
-    /// other administrators, such as Apple Home.
+    /// Lumen first asks every node at once to remove its fabric, and waits up to
+    /// ``resetLeaveTimeout`` for them, so lights that don't respond can't hold the reset up;
+    /// nodes stay with their other administrators, such as Apple Home.
     public func resetEverything() async {
         #if DEBUG
             guard !isDemo else { return }
         #endif
         stopBrowsingForDevices()
-        for node in nodes { try? await node.leaveFabric() }
+        let leaving = nodes
+        let answered = await runAll(
+            leaving.map { node in { @MainActor in try? await node.leaveFabric() } },
+            waitingAtMost: Self.resetLeaveTimeout)
+        if answered < leaving.count {
+            Log.matter.notice("Erasing the fabric; \(leaving.count - answered) nodes didn't answer in time")
+        }
         detachAll()
         lumenController?.shutdownAndErase()
         lumenController = nil

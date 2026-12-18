@@ -516,6 +516,28 @@ struct TimeoutTests {
             try await withTimeout(.seconds(5), throwing: Expired()) { throw Failure() }
         }
     }
+
+    @Test func runsEveryOperationAndWaitsForThemAll() async {
+        let finished = await runAll(
+            Array(repeating: { try? await Task.sleep(for: .milliseconds(10)) }, count: 3),
+            waitingAtMost: .seconds(5))
+        #expect(finished == 3)
+    }
+
+    @Test func stopsWaitingForOperationsThatIgnoreCancellation() async {
+        let clock = ContinuousClock()
+        let start = clock.now
+        // An operation that doesn't respond to cancellation, like an MTRDevice command.
+        let stuck: @Sendable @isolated(any) () async -> Void = {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global().asyncAfter(deadline: .now() + 30) { continuation.resume() }
+            }
+        }
+        let done: @Sendable @isolated(any) () async -> Void = {}
+        let finished = await runAll([stuck, done], waitingAtMost: .milliseconds(200))
+        #expect(finished == 1)
+        #expect(clock.now - start < .seconds(5))
+    }
 }
 
 @Suite("Light commands and snapshots")
