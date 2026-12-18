@@ -1,8 +1,12 @@
 name: CI
 
+# Every pull request runs this workflow, so its jobs can be required checks; a pull
+# request that changes nothing the build uses skips them, which counts as passing.
 on:
   pull_request:
-    paths: &build-paths
+  push:
+    branches: [main]
+    paths:
       - "App/**"
       - "Extension/**"
       - "Widgets/**"
@@ -15,9 +19,6 @@ on:
       - "scripts/ci/**"
       - "UITests/**"
       - ".github/workflows/ci.yml"
-  push:
-    branches: [main]
-    paths: *build-paths
   workflow_dispatch:
 
 # A newer push makes a running macOS build obsolete, so cancel superseded runs.
@@ -34,8 +35,35 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
 
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # list the pull request's files
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+    steps:
+      # The same paths as the push trigger above. Pushes and manual runs always build.
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          pattern='^(App|Extension|Widgets|Shared|Packages|Config|UITests|scripts/ci)/|^(project\.yml|\.periphery\.yml|justfile|\.github/workflows/ci\.yml)$'
+          build=true
+          if [[ "$EVENT" == pull_request ]]; then
+            files="$(gh api "repos/$REPOSITORY/pulls/$NUMBER/files" --paginate --jq '.[].filename')"
+            grep -qE "$pattern" <<< "$files" || build=false
+          fi
+          echo "build=$build" | tee -a "$GITHUB_OUTPUT"
+
   lumenkit:
     name: LumenKit tests
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -54,6 +82,8 @@ jobs:
 
   app:
     name: App build (unsigned)
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -83,6 +113,8 @@ jobs:
 
   accessibility:
     name: Accessibility audits
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
