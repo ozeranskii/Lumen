@@ -25,6 +25,7 @@ ui_test_results := ui_test_data / "UITests.xcresult"
 # The Matter SDK, for its emulated devices, and the build of Lumen that commissions them.
 matter_sdk := cache_directory() / "Lumen" / "connectedhomeip"
 emulator_data := cache_directory() / "Lumen" / "Emulators"
+build_matter_sdk := "scripts/emulators/build-matter-sdk.sh " + quote(matter_sdk)
 lsregister := "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
 # Tools resolved from PATH on first use; `just setup` installs them with Homebrew.
@@ -163,23 +164,37 @@ test-ui test="": generate
         -resultBundlePath {{ quote(ui_test_results) }} \
         -only-testing:LumenUITests{{ if test != "" { "/AccessibilityAuditTests/" + test } else { "" } }}
 
-# Emulate one Matter device of each class Lumen supports and open a build that can add
-# them. The first run builds the Matter SDK's all-devices-app: about 6 GB, around ten
-# minutes.
+# Emulate a Matter device of each type Lumen supports, and a light behind a bridge, and
+# open a build that can add them. The first run builds the Matter SDK's all-devices-app:
+# about 6 GB, around ten minutes.
 [arg("reset", long, value="true", help="Forget the devices' fabrics and state")]
 [group("test")]
 [script]
-emulators reset="false": generate
+emulators reset="false": _emulator-build
+    scripts/emulators/start.sh "$({{ build_matter_sdk }})" {{ quote(emulator_data / "devices") }} \
+        {{ if reset == "true" { "--reset" } else { "" } }} -- \
+        scripts/emulators/open-lumen.sh {{ quote(emulator_data / "DerivedData/Build/Products/Debug/Lumen.app") }}
+
+# Add each emulated device to Lumen and check the controls it gets. The tests use the
+# keyboard and pointer for a few minutes.
+[group("test")]
+[script]
+test-emulators: _emulator-build
+    scripts/emulators/start.sh "$({{ build_matter_sdk }})" {{ quote(emulator_data / "devices") }} --reset -- \
+        scripts/emulators/run-tests.sh xcodebuild test -project {{ project }} -scheme {{ scheme }} \
+        -destination 'platform=macOS' -xcconfig Config/Emulators.xcconfig \
+        -derivedDataPath {{ quote(emulator_data / "DerivedData") }} -allowProvisioningUpdates \
+        -only-testing:LumenUITests/EmulatedDeviceTests
+
+# Build the emulated devices and a build of Lumen of its own (Config/Emulators.xcconfig),
+# signed with your team, so test devices never reach the Lumen in everyday use.
+[private]
+_emulator-build: generate
     {{ if path_exists("Config/Signing.local.xcconfig") == "true" { "" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } }}
-    app="$(scripts/emulators/build-matter-sdk.sh {{ quote(matter_sdk) }})"
-    # A build of its own (Config/Emulators.xcconfig), so test devices never reach the
-    # Lumen in everyday use.
+    {{ build_matter_sdk }} >/dev/null
     xcodebuild -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
         -configuration Debug -xcconfig Config/Emulators.xcconfig \
         -derivedDataPath {{ quote(emulator_data / "DerivedData") }} -allowProvisioningUpdates -quiet build
-    scripts/emulators/start.sh "$app" {{ quote(emulator_data / "devices") }} \
-        {{ quote(emulator_data / "DerivedData/Build/Products/Debug/Lumen.app") }} \
-        {{ if reset == "true" { "--reset" } else { "" } }}
 
 # Format Swift sources in place.
 [group("lint")]
