@@ -1,0 +1,7 @@
+// Settings for `just emulators`, passed with `xcodebuild -xcconfig`: they apply to every
+// target, over the project's own settings.
+//
+// The build commissions emulated test devices, so it gets its own bundle identifier and,
+// with it, its own keychain items, App Group and Matter fabric: the devices never reach
+// the Lumen people use every day.
+LUMEN_BUNDLE_ID = $(inherited).Emulators

@@ -95,7 +95,15 @@ If `swift test` can't find the Testing module, use the toolchain's plugins expli
 swift test -Xswiftc -plugin-path -Xswiftc "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing"
 ```
 
-Testing with real lights matters for anything that talks to Matter: mention in the pull request which light, firmware, and border router you used.
+### Emulated devices
+
+Lumen supports device classes, not particular lights, so test a Matter change against every class it touches. `just emulators` starts one emulated device of each class: an on/off plug-in unit, an on/off light, a dimmable light, a color temperature light, and an extended color light. They come from the Matter SDK's reference `all-devices-app`, which the first run builds into `~/Library/Caches/Lumen/connectedhomeip`: about 6 GB and around ten minutes. The script pins the SDK commit; the color temperature and extended color device types came after its last release.
+
+The recipe then opens a debug build with a bundle identifier of its own (`Config/Emulators.xcconfig`), so the test devices get their own keychain items, App Group, and Matter fabric and never reach the Lumen you use every day. It needs your signing team, like `just run`. Add each device with **File > Add Light from Another App** and the setup code the recipe prints, then press Control-C to stop the devices. They keep their state between runs; `just emulators --reset` forgets them.
+
+The devices carry the Matter SDK's test attestation certificates, which no production root vouches for. Debug builds trust them only when launched with `-LumenDevelopmentPAARoots` and `-LumenDevelopmentCDSigners`, as the recipe does, and release builds don't contain that code. The devices advertise themselves on the loopback interface only, so they're reachable from your Mac alone and the macOS firewall doesn't block them.
+
+Testing with real lights still matters for anything that talks to Matter, Thread in particular: mention in the pull request which light, firmware, and border router you used.
 
 ## Code guidelines
 
