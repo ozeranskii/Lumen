@@ -104,7 +104,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Audits the app for every issue type except contrast, recording every issue except
-    /// the ones ``isWindowContent(_:)``, ``isFrameworkContainer(_:)``,
+    /// the ones ``isSystemOverlay(_:)``, ``isWindowContent(_:)``, ``isFrameworkContainer(_:)``,
     /// ``isSystemPopUpAction(_:)`` and ``isUnattributed(_:)`` describe.
     ///
     /// The contrast audit doesn't hold up on translucent surfaces: it fails the system's
@@ -113,9 +113,17 @@ final class AccessibilityAuditTests: XCTestCase {
     /// text colors are tokens with high-contrast variants in the asset catalog instead.
     private func audit() throws {
         try app.performAccessibilityAudit(for: .all.subtracting(.contrast)) { [self] issue in
-            isWindowContent(issue) || isFrameworkContainer(issue) || isSystemPopUpAction(issue)
-                || isUnattributed(issue)
+            isSystemOverlay(issue) || isWindowContent(issue) || isFrameworkContainer(issue)
+                || isSystemPopUpAction(issue) || isUnattributed(issue)
         }
+    }
+
+    /// Whether the issue is on an element the system draws over the app rather than one
+    /// Lumen creates: the Touch Bar, which virtual machines such as CI runners show, or a
+    /// help tag, which appears when the pointer happens to rest on a control.
+    private func isSystemOverlay(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard let type = issue.element?.elementType else { return false }
+        return type == .touchBar || type == .helpTag
     }
 
     /// Whether the issue is a missing description on the group that holds a window's
