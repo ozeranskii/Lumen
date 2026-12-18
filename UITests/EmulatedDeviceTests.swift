@@ -6,12 +6,22 @@ import XCTest
 /// The devices come from the Matter SDK's all-devices-app, one of each device type Lumen
 /// supports and a light behind a bridge. The recipe passes their setup codes and the test
 /// attestation certificates in environment variables; without them, as in `just test-ui`
-/// and CI, the tests skip. Each test removes the device it added, so Lumen's list stays
+/// and CI, the class runs no tests. Each test removes the device it added, so Lumen's list stays
 /// as it was.
 @MainActor
 final class EmulatedDeviceTests: XCTestCase {
     private var app: XCUIApplication!
     private let environment = ProcessInfo.processInfo.environment
+
+    /// The class's tests, or none without the emulated devices.
+    ///
+    /// Leaving the tests out rather than skipping each one saves the half a minute XCTest
+    /// spends preparing every UI test before its `setUp` can skip it.
+    override nonisolated class var defaultTestSuite: XCTestSuite {
+        ProcessInfo.processInfo.environment["LUMEN_DEVELOPMENT_PAA_ROOTS"] == nil
+            ? XCTestSuite(name: "EmulatedDeviceTests, which need `just test-emulators`")
+            : super.defaultTestSuite
+    }
 
     /// The light controls Lumen can show, by accessibility label.
     private enum Control: String, CaseIterable {
