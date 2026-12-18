@@ -103,7 +103,7 @@ install: (build "Release" "true")
     rm -rf "$installed"
     ditto "$app" "$installed"
     # Re-register the copy so Finder and the Dock pick up a changed icon instead of a cached one.
-    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$installed"
+    {{ lsregister }} -f "$installed"
     open "$installed"
 
 # Run LumenKit's tests; pass a test name or pattern to filter.
@@ -149,16 +149,7 @@ test-ui test="": generate
     # Building registers the test app, its widget and setup extensions, and the test
     # runner with the system; unregister them afterwards so they don't appear beside the
     # installed Lumen's.
-    unregister() {
-        for extension in "$products"/Lumen.app/Contents/PlugIns/*.appex; do
-            [[ -d "$extension" ]] && { pluginkit -r "$extension" || true; }
-        done
-        for app in "$products"/Lumen.app "$products"/LumenUITests-Runner.app; do
-            [[ -d "$app" ]] && { {{ lsregister }} -u "$app" || true; }
-        done
-        return 0
-    }
-    trap unregister EXIT
+    trap 'scripts/unregister-build.sh "$products"' EXIT
     rm -rf {{ quote(ui_test_results) }}
     xcodebuild test -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
         -xcconfig Config/UITesting.xcconfig -derivedDataPath {{ quote(ui_test_data) }} \
@@ -172,15 +163,21 @@ test-ui test="": generate
 [group("test")]
 [script]
 emulators reset="false": _emulator-build
+    products={{ quote(emulator_data / "DerivedData/Build/Products/Debug") }}
+    # The build of Lumen quits with the devices; unregister it and its widgets then, so
+    # they don't appear beside the installed Lumen's.
+    trap 'scripts/unregister-build.sh "$products"' EXIT
     scripts/emulators/start.sh "$({{ build_matter_sdk }})" {{ quote(emulator_data / "devices") }} \
         {{ if reset == "true" { "--reset" } else { "" } }} -- \
-        scripts/emulators/open-lumen.sh {{ quote(emulator_data / "DerivedData/Build/Products/Debug/Lumen.app") }}
+        scripts/emulators/open-lumen.sh "$products/Lumen.app"
 
 # Add each emulated device to Lumen and check the controls it gets. The tests use the
 # keyboard and pointer for a few minutes.
 [group("test")]
 [script]
 test-emulators: _emulator-build
+    products={{ quote(emulator_data / "DerivedData/Build/Products/Debug") }}
+    trap 'scripts/unregister-build.sh "$products"' EXIT
     scripts/emulators/start.sh "$({{ build_matter_sdk }})" {{ quote(emulator_data / "devices") }} --reset -- \
         scripts/emulators/run-tests.sh xcodebuild test -project {{ project }} -scheme {{ scheme }} \
         -destination 'platform=macOS' -xcconfig Config/Emulators.xcconfig \
