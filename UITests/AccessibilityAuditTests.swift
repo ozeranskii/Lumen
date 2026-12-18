@@ -45,6 +45,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func testLightSettings() throws {
+        try skipOnFirstMacOS27Release()
         launch(showingLightSettings: true)
         sidebarRow("Hallway").click()
         XCTAssertTrue(app.buttons["Diagnostics…"].waitForExistence(timeout: 5))
@@ -52,6 +53,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func testDiagnostics() throws {
+        try skipOnFirstMacOS27Release()
         launch(showingLightSettings: true)
         sidebarRow("Hallway").click()
         let diagnostics = app.buttons["Diagnostics…"]
@@ -84,6 +86,21 @@ final class AccessibilityAuditTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// Skips a test that shows the light settings inspector on macOS 27.0.
+    ///
+    /// On the macOS 27.0.1 CI image, selecting a light with the inspector open makes AppKit
+    /// abort: a split view column keeps changing its minimum size until the window runs out
+    /// of constraint update passes. The same steps pass on macOS 26 and macOS 27.2, at the
+    /// same window size. The skip lifts itself once the image moves past macOS 27.0; if the
+    /// tests fail there, the issue is Lumen's.
+    private func skipOnFirstMacOS27Release() throws {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        try XCTSkipIf(
+            version.majorVersion == 27 && version.minorVersion == 0,
+            "AppKit aborts on macOS 27.0 when a light is selected with the inspector open."
+        )
+    }
+
     private func launch(showingLightSettings: Bool = false) {
         app.launchArguments += ["-showsLightInspector", showingLightSettings ? "YES" : "NO"]
         app.launch()
@@ -104,7 +121,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Audits the app for every issue type except contrast, recording every issue except
-    /// the ones ``isWindowContent(_:)``, ``isFrameworkContainer(_:)``,
+    /// the ones ``isSystemOverlay(_:)``, ``isWindowContent(_:)``, ``isFrameworkContainer(_:)``,
     /// ``isSystemPopUpAction(_:)`` and ``isUnattributed(_:)`` describe.
     ///
     /// The contrast audit doesn't hold up on translucent surfaces: it fails the system's
@@ -113,9 +130,17 @@ final class AccessibilityAuditTests: XCTestCase {
     /// text colors are tokens with high-contrast variants in the asset catalog instead.
     private func audit() throws {
         try app.performAccessibilityAudit(for: .all.subtracting(.contrast)) { [self] issue in
-            isWindowContent(issue) || isFrameworkContainer(issue) || isSystemPopUpAction(issue)
-                || isUnattributed(issue)
+            isSystemOverlay(issue) || isWindowContent(issue) || isFrameworkContainer(issue)
+                || isSystemPopUpAction(issue) || isUnattributed(issue)
         }
+    }
+
+    /// Whether the issue is on an element the system draws over the app rather than one
+    /// Lumen creates: the Touch Bar, which virtual machines such as CI runners show, or a
+    /// help tag, which appears when the pointer happens to rest on a control.
+    private func isSystemOverlay(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard let type = issue.element?.elementType else { return false }
+        return type == .touchBar || type == .helpTag
     }
 
     /// Whether the issue is a missing description on the group that holds a window's
