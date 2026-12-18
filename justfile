@@ -187,6 +187,13 @@ test-emulators: _emulator-build
         -derivedDataPath {{ quote(emulator_data / "DerivedData") }} -allowProvisioningUpdates \
         -only-testing:LumenUITests/EmulatedDeviceTests
 
+# Update the Matter SDK's OTA Requestor example through Lumen's controller and OTA
+# provider, with a test image: the device downloads it from Lumen and asks to install it.
+[group("test")]
+test-firmware:
+    scripts/emulators/test-firmware.sh "$({{ build_matter_sdk }} ota-requestor)" {{ quote(emulator_data / "ota-requestor") }} -- \
+        swift test --package-path Packages/LumenKit --filter FirmwareEmulatorTests
+
 # Build the emulated devices and a build of Lumen of its own (Config/Emulators.xcconfig),
 # signed with your team, so test devices never reach the Lumen in everyday use.
 [private]

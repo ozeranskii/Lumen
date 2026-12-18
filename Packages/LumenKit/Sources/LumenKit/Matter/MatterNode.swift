@@ -28,6 +28,21 @@ final class MatterNode {
     /// A Boolean value that indicates whether the node is a bridge, whose lights each have
     /// their own name and details.
     private(set) var isBridge = false
+    /// The node's product, from the Basic Information cluster, once it's known.
+    private(set) var product: ProductIdentity?
+    /// The endpoint of the node's OTA Software Update Requestor cluster, if it can update
+    /// its firmware over Matter.
+    private(set) var otaRequestorEndpoint: UInt16?
+    /// Where the node's firmware update stands.
+    var firmware: FirmwareStatus = .unknown
+
+    /// A product's identity and the software version it runs, from the Basic Information
+    /// cluster.
+    struct ProductIdentity: Equatable {
+        var vendorID: UInt16?
+        var productID: UInt16?
+        var softwareVersion: UInt32?
+    }
 
     /// Called after the set of lights changes.
     @ObservationIgnored var onLightsChanged: (() -> Void)?
@@ -68,6 +83,13 @@ final class MatterNode {
             attribute: .clusterBasicInformationAttributeNodeLabelID)
     }
 
+    /// Tells the node that Lumen has a firmware update for it.
+    func announceOTAProvider(providerNodeID: UInt64, vendorID: UInt16) async throws {
+        guard let otaRequestorEndpoint else { throw FirmwareError.deviceDidNotAsk }
+        try await connection.announceOTAProvider(
+            providerNodeID: providerNodeID, vendorID: vendorID, requestorEndpoint: otaRequestorEndpoint)
+    }
+
     /// Removes Lumen's fabric from the node with the Operational Credentials cluster's
     /// `RemoveFabric` command, which removes all of the node's lights from Lumen.
     ///
@@ -106,6 +128,10 @@ final class MatterNode {
     private func updateLights() {
         let endpoints = Self.endpoints(fromDescriptors: connection.descriptorClusters())
         isBridge = endpoints.contains { $0.deviceTypes.contains(MatterDeviceType.aggregator) }
+        otaRequestorEndpoint =
+            endpoints
+            .filter { $0.serverClusters.contains(Cluster.otaSoftwareUpdateRequestorID.rawValue) }
+            .map(\.endpoint).min()
         let found = EndpointDescription.lights(in: endpoints)
         let existing = Dictionary(uniqueKeysWithValues: lights.map { ($0.endpoint, $0) })
         let updated = found.map { description in
@@ -195,7 +221,34 @@ final class MatterNode {
         case Attribute.clusterBasicInformationAttributeNodeLabelID.rawValue: nodeLabel = text
         case Attribute.clusterBasicInformationAttributeSoftwareVersionStringID.rawValue: info.firmware = text
         case Attribute.clusterBasicInformationAttributeSerialNumberID.rawValue: info.serial = text
+        case Attribute.clusterBasicInformationAttributeVendorIDID.rawValue:
+            update(product: \.vendorID, to: DataValue.number(value)?.uint16Value)
+        case Attribute.clusterBasicInformationAttributeProductIDID.rawValue:
+            update(product: \.productID, to: DataValue.number(value)?.uint16Value)
+        case Attribute.clusterBasicInformationAttributeSoftwareVersionID.rawValue:
+            let version = DataValue.number(value)?.uint32Value
+            update(product: \.softwareVersion, to: version)
+            if let version { firmwareVersionChanged(to: version) }
         default: break
+        }
+    }
+
+    private func update<Value>(product keyPath: WritableKeyPath<ProductIdentity, Value?>, to value: Value?) {
+        var identity = product ?? ProductIdentity()
+        identity[keyPath: keyPath] = value
+        product = identity
+    }
+
+    /// Marks an update done once the node reports the new version, which it does after it
+    /// restarts on the new firmware.
+    private func firmwareVersionChanged(to version: UInt32) {
+        switch firmware {
+        case .waitingForDevice(let update), .transferring(let update, _), .installing(let update):
+            if version >= update.softwareVersion { firmware = .updated(update) }
+        case .available(let update):
+            if version >= update.softwareVersion { firmware = .upToDate }
+        default:
+            break
         }
     }
 }

@@ -34,6 +34,9 @@ let package = Package(
         .testTarget(
             name: "LumenKitTests",
             dependencies: ["LumenKit"],
+            // A Matter OTA image made with the Matter SDK's src/app/ota_image_tool.py:
+            // vendor 0xFFF1, product 0x8001, version 2 ("2.0"), a 3,000-byte payload.
+            resources: [.copy("Resources/test-image.ota")],
             swiftSettings: swiftSettings
         ),
     ],

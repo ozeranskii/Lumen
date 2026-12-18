@@ -52,6 +52,16 @@
         }
       }
     },
+    "Couldn’t reach the Matter registry. Check the internet connection and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось связаться с реестром Matter. Проверьте подключение к интернету и попробуйте снова."
+          }
+        }
+      }
+    },
     "Daylight" : {
       "localizations" : {
         "ru" : {
@@ -272,6 +282,16 @@
         }
       }
     },
+    "Sending the update to the device stopped: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передача обновления на устройство прервалась: %@"
+          }
+        }
+      }
+    },
     "Stay Off" : {
       "localizations" : {
         "ru" : {
@@ -292,12 +312,52 @@
         }
       }
     },
+    "The device declined the update." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройство отклонило обновление."
+          }
+        }
+      }
+    },
+    "The device didn’t ask for the update. Make sure it’s on and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройство не запросило обновление. Убедитесь, что оно включено, и попробуйте снова."
+          }
+        }
+      }
+    },
+    "The device hasn’t reported its firmware version yet. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройство ещё не сообщило версию прошивки. Попробуйте чуть позже."
+          }
+        }
+      }
+    },
     "the device sent an invalid certificate signing request" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "устройство прислало некорректный запрос на подпись сертификата"
+          }
+        }
+      }
+    },
+    "The downloaded update doesn’t match what the manufacturer published, so Lumen didn’t use it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загруженное обновление не совпадает с опубликованным производителем, поэтому Lumen не стал его использовать."
           }
         }
       }

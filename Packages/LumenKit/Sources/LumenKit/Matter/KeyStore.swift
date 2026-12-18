@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Security
+import Synchronization
 import os
 
 /// A store for fabric keys and other secrets in the keychain.
@@ -17,10 +18,28 @@ import os
 final class KeyStore: Sendable {
     let service: String
     let useSecureEnclave: Bool
+    /// Whether the store was made with ``inMemory()`` and keeps its items in ``memory``
+    /// instead of the keychain.
+    private let isInMemory: Bool
+    private let memory = Mutex<[String: Data]>([:])
 
     init(service: String = SharedContainer.identifier, preferSecureEnclave: Bool = true) {
         self.service = service
         self.useSecureEnclave = preferSecureEnclave && SecureEnclave.isAvailable
+        self.isInMemory = false
+    }
+
+    private init(memoryService service: String) {
+        self.service = service
+        self.useSecureEnclave = false
+        self.isInMemory = true
+    }
+
+    /// A store that keeps its items and software keys in memory until it's released, for
+    /// tests: the data protection keychain needs an entitlement that a test runner lacks.
+    // periphery:ignore - used by LumenKit's tests
+    static func inMemory() -> KeyStore {
+        KeyStore(memoryService: "memory")
     }
 
     /// Returns the P-256 signing key with the given name, creating it on first use.
@@ -67,6 +86,7 @@ final class KeyStore: Sendable {
 
     /// Returns the data stored for an account, or `nil` if there's none.
     func read(account: String) throws -> Data? {
+        if isInMemory { return memory.withLock { $0[account] } }
         var query = baseQuery(account: account)
         query[kSecReturnData] = true
         query[kSecMatchLimit] = kSecMatchLimitOne
@@ -81,6 +101,7 @@ final class KeyStore: Sendable {
 
     /// Stores data for an account, replacing any existing data.
     func write(_ data: Data, account: String) throws {
+        if isInMemory { return memory.withLock { $0[account] = data } }
         let update = SecItemUpdate(baseQuery(account: account) as CFDictionary, [kSecValueData: data] as CFDictionary)
         if update == errSecSuccess { return }
         guard update == errSecItemNotFound else { throw LumenError.keyFailure(Self.message(update)) }
@@ -93,6 +114,13 @@ final class KeyStore: Sendable {
     ///
     /// - Returns: `false` if the account already has an item, which stays unchanged.
     func insert(_ data: Data, account: String) throws -> Bool {
+        if isInMemory {
+            return memory.withLock { items in
+                guard items[account] == nil else { return false }
+                items[account] = data
+                return true
+            }
+        }
         var add = baseQuery(account: account)
         add[kSecValueData] = data
         add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -106,11 +134,13 @@ final class KeyStore: Sendable {
     }
 
     func delete(account: String) {
+        if isInMemory { return memory.withLock { $0[account] = nil } }
         SecItemDelete(baseQuery(account: account) as CFDictionary)
     }
 
     /// Deletes every item in the service, as part of a fabric reset.
     func deleteAll() {
+        if isInMemory { return memory.withLock { $0.removeAll() } }
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,

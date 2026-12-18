@@ -144,6 +144,13 @@ public final class LightAccessory: Identifiable {
 
     public var info: Info { isBridged ? bridgedInfo : node.info }
 
+    /// Where the firmware update of the light's node stands.
+    public var firmwareStatus: FirmwareStatus { node.firmware }
+    /// A Boolean value that indicates whether Lumen can update the light's firmware over
+    /// Matter: its node has an OTA Software Update Requestor, and the light isn't behind a
+    /// bridge, whose devices update through the bridge's own app.
+    public var supportsFirmwareUpdates: Bool { !isBridged && node.otaRequestorEndpoint != nil }
+
     public var reachability: Reachability {
         isBridged && !bridgedReachable ? .unreachable : node.reachability
     }

@@ -35,6 +35,10 @@ protocol NodeConnection: AnyObject {
 
     /// Removes Lumen's fabric from the node.
     func removeFabric() async throws
+
+    /// Tells the node's OTA Software Update Requestor that a provider has an update for it,
+    /// so the node asks that provider for the image.
+    func announceOTAProvider(providerNodeID: UInt64, vendorID: UInt16, requestorEndpoint: UInt16) async throws
 }
 
 /// Receives what a ``NodeConnection`` learns about its node.
@@ -152,6 +156,23 @@ final class DeviceConnection: NodeConnection {
         guard response.statusCode.uint8Value == MTROperationalCredentialsNodeOperationalCertStatus.OK.rawValue else {
             throw LumenError.removalNotConfirmed
         }
+    }
+
+    /// Sends the OTA Software Update Requestor cluster's `AnnounceOTAProvider` command
+    /// with the reason "update available", naming the provider on endpoint 0 of the
+    /// given node.
+    func announceOTAProvider(providerNodeID: UInt64, vendorID: UInt16, requestorEndpoint: UInt16) async throws {
+        guard
+            let cluster = MTRClusterOTASoftwareUpdateRequestor(
+                device: device, endpointID: NSNumber(value: requestorEndpoint), queue: .main)
+        else { throw LumenError.controllerNotRunning }
+        let params = MTROTASoftwareUpdateRequestorClusterAnnounceOTAProviderParams()
+        params.providerNodeID = NSNumber(value: providerNodeID)
+        params.vendorID = NSNumber(value: vendorID)
+        params.announcementReason = NSNumber(
+            value: MTROTASoftwareUpdateRequestorAnnouncementReason.updateAvailable.rawValue)
+        params.endpoint = NSNumber(value: MatterNode.rootEndpoint)
+        try await cluster.announceOTAProvider(with: params, expectedValues: nil, expectedValueInterval: nil)
     }
 }
 
