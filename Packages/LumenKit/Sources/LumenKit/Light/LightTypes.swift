@@ -160,6 +160,14 @@ struct EndpointDescription: Sendable, Hashable {
     var endpoint: UInt16
     var deviceTypes: Set<UInt32> = []
     var serverClusters: Set<UInt32> = []
+    /// The endpoints the Descriptor cluster's `PartsList` puts under this one.
+    var parts: Set<UInt16> = []
+    /// The endpoint that stands for the bridged device the light belongs to, with its
+    /// Bridged Device Basic Information cluster, or `nil` if the light isn't behind a bridge.
+    ///
+    /// ``lights(in:)`` sets it: it's the light's own endpoint or, for a bridged device
+    /// composed of several endpoints, the Bridged Node endpoint above it.
+    var bridgedNodeEndpoint: UInt16?
 
     /// A Boolean value that indicates whether the endpoint is a light or outlet that Lumen controls.
     ///
@@ -184,8 +192,10 @@ struct EndpointDescription: Sendable, Hashable {
     /// The kind of device, from its device type; an endpoint without one counts as a light.
     var kind: LightKind { deviceType?.kind ?? .light }
 
-    /// A Boolean value that indicates whether the endpoint stands for a device behind a bridge.
-    var isBridged: Bool { deviceTypes.contains(MatterDeviceType.bridgedNode) }
+    /// A Boolean value that indicates whether the light is behind a bridge.
+    var isBridged: Bool { bridgedNodeEndpoint != nil }
+
+    private var isBridgedNode: Bool { deviceTypes.contains(MatterDeviceType.bridgedNode) }
 
     /// Returns the capabilities the endpoint's clusters and Color Control features allow.
     ///
@@ -214,9 +224,22 @@ struct EndpointDescription: Sendable, Hashable {
         return result
     }
 
-    /// Returns the endpoints that Lumen shows as lights, in endpoint order.
+    /// Returns the endpoints that Lumen shows as lights, in endpoint order, each with the
+    /// bridged device it belongs to.
+    ///
+    /// A bridge puts the Bridged Node device type on the light's endpoint or, for a device
+    /// composed of several endpoints, on an endpoint whose `PartsList` holds the light's
+    /// (Matter Device Library specification, Bridged Node). Of several such endpoints, the
+    /// one with the fewest parts is the nearest.
     static func lights(in endpoints: [EndpointDescription]) -> [EndpointDescription] {
-        endpoints.filter(\.isControllableLight).sorted { $0.endpoint < $1.endpoint }
+        let bridgedNodes = endpoints.filter(\.isBridgedNode).sorted { $0.parts.count < $1.parts.count }
+        return endpoints.filter(\.isControllableLight).sorted { $0.endpoint < $1.endpoint }.map { light in
+            var light = light
+            light.bridgedNodeEndpoint =
+                light.isBridgedNode
+                ? light.endpoint : bridgedNodes.first { $0.parts.contains(light.endpoint) }?.endpoint
+            return light
+        }
     }
 }
 

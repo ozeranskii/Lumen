@@ -73,7 +73,10 @@ public final class LightAccessory: Identifiable {
     public private(set) var deviceType: LightDeviceType?
     /// A Boolean value that indicates whether the light is behind a bridge, such as a
     /// Zigbee light that a hub brings into Matter.
-    public private(set) var isBridged = false
+    public var isBridged: Bool { bridgedNodeEndpoint != nil }
+    /// The endpoint with the Bridged Device Basic Information cluster that describes the
+    /// light, or `nil` if the light isn't behind a bridge.
+    private(set) var bridgedNodeEndpoint: UInt16?
 
     @ObservationIgnored let node: MatterNode
     private var bridgedLabel: String?
@@ -249,20 +252,24 @@ public final class LightAccessory: Identifiable {
         endpointDescription = description
         kind = description.kind
         deviceType = description.deviceType
-        isBridged = description.isBridged
+        bridgedNodeEndpoint = description.bridgedNodeEndpoint
         supportsIdentify = description.serverClusters.contains(Cluster.identifyID.rawValue)
         updateCapabilities()
     }
 
     /// Updates every value from the connection's attribute cache.
     func refreshFromCache() {
-        let clusters: [Cluster] = [
-            .onOffID, .levelControlID, .colorControlID, .identifyID, .bridgedDeviceBasicInformationID,
-        ]
-        let paths = clusters.map { cluster in
+        let clusters: [Cluster] = [.onOffID, .levelControlID, .colorControlID, .identifyID]
+        var paths = clusters.map { cluster in
             MTRAttributeRequestPath(
                 endpointID: endpointNumber, clusterID: NSNumber(value: cluster.rawValue), attributeID: nil
             )
+        }
+        if let bridgedNodeEndpoint {
+            paths.append(
+                MTRAttributeRequestPath(
+                    endpointID: NSNumber(value: bridgedNodeEndpoint),
+                    clusterID: NSNumber(value: Cluster.bridgedDeviceBasicInformationID.rawValue), attributeID: nil))
         }
         for item in node.connection.readAttributePaths(paths) {
             guard let path = item[MTRAttributePathKey] as? MTRAttributePath else { continue }

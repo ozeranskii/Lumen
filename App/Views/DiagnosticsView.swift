@@ -336,7 +336,10 @@ private struct AttributeRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Spacing.xxSmall)
-        .accessibilityElement(children: .combine)
+        // Combining the children would leave out the selectable value text.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(value)
         .accessibilityAddTraits(.isStaticText)
     }
 }
