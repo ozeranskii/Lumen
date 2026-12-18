@@ -102,7 +102,8 @@ struct LightPowerButton: View {
         .toggleStyle(
             LightPowerToggleStyle { isOn in
                 LightOrb(
-                    symbol: light.symbolName, glow: light.glowColor, brightness: light.brightness, isOn: isOn,
+                    symbol: light.symbolName, kind: light.kind, glow: light.glowColor, brightness: light.brightness,
+                    isOn: isOn,
                     diameter: diameter)
             }
         )

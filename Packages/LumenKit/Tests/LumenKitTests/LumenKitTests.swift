@@ -227,6 +227,23 @@ struct EndpointTests {
         #expect(plug.capabilities(colorCapabilities: nil, colorFeatures: nil).isEmpty)
     }
 
+    @Test func takesTheMostSpecificDeviceType() {
+        func description(_ types: Set<UInt32>) -> EndpointDescription {
+            EndpointDescription(endpoint: 1, deviceTypes: types, serverClusters: [onOff])
+        }
+        #expect(description([]).deviceType == nil)
+        #expect(description([]).kind == .light)
+        #expect(
+            description([MatterDeviceType.dimmableLight, MatterDeviceType.extendedColorLight]).deviceType
+                == .extendedColorLight)
+        #expect(
+            description([MatterDeviceType.onOffPlugInUnit, MatterDeviceType.onOffLight]).deviceType == .onOffLight)
+        let control = description([MatterDeviceType.mountedDimmableLoadControl, MatterDeviceType.bridgedNode])
+        #expect(control.deviceType == .mountedDimmableLoadControl)
+        #expect(control.kind == .mountedControl)
+        #expect(Set(LightDeviceType.byPrecedence) == Set(LightDeviceType.allCases))
+    }
+
     @Test func derivesCapabilitiesFromClustersAndColorBits() {
         let light = EndpointDescription(endpoint: 1, serverClusters: [onOff, level, color])
         #expect(light.capabilities(colorCapabilities: nil, colorFeatures: nil) == [.brightness])
