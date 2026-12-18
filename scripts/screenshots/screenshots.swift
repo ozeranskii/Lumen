@@ -72,21 +72,27 @@ func load(_ url: URL) -> CGImage {
     return image
 }
 
-/// A canvas; an opaque one leaves the alpha channel out of the PNG.
-func canvas(width: Int, height: Int, opaque: Bool = true) -> CGContext {
+/// How many pixels a canvas has per unit of its layout. The captures are Retina, so at 2
+/// the windows keep about their captured sharpness instead of being scaled down.
+let pixelScale = 2
+
+/// A canvas laid out in units of `pixelScale` pixels; an opaque one leaves the alpha
+/// channel out of the PNG.
+func canvas(width: Int, height: Int, opaque: Bool = true, scale: Int = pixelScale) -> CGContext {
     let alpha: CGImageAlphaInfo = opaque ? .noneSkipLast : .premultipliedLast
     guard
         let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace,
-            bitmapInfo: alpha.rawValue)
+            data: nil, width: width * scale, height: height * scale, bitsPerComponent: 8, bytesPerRow: 0,
+            space: colorSpace, bitmapInfo: alpha.rawValue)
     else { fail("can't create a \(width)×\(height) canvas") }
     context.interpolationQuality = .high
+    context.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
     return context
 }
 
 /// A near-black stage lit by the colors of the demo's lights: amber, teal and warm white.
 func drawBackdrop(in context: CGContext) {
-    let size = CGSize(width: context.width, height: context.height)
+    let size = context.boundingBoxOfClipPath.size
     context.setFillColor(CGColor(srgbRed: 0.043, green: 0.047, blue: 0.055, alpha: 1))
     context.fill(CGRect(origin: .zero, size: size))
     let glows: [(x: CGFloat, y: CGFloat, radius: CGFloat, color: CGColor)] = [
@@ -245,7 +251,7 @@ func composeWidgets(small: CGImage, medium: CGImage, scenes: CGImage, to url: UR
 func writeIcon(of app: URL, to url: URL) {
     let icon = NSWorkspace.shared.icon(forFile: app.path)
     let pixels = 256
-    let context = canvas(width: pixels, height: pixels, opaque: false)
+    let context = canvas(width: pixels, height: pixels, opaque: false, scale: 1)
     NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
     icon.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels))
     NSGraphicsContext.current = nil
