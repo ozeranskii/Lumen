@@ -188,6 +188,7 @@ To make the images again:
 - The history drives releases: `feat` and `fix` commits appear in the changelog and decide the next version, so describe the change from the user's point of view.
 - Keep commits small and focused. Pull requests are usually squash-merged, so the pull request title becomes the commit message on `main` and must follow the same convention.
 - Fill in the pull request template, link the issue it resolves, and make sure the checks pass.
+- CodeRabbit reviews each pull request, as `.coderabbit.yaml` configures it. Its comments are suggestions to weigh, not checks: the required checks decide whether a pull request can merge.
 
 ## Releases
 

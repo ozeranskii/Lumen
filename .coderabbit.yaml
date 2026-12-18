@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests: https://docs.coderabbit.ai/reference/configuration
+#
+# It comments only. It doesn't edit pull request descriptions, which become squash commit
+# messages, and doesn't push commits: every commit in the history is signed by its author.
+language: en-US
+early_access: false
+
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+  # The summary goes in CodeRabbit's own walkthrough comment, not the description.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  poem: false
+  in_progress_fortune: false
+  suggested_labels: false
+  suggested_reviewers: false
+  enable_prompt_for_ai_agents: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    # Release Please and Dependabot pull requests change versions, not code.
+    ignore_usernames:
+      - "github-actions[bot]"
+      - "dependabot[bot]"
+
+  # Generated, binary or fetched files, which nobody edits by hand.
+  path_filters:
+    - "!Packages/LumenKit/Sources/LumenKit/Resources/PAA/**"
+    - "!docs/images/**"
+    - "!CHANGELOG.md"
+
+  path_instructions:
+    - path: "**/*.swift"
+      instructions: |
+        - Prefer Apple frameworks and documented APIs, such as Matter.framework, SwiftUI,
+          CryptoKit and Security, over custom code; flag code that reimplements what a
+          framework provides.
+        - Use Matter.framework constants (MTRClusterIDType, MTRAttributeIDType and so on),
+          never raw cluster or attribute numbers.
+        - Lumen supports device classes, not models: it discovers clusters and attributes
+          and must not special-case a vendor, product or model.
+        - Swift 6 strict concurrency with approachable concurrency: check actor isolation,
+          Sendable conformances, and work that blocks the main actor.
+        - Public and internal declarations have DocC comments that say what they do.
+        - User-facing text is localizable: SwiftUI string literals or String(localized:),
+          with Russian in the String Catalog.
+        - Flag anything that looks like a real device's data: serial numbers, node IDs,
+          fabric IDs, network names or addresses. The demo uses made-up values.
+    - path: "UITests/**"
+      instructions: |
+        UI tests run in demo mode with launch arguments that never touch the person's
+        settings, a Matter fabric or real lights. Check that waits have timeouts and that
+        each test cleans up after itself.
+    - path: "**/*.xcstrings"
+      instructions: |
+        Check that each Russian translation means the same as the English source, keeps
+        every format specifier in order (positional specifiers where the order changes),
+        and follows the Apple style for Russian: «» quotes, sentence case, no full stop
+        on buttons.
+    - path: "scripts/**/*.sh"
+      instructions: |
+        Scripts run with `set -euo pipefail`, quote every expansion, stop only the
+        processes they start, and clean up what they create.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned to full commit SHAs with a version comment, permissions are
+        the least each job needs, and untrusted input never reaches a shell unquoted.
+    - path: "**/*.md"
+      instructions: |
+        Documentation follows the Apple Style Guide and the Google developer
+        documentation style, in plain, precise English.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: "Follows Conventional Commits, such as `feat: …` or `fix(lumenkit): …`, and describes the change from the user's point of view."
+    description:
+      mode: warning
+    docstrings:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+
+  # CodeRabbit would otherwise offer to write commits itself.
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  tools:
+    # CI checks formatting with swift-format, and the prose with Vale using styles that
+    # `just setup` downloads, so these would repeat it with other rules.
+    swiftlint:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    vale:
+      enabled: false
+
+chat:
+  art: false
+  auto_reply: true
+  allow_non_org_members: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CONTRIBUTING.md"
+  learnings:
+    scope: local
+
+issue_enrichment:
+  auto_enrich:
+    enabled: false
+  planning:
+    enabled: false
