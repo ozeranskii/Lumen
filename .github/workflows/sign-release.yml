@@ -1,0 +1,112 @@
+name: Signed release
+
+# Builds a release tag, signs it with Developer ID, notarizes it, and attaches the disk
+# image to the GitHub release. It stays off until the repository variable
+# DEVELOPER_ID_ENABLED is "true"; RELEASING.md lists the secrets it needs.
+#
+# The Release workflow calls it once release-please publishes a release: a release created
+# with GITHUB_TOKEN doesn't trigger other workflows, so a `release` event would never arrive.
+# Run it by hand to rebuild an existing release.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to build, such as v1.2.0.
+        required: true
+        type: string
+    # Passed by name from the caller; the values come from the release environment.
+    secrets:
+      DEVELOPER_ID_CERTIFICATE_P12:
+        required: false
+      DEVELOPER_ID_CERTIFICATE_PASSWORD:
+        required: false
+      DEVELOPER_ID_PROFILES:
+        required: false
+      APP_STORE_CONNECT_API_KEY:
+        required: false
+      APP_STORE_CONNECT_API_KEY_ID:
+        required: false
+      APP_STORE_CONNECT_ISSUER_ID:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to build, such as v1.2.0.
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build, sign and notarize
+    if: vars.DEVELOPER_ID_ENABLED == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    # Signing secrets exist only in this environment, which can require approval and
+    # accepts deployments only from main.
+    environment: release
+    concurrency:
+      group: signed-release-${{ inputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write # upload the release assets
+      id-token: write # sign the build provenance attestation
+      attestations: write # store the attestation
+    env:
+      # The Xcode that CI builds with, so the minimum macOS stays the one the README names.
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      TAG: ${{ inputs.tag }}
+      # The release scripts come from the commit this workflow runs at; the app's source
+      # comes from the tag, so a tag made before a script change still builds.
+      SOURCE_DIR: source
+    steps:
+      - name: Check the tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$TAG isn't a release tag." >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: source
+          persist-credentials: false
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install the signing certificate and profiles
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          LUMEN_BUNDLE_ID: ${{ vars.LUMEN_BUNDLE_ID }}
+          DEVELOPER_ID_CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
+          DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          DEVELOPER_ID_PROFILES: ${{ secrets.DEVELOPER_ID_PROFILES }}
+        run: scripts/release/install-signing.sh
+      - name: Archive and export
+        run: scripts/release/build.sh "$RUNNER_TEMP/build"
+      - name: Package
+        run: scripts/release/package.sh "$RUNNER_TEMP/build" "${TAG#v}"
+      - name: Notarize and staple
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: scripts/release/notarize.sh "$RUNNER_TEMP/build/dist/Lumen-${TAG#v}.dmg"
+      # Verify a download with: gh attestation verify Lumen-<version>.dmg --repo <owner>/Lumen
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/build/dist/*.dmg
+            ${{ runner.temp }}/build/dist/*.zip
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/release/publish.sh "$TAG" "$RUNNER_TEMP/build/dist"
+      - name: Remove the signing keychain and settings
+        if: always()
+        run: |
+          if [ -n "${RELEASE_KEYCHAIN:-}" ]; then security delete-keychain "$RELEASE_KEYCHAIN" || true; fi
+          rm -f "$SOURCE_DIR/Config/Signing.local.xcconfig"

@@ -1,0 +1,74 @@
+name: CodeQL
+
+# Code scanning for the Swift sources; results go to the Security tab and pull requests.
+on:
+  pull_request:
+    branches: [main]
+    paths: &build-paths
+      - "App/**"
+      - "Extension/**"
+      - "Widgets/**"
+      - "Shared/**"
+      - "Packages/**"
+      - "Config/**"
+      - "project.yml"
+      - "justfile"
+      - "scripts/ci/**"
+      - ".github/workflows/codeql.yml"
+  push:
+    branches: [main]
+    paths: *build-paths
+  # Picks up new queries for code that hasn't changed.
+  schedule:
+    - cron: "40 5 * * 1"
+  workflow_dispatch:
+
+# A newer push makes a running macOS build obsolete, so cancel superseded runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+# Blocks all cache access; the analysis needs none.
+cache-mode: none
+
+jobs:
+  analyze:
+    name: Analyze (Swift)
+    # CodeQL traces the Swift build, which macOS 27 and Xcode 27 no longer allow, and supports
+    # Swift up to 6.3. Keep both pinned until CodeQL supports newer ones.
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the sources
+      security-events: write # upload the results to code scanning
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just and XcodeGen
+        run: |
+          scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: swift
+          build-mode: manual
+          # The default suite plus lower-precision security queries; Swift's suites are
+          # small, so the extra noise is low. Code-quality queries are left to swift-format.
+          queries: security-extended
+      # The same unsigned build as ci.yml, into a fresh derived-data folder so that CodeQL
+      # sees every source file compiled.
+      - name: Build
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just build
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:swift

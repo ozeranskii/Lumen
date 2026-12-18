@@ -1,0 +1,195 @@
+# Xcode project definition. Generate with: xcodegen generate
+name: Lumen
+options:
+  deploymentTarget:
+    macOS: "26.2"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0" # x-release-please-version
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_PREVIEWS: YES
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    # Mirror the entitlements so Signing & Capabilities shows them.
+    ENABLE_APP_SANDBOX: YES
+    ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+    ENABLE_INCOMING_NETWORK_CONNECTIONS: YES
+
+packages:
+  LumenKit:
+    path: Packages/LumenKit
+
+targets:
+  Lumen:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: Shared
+    dependencies:
+      - package: LumenKit
+      - target: LumenSetup
+      - target: LumenWidgets
+    entitlements:
+      path: App/Lumen.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        # Matter runs over UDP; sandboxed UDP needs both client and server.
+        com.apple.security.network.client: true
+        com.apple.security.network.server: true
+        # Data protection keychain (TN3137), shared with the setup extension.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        com.apple.security.application-groups:
+          - $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Lumen
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LumenAppGroup: $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        LumenIdentifier: $(LUMEN_BUNDLE_ID)
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: © 2026 Sergei Ozeranskii
+        NSLocalNetworkUsageDescription: Lumen finds and controls Matter lights on your home network.
+        NSBonjourServices:
+          - _matter._tcp
+          - _matterc._udp
+          - _matterd._udp
+          - _meshcop._udp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID)
+        PRODUCT_NAME: Lumen
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    scheme:
+      testTargets:
+        - package: LumenKit/LumenKitTests
+        - LumenUITests
+
+  # MatterSupport extension: commissions lights added with the system setup flow.
+  LumenSetup:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Extension
+    dependencies:
+      - package: LumenKit
+    entitlements:
+      path: Extension/LumenSetup.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.network.server: true
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        com.apple.security.application-groups:
+          - $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleDisplayName: Lumen Setup
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LumenAppGroup: $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        LumenIdentifier: $(LUMEN_BUNDLE_ID)
+        NSLocalNetworkUsageDescription: Lumen finds and controls Matter lights on your home network.
+        NSBonjourServices:
+          - _matter._tcp
+          - _matterc._udp
+          - _matterd._udp
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.matter.support.extension.device-setup
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).RequestHandler
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID).Setup
+        PRODUCT_NAME: LumenSetup
+        ENABLE_HARDENED_RUNTIME: YES
+
+  # WidgetKit extension: widgets and Control Center controls. It runs their actions with
+  # its own controller identity on Lumen's fabric, from the snapshots the app records.
+  LumenWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widgets
+      - path: Shared
+      # Lumen's colors, so widgets match the app.
+      - path: App/Assets.xcassets
+    dependencies:
+      - package: LumenKit
+    entitlements:
+      path: Widgets/LumenWidgets.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.network.server: true
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        com.apple.security.application-groups:
+          - $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Lumen
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LumenAppGroup: $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        LumenIdentifier: $(LUMEN_BUNDLE_ID)
+        NSLocalNetworkUsageDescription: Lumen finds and controls Matter lights on your home network.
+        NSBonjourServices:
+          - _matter._tcp
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID).Widgets
+        PRODUCT_NAME: LumenWidgets
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: Canvas
+
+  # UI tests: accessibility audits of the main screens, run against demo mode's lights.
+  LumenUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Lumen
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID).UITests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  # Runs the app in Russian to check the translation.
+  Lumen (Russian):
+    build:
+      targets:
+        Lumen: all
+    run:
+      config: Debug
+      language: ru
+      region: RU
+

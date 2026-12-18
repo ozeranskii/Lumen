@@ -1,0 +1,277 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ %lld" : {
+      "comment" : "A light that shares a device with other lights: the device name and the light’s position on it, like “Light Strip 2”.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld"
+          }
+        }
+      }
+    },
+    "Certificate error: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ошибка сертификатов: %@"
+          }
+        }
+      }
+    },
+    "Code not recognized. Enter an 11- or 21-digit setup code or a QR code string starting with “MT:”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Код не распознан. Введите 11- или 21-значный код настройки либо строку QR-кода, начинающуюся с «MT:»."
+          }
+        }
+      }
+    },
+    "Could not verify the device’s authenticity (Matter attestation)." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подтвердить подлинность устройства (аттестация Matter)."
+          }
+        }
+      }
+    },
+    "Daylight" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дневной свет"
+          }
+        }
+      }
+    },
+    "Focus" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работа"
+          }
+        }
+      }
+    },
+    "Forest" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лес"
+          }
+        }
+      }
+    },
+    "Key error: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ошибка ключей: %@"
+          }
+        }
+      }
+    },
+    "keys do not match certificates; reset Lumen in Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ключи не соответствуют сертификатам; сбросьте Lumen в Настройках"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа"
+          }
+        }
+      }
+    },
+    "Lumen’s data was saved by a newer version of Lumen. Install the latest version." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные Lumen сохранены более новой версией Lumen. Установите последнюю версию."
+          }
+        }
+      }
+    },
+    "Lumen’s Matter fabric hasn’t been created yet. Open Lumen and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеть Matter приложения Lumen ещё не создана. Откройте Lumen и повторите попытку."
+          }
+        }
+      }
+    },
+    "Night Light" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ночник"
+          }
+        }
+      }
+    },
+    "Ocean" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Океан"
+          }
+        }
+      }
+    },
+    "Opposite of Previous" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Противоположное прежнему"
+          }
+        }
+      }
+    },
+    "Pairing is already in progress." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение уже выполняется."
+          }
+        }
+      }
+    },
+    "Previous State" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прежнее состояние"
+          }
+        }
+      }
+    },
+    "Reading" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение"
+          }
+        }
+      }
+    },
+    "Relax" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отдых"
+          }
+        }
+      }
+    },
+    "Stay Off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставаться выключенной"
+          }
+        }
+      }
+    },
+    "Sunset" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закат"
+          }
+        }
+      }
+    },
+    "the device sent an invalid certificate signing request" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "устройство прислало некорректный запрос на подпись сертификата"
+          }
+        }
+      }
+    },
+    "The light did not respond in time. Make sure pairing mode is on and the light is on the Thread network." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа не ответила вовремя. Убедитесь, что режим подключения включён, а лампа находится в сети Thread."
+          }
+        }
+      }
+    },
+    "The light didn’t confirm that it removed Lumen. Make sure it’s powered on and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа не подтвердила, что удалила Lumen. Убедитесь, что она включена, и повторите попытку."
+          }
+        }
+      }
+    },
+    "The light is no longer in Lumen." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этой лампы больше нет в Lumen."
+          }
+        }
+      }
+    },
+    "The Matter controller is not running." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Контроллер Matter не запущен."
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включиться"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

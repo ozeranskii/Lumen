@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Archives Lumen in the Release configuration, exports it signed for Developer ID, and
+# verifies the signature, the hardened runtime and the entitlements of every bundle.
+#
+# Usage: scripts/release/build.sh <output directory>
+# Environment:
+#   EXPORT_OPTIONS  the export options plist; install-signing.sh writes it
+#   SOURCE_DIR      optional; the checkout to build, if not this script's own
+#   CODE_SIGN_STYLE optional; Manual by default. project.yml sets Automatic at the project
+#                   level, which wins over xcconfig files, so only an override switches it.
+# Writes the exported app to <output>/export/Lumen.app and the archive to <output>/Lumen.xcarchive.
+set -euo pipefail
+
+output="${1:?usage: build.sh <output directory>}"
+: "${EXPORT_OPTIONS:?}"
+source_dir="${SOURCE_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+output="$(mkdir -p "$output" && cd "$output" && pwd)"
+archive="$output/Lumen.xcarchive"
+
+cd "$source_dir"
+xcodegen generate --quiet
+xcodebuild archive \
+    -project Lumen.xcodeproj \
+    -scheme Lumen \
+    -configuration Release \
+    -destination 'generic/platform=macOS' \
+    -archivePath "$archive" \
+    -quiet \
+    CODE_SIGN_STYLE="${CODE_SIGN_STYLE:-Manual}"
+xcodebuild -exportArchive \
+    -archivePath "$archive" \
+    -exportOptionsPlist "$EXPORT_OPTIONS" \
+    -exportPath "$output/export" \
+    -quiet
+
+app="$output/export/Lumen.app"
+codesign --verify --deep --strict --verbose=2 "$app"
+
+# Every signed bundle inside the app, innermost first, then the app itself.
+while IFS= read -r -d '' bundle; do
+    details="$(codesign --display --verbose=2 "$bundle" 2>&1)"
+    grep -q "flags=.*runtime" <<<"$details" ||
+        { echo "$bundle isn't signed with the hardened runtime." >&2; exit 1; }
+    entitlements="$(codesign --display --entitlements - --xml "$bundle" 2>/dev/null || true)"
+    if grep -q "com.apple.security.get-task-allow" <<<"$entitlements"; then
+        echo "$bundle has the get-task-allow entitlement, which notarization rejects." >&2
+        exit 1
+    fi
+    echo "Verified $(basename "$bundle")."
+done < <(find "$app" \( -name '*.app' -o -name '*.appex' \) -print0 | sort -rz)

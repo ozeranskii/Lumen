@@ -1,0 +1,9 @@
+# Normalize line endings for text files.
+* text=auto eol=lf
+
+# Binary resources
+*.der binary
+*.png binary
+
+# Manufacturer root certificates mirrored from connectedhomeip
+Packages/LumenKit/Sources/LumenKit/Resources/PAA/** linguist-vendored

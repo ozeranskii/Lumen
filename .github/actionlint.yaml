@@ -1,0 +1,17 @@
+# actionlint 1.7.12 predates the GitHub-hosted ubuntu-26.04 runner label, the
+# workflow-level cache-mode key and the `$/` self-repository syntax that GitHub recommends
+# for same-repository reusable workflows (rhysd/actionlint#711); remove these once a
+# release knows them.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+paths:
+  .github/workflows/scorecard.yml:
+    ignore:
+      - 'unexpected key "cache-mode"'
+  .github/workflows/codeql.yml:
+    ignore:
+      - 'unexpected key "cache-mode"'
+  .github/workflows/release.yml:
+    ignore:
+      - 'reusable workflow call "\$/\.github/workflows/sign-release\.yml"'

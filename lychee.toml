@@ -1,0 +1,25 @@
+# lychee checks the links in the Markdown documentation: https://lychee.cli.rs
+# Run it with `just lint-links`; CI runs it weekly and when Markdown changes.
+
+no_progress = true
+# Check .github too; git-ignored files, such as the synced Vale styles, stay skipped.
+hidden = true
+include_fragments = "full"
+cache = true
+max_cache_age = "1d"
+# Don't cache failures, so a fixed link passes on the next run.
+cache_exclude_status = "400.."
+max_retries = 3
+# Sites that rate-limit CI runners answer 429 to links that work.
+accept = ["200..=204", "429"]
+
+exclude_path = [
+  # The Contributor Covenant text, kept verbatim.
+  "CODE_OF_CONDUCT.md",
+]
+
+exclude = [
+  # Pages that need an Apple developer sign-in.
+  '^https://developer\.apple\.com/account',
+  '^https://appstoreconnect\.apple\.com/',
+]

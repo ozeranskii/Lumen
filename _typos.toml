@@ -1,0 +1,14 @@
+# typos checks the spelling of identifiers, comments, and strings: https://github.com/crate-ci/typos
+# Run it with `just lint-typos`. Git-ignored files, such as Lumen.xcodeproj, are skipped.
+
+[files]
+extend-exclude = [
+  # Manufacturer root certificates from the CSA ledger, named by their key identifiers.
+  "Packages/LumenKit/Sources/LumenKit/Resources/PAA/",
+  "docs/images/",
+  # Third-party texts kept verbatim.
+  "CODE_OF_CONDUCT.md",
+  "THIRD_PARTY_NOTICES.md",
+  "LICENSE",
+]
+

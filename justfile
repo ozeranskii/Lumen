@@ -1,0 +1,292 @@
+# Lumen's development tasks. Run `just` to list them, `just --help` for just itself.
+# https://just.systems/man/en/
+
+set minimum-version := "1.56.0"
+set default-list
+set lazy
+set guards
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set script-interpreter := ["bash", "-euo", "pipefail"]
+
+project := "Lumen.xcodeproj"
+scheme := "Lumen"
+swift_sources := "App Extension Widgets Shared Packages UITests"
+
+# Build products stay out of the tree, in the user's cache directory, unless overridden.
+derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "DerivedData")
+
+# Raw screenshots for the README, before `just screenshots` composes them.
+screenshots_dir := env("LUMEN_SCREENSHOTS", cache_directory() / "Lumen" / "Screenshots")
+debug_app := derived_data / "Build/Products/Debug/Lumen.app"
+
+# The UI tests' ad hoc build (Config/UITesting.xcconfig), apart from the signed one.
+ui_test_data := derived_data / "UITesting"
+ui_test_results := ui_test_data / "UITests.xcresult"
+lsregister := "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+# Tools resolved from PATH on first use; `just setup` installs them with Homebrew.
+xcodegen := require("xcodegen")
+vale := require("vale")
+actionlint := require("actionlint")
+zizmor := require("zizmor")
+shellcheck := require("shellcheck")
+screencapture := require("screencapture")
+jq := require("jq")
+typos := require("typos")
+periphery := require("periphery")
+lychee := require("lychee")
+
+alias b := build
+alias t := test
+alias l := lint
+
+# Install the development tools from the Brewfile and sync Vale's style packages.
+[group("setup")]
+setup:
+    brew bundle --file Brewfile
+    vale sync
+
+# Show the toolchain and tool versions in use.
+[group("setup")]
+doctor:
+    xcodebuild -version
+    swift --version 2>&1 | head -1
+    {{ just_executable() }} --version
+    @echo "xcodegen $({{ xcodegen }} --version)"
+    @echo "$({{ vale }} --version)"
+    @echo "derived data: {{ derived_data }}"
+
+# Generate Lumen.xcodeproj from project.yml.
+[group("build")]
+generate:
+    {{ xcodegen }} generate --quiet
+
+# Build the app. Unsigned by default; --signed uses Config/Signing.local.xcconfig.
+[arg("signed", long, value="true", help="Sign with your team from Config/Signing.local.xcconfig")]
+[arg("configuration", long, short="c", pattern="Debug|Release", help="Build configuration")]
+[group("build")]
+build configuration="Debug" signed="false": generate
+    @{{ if signed == "true" { if path_exists("Config/Signing.local.xcconfig") == "true" { "true" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } } else { "true" } }}
+    xcodebuild -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
+        -configuration {{ configuration }} -derivedDataPath {{ quote(derived_data) }} \
+        {{ if signed == "true" { "-allowProvisioningUpdates" } else { "CODE_SIGNING_ALLOWED=NO" } }} build
+
+# Build signed and open the app; --demo shows simulated lights (Debug only).
+[arg("demo", long, value="true", help="Start in demo mode with simulated lights")]
+[arg("language", long, short="l", pattern="([a-z]{2}(-[A-Za-z]+)?)?", help="App language, such as en or ru")]
+[group("build")]
+run demo="false" language="": (build "Debug" "true")
+    open -n -a {{ quote(derived_data / "Build/Products/Debug/Lumen.app") }} --args \
+        {{ if demo == "true" { "-LumenDemo YES" } else { "" } }} \
+        {{ if language != "" { "-AppleLanguages '(" + language + ")'" } else { "" } }}
+
+# Build a signed Release and replace ~/Applications/Lumen.app with it.
+[confirm("Quit Lumen and replace ~/Applications/Lumen.app with a new Release build?")]
+[group("build")]
+[script]
+install: (build "Release" "true")
+    app={{ quote(derived_data / "Build/Products/Release/Lumen.app") }}
+    installed=~/Applications/Lumen.app
+    # Quit only the installed copy, not demo or test builds, and wait until it has exited
+    # so that `open` below launches the new build instead of reactivating the old one.
+    osascript -e "tell application \"$installed\" to quit" 2>/dev/null || true
+    for _ in {1..50}; do
+        pgrep -qf "$installed/Contents/MacOS/Lumen" || break
+        sleep 0.2
+    done
+    mkdir -p ~/Applications
+    rm -rf "$installed"
+    ditto "$app" "$installed"
+    # Re-register the copy so Finder and the Dock pick up a changed icon instead of a cached one.
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$installed"
+    open "$installed"
+
+# Run LumenKit's tests; pass a test name or pattern to filter.
+[arg("filter", long, short="f", help="Run only tests matching this pattern")]
+[arg("coverage", long, value="true", help="Collect code coverage for `just coverage`")]
+[group("test")]
+[working-directory("Packages/LumenKit")]
+test filter="" coverage="false":
+    swift test {{ if coverage == "true" { "--enable-code-coverage" } else { "" } }} \
+        {{ if filter != "" { "--filter " + quote(filter) } else { "" } }}
+
+# Report LumenKit's line coverage, per file and in total, from `just test --coverage`.
+[arg("markdown", long, value="true", help="Print a Markdown table, as for a CI job summary")]
+[group("test")]
+[script]
+[working-directory("Packages/LumenKit")]
+coverage markdown="false":
+    report="$(swift test --show-codecov-path)"
+    [[ -f "$report" ]] || { echo "No coverage data; run: just test --coverage" >&2; exit 1; }
+    {{ jq }} -r --argjson markdown {{ markdown }} '
+        [.data[0].files[]
+            | select(.filename | contains("/Sources/LumenKit/"))
+            | {file: (.filename | sub(".*/Sources/LumenKit/"; "")), covered: .summary.lines.covered, lines: .summary.lines.count}]
+        | sort_by(.file)
+        | def percent: if .lines == 0 then 100 else (.covered * 1000 / .lines | floor) / 10 end;
+          {file: "Total", covered: (map(.covered) | add), lines: (map(.lines) | add)} as $total
+        | if $markdown then
+            "### LumenKit line coverage: \($total | percent)%", "",
+            "| File | Lines | Covered |", "|---|--:|--:|",
+            (.[] | "| `\(.file)` | \(.covered)/\(.lines) | \(percent)% |"),
+            "| **Total** | \($total.covered)/\($total.lines) | **\($total | percent)%** |"
+          else
+            (.[], $total) | "\(percent | tostring | . + "%" | " " * (6 - length) + .)  \(.covered)/\(.lines)  \(.file)"
+          end' "$report"
+
+# Run the UI tests: an accessibility audit of each screen, in demo mode. They take over
+# the keyboard and pointer for a few minutes.
+[arg("test", long, short="t", pattern="(test[A-Za-z]+)?", help="Run only this test, such as testSettings")]
+[group("test")]
+[script]
+test-ui test="": generate
+    products={{ quote(ui_test_data / "Build/Products/Debug") }}
+    # Building registers the test app, its widget and setup extensions, and the test
+    # runner with the system; unregister them afterwards so they don't appear beside the
+    # installed Lumen's.
+    unregister() {
+        for extension in "$products"/Lumen.app/Contents/PlugIns/*.appex; do
+            [[ -d "$extension" ]] && { pluginkit -r "$extension" || true; }
+        done
+        for app in "$products"/Lumen.app "$products"/LumenUITests-Runner.app; do
+            [[ -d "$app" ]] && { {{ lsregister }} -u "$app" || true; }
+        done
+        return 0
+    }
+    trap unregister EXIT
+    rm -rf {{ quote(ui_test_results) }}
+    xcodebuild test -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
+        -xcconfig Config/UITesting.xcconfig -derivedDataPath {{ quote(ui_test_data) }} \
+        -resultBundlePath {{ quote(ui_test_results) }} \
+        -only-testing:LumenUITests{{ if test != "" { "/AccessibilityAuditTests/" + test } else { "" } }}
+
+# Format Swift sources in place.
+[group("lint")]
+format:
+    swift format format --in-place --recursive --parallel {{ swift_sources }}
+
+# Run every linter at once, as CI does.
+[group("lint")]
+[parallel]
+lint: lint-swift lint-workflows lint-shell lint-docs lint-justfile lint-typos
+
+# Check Swift formatting.
+[group("lint")]
+lint-swift:
+    swift format lint --strict --recursive --parallel {{ swift_sources }}
+
+# Check the GitHub workflows with actionlint and zizmor.
+[group("lint")]
+lint-workflows: lint-actionlint lint-zizmor
+
+# Check the workflows' syntax, expressions and inline scripts with actionlint.
+[group("lint")]
+lint-actionlint:
+    {{ actionlint }}
+
+# Audit the workflows and Dependabot configuration for security issues with zizmor.
+[group("lint")]
+lint-zizmor:
+    {{ zizmor }} --pedantic .
+
+# Check the shell scripts with ShellCheck.
+[group("lint")]
+lint-shell:
+    {{ shellcheck }} $(git ls-files '*.sh')
+
+# Check the Markdown documentation with Vale.
+[group("lint")]
+lint-docs: vale-styles
+    {{ vale }} .
+
+# Check that this justfile is formatted.
+[group("lint")]
+lint-justfile:
+    {{ just_executable() }} --fmt --check
+
+# Check the spelling of identifiers, comments, and strings with typos (_typos.toml).
+[group("lint")]
+lint-typos:
+    {{ typos }}
+
+# Find unused code with Periphery (.periphery.yml) in a build's index store.
+[group("lint")]
+lint-unused: build
+    {{ periphery }} scan --skip-build --index-store-path {{ quote(derived_data / "Index.noindex/DataStore") }} \
+        --strict --quiet {{ if env("GITHUB_ACTIONS", "") == "true" { "--format github-actions" } else { "" } }}
+
+# Check the links in the Markdown documentation with lychee (lychee.toml); needs the network.
+[group("lint")]
+lint-links:
+    {{ lychee }} --config lychee.toml './**/*.md'
+
+# Run what CI runs: lint, test, an unsigned build, and the unused-code scan of it.
+[group("test")]
+check: lint test build lint-unused
+
+# Export a localization and fail if any string is new or needs review or translation.
+[arg("language", pattern="[a-z]{2}", help="Language code to export")]
+[group("localization")]
+[script]
+localizations language="ru": generate
+    out="$(mktemp -d)"
+    trap 'rm -rf "$out"' EXIT
+    xcodebuild -exportLocalizations -project {{ project }} -scheme {{ scheme }} \
+        -derivedDataPath {{ quote(derived_data) }} -localizationPath "$out" \
+        -exportLanguage {{ language }} >/dev/null
+    [[ -d "$out/{{ language }}.xcloc" ]] || { echo "No {{ language }} localization was exported." >&2; exit 1; }
+    units="$(grep -rhoE '<trans-unit [^>]*>' "$out" | grep -vc 'translate="no"' || true)"
+    translated="$(grep -rhoE 'state="(translated|final|signed-off)"' "$out" | wc -l)"
+    if ((units != translated)); then
+        echo "{{ language }}: $((units - translated)) of $((units)) strings need translation or review." >&2
+        exit 1
+    fi
+    echo "{{ style("green") }}{{ language }}: every string is translated.{{ NORMAL }}"
+
+# Build and open the demo app for screenshots: English, with the menu bar panel in a window.
+[group("docs")]
+screenshots-app: (build "Debug" "true")
+    open -n -a {{ quote(debug_app) }} --args \
+        -LumenDemo YES -LumenMenuBarPanel YES -AppleLanguages '(en)' -AppleLocale en_US
+
+# Capture a window of the demo app, with its system shadow, or a desktop widget, for the README.
+[arg("name", pattern="overview|menu-bar|light|lamp|diagnostics|add-light|widget-light|widget-light-medium|widget-scenes", help="The screen or desktop widget to capture, as CONTRIBUTING lists them")]
+[group("docs")]
+[script]
+screenshot name:
+    pid="$(pgrep -nf {{ quote(debug_app / "Contents/MacOS/Lumen") }})" ||
+        { echo "The demo app isn't running; start it with: just screenshots-app" >&2; exit 1; }
+    case {{ name }} in
+        widget-light) window=(widget Light small) ;;
+        widget-light-medium) window=(widget Light medium) ;;
+        widget-scenes) window=(widget Scenes medium) ;;
+        menu-bar) window=(window "$pid" "Menu Bar Panel") ;;
+        *) window=(window "$pid") ;;
+    esac
+    id="$(swift scripts/screenshots/screenshots.swift "${window[@]}")"
+    mkdir -p {{ quote(screenshots_dir) }}
+    {{ screencapture }} -l "$id" {{ quote(screenshots_dir / name + ".png") }}
+    echo "{{ style("green") }}{{ screenshots_dir / name + ".png" }}{{ NORMAL }}"
+
+# Compose the README images in docs/images from the captures, and draw the app icon.
+[group("docs")]
+screenshots:
+    swift scripts/screenshots/screenshots.swift compose {{ quote(screenshots_dir) }} docs/images
+    swift scripts/screenshots/screenshots.swift icon {{ quote(debug_app) }} docs/images
+
+# Refresh the bundled Matter PAA roots from the CSA ledger (takes a few minutes).
+[group("maintenance")]
+paa-roots:
+    scripts/update-paa-roots.sh
+
+# Remove generated build products and the generated project.
+[confirm("Delete the derived data and Lumen.xcodeproj?")]
+[group("maintenance")]
+clean:
+    rm -rf {{ quote(derived_data) }} {{ project }}
+
+# Download Vale's style packages once; later runs skip this.
+[private]
+vale-styles:
+    ?[[ ! -d .github/styles/Google ]]
+    {{ vale }} sync

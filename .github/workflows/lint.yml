@@ -1,0 +1,134 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Each job runs the justfile recipe a developer runs locally, so the commands live in one
+# place. zizmor and Vale run through their official actions instead, because the actions
+# add annotations; they read the same configuration as the recipes (.vale.ini, and
+# zizmor's pedantic persona over the whole repository, like `just lint-zizmor`).
+jobs:
+  actionlint:
+    name: Workflows (actionlint)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The download script is the installation method actionlint's documentation recommends.
+      - name: Download actionlint
+        id: actionlint
+        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
+      - name: Install just
+        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Check workflows
+        env:
+          ACTIONLINT: ${{ steps.actionlint.outputs.executable }}
+        run: PATH="$(dirname "$ACTIONLINT"):$PATH" just lint-actionlint
+
+  zizmor:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Findings appear as annotations and fail the job, so it works as a required check,
+      # rather than going to code scanning, where they wouldn't block a merge.
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          persona: pedantic
+          advanced-security: false
+          annotations: true
+
+  swift-format:
+    name: Swift (swift format)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Formatting needs no Apple SDK, so the Swift toolchain on Ubuntu checks it.
+      - name: Install just
+        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Toolchain
+        run: swift --version
+      - name: Lint
+        run: just lint-swift
+
+  shellcheck:
+    name: Shell scripts (ShellCheck)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # ShellCheck comes with the Ubuntu runner image.
+      - name: Toolchain
+        run: shellcheck --version
+      - name: Lint
+        run: just lint-shell
+
+  typos:
+    name: Spelling (typos)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A pinned release checked against its digest, like just, rather than the typos
+      # action, which downloads the binary without verifying it.
+      - name: Install just and typos
+        run: |
+          scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          scripts/ci/install-typos.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Lint
+        run: just lint-typos
+
+  justfile:
+    name: Justfile (just --fmt)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Lint
+        run: just lint-justfile
+
+  vale:
+    name: Prose (Vale)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Lints the Markdown documentation with .vale.ini. Annotations need no write
+      # permission; Dependabot updates the action, and the Vale version is pinned here.
+      - uses: vale-cli/vale-action@c8d0903ea2284a85b26b152d5527817dab41f796 # v3.0.1
+        with:
+          version: 3.32.0
+          reporter: github-pr-annotations
+          filter_mode: nofilter
+          fail_level: warning

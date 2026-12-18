@@ -1,0 +1,68 @@
+name: PAA roots
+
+# Device attestation trusts the bundled production PAA roots. New manufacturers join the
+# CSA Distributed Compliance Ledger over time, so a monthly job proposes an update.
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  update:
+    name: Update PAA roots
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      actions: write # dispatching CI on the update branch
+      contents: write # the update branch
+      pull-requests: write # the update pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the roots from the Distributed Compliance Ledger
+        run: echo "COUNT=$(scripts/update-paa-roots.sh)" >> "$GITHUB_ENV"
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          BRANCH: automation/paa-roots
+          TITLE: "chore(lumenkit): update production PAA roots"
+        run: |
+          paa="$(scripts/update-paa-roots.sh --print-dir)"
+          git add --all "$paa"
+          if git diff --cached --quiet; then
+            echo "The PAA roots are current."
+            exit 0
+          fi
+          changes="$(git diff --cached --name-status -- "$paa" |
+            sed -e 's|^A\t.*/|- Added: |' -e 's|^D\t.*/|- Removed: |' -e 's|^M\t.*/|- Changed: |')"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "$TITLE"
+          git push --force "https://x-access-token:${GH_TOKEN}@${SERVER_URL#https://}/${REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          body="$(cat <<BODY
+          The $COUNT approved production PAA roots on the CSA Distributed Compliance Ledger.
+          Each one passed the self-signed CA and subject key identifier checks in
+          \`scripts/update-paa-roots.sh\`.
+
+          $changes
+
+          Opened by the monthly PAA roots workflow. Review the certificates before merging.
+          BODY
+          )"
+          if [ -z "$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --json number --jq '.[].number')" ]; then
+            gh pr create --repo "$REPOSITORY" --head "$BRANCH" --title "$TITLE" --body "$body"
+          else
+            gh pr edit "$BRANCH" --repo "$REPOSITORY" --body "$body"
+          fi
+          # Pushes and pull requests made with GITHUB_TOKEN don't start workflows, but a
+          # dispatch does; its checks appear on the pull request's head commit.
+          gh workflow run ci.yml --repo "$REPOSITORY" --ref "$BRANCH"

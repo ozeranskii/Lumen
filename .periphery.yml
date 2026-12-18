@@ -1,0 +1,14 @@
+# Periphery finds unused code: https://github.com/peripheryapp/periphery
+# Run it with `just lint-unused`, which builds first and scans the build's index store.
+project: Lumen.xcodeproj
+schemes:
+  - Lumen
+# Persisted Codable types (the fabric and controller credentials in the keychain) keep
+# fields that are written and read back as a whole.
+retain_codable_properties: true
+# Diagnostics mirror Matter's cluster structs as Hashable values that SwiftUI diffs, so every
+# field takes part in equality even where the view doesn't show it.
+retain_hashable_properties: true
+# Observer protocols pass the sender first, as Cocoa delegates do, even when the one
+# conformer doesn't need it.
+retain_unused_protocol_func_params: true

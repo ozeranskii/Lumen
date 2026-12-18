@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/ozeranskii/Lumen/discussions
+    about: Questions about building, signing or using Lumen.
+  - name: Report a security vulnerability
+    url: https://github.com/ozeranskii/Lumen/security/advisories/new
+    about: Report security issues privately, never in a public issue.
+  - name: Matter or macOS problems
+    url: https://feedbackassistant.apple.com
+    about: Problems in Matter.framework, MatterSupport or macOS itself belong in Feedback Assistant.

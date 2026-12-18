@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an idea or an improvement for Lumen.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the suggestion. Please check the [roadmap](https://github.com/ozeranskii/Lumen#roadmap) and the [existing issues](https://github.com/ozeranskii/Lumen/issues) first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what makes it hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How should Lumen solve it? Mention the Matter clusters or Apple APIs involved if you know them.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other solutions or workarounds you considered.
+  - type: input
+    id: devices
+    attributes:
+      label: Devices
+      description: The lights or other Matter devices this is about, if any.

@@ -1,0 +1,164 @@
+import Foundation
+import Matter
+
+/// The identity of a light: a Matter node and one of its endpoints.
+///
+/// A bridge, a light strip with zones or a two-gang switch is one node with several
+/// lights, one per endpoint.
+public struct LightID: Hashable, Sendable, Codable, CustomStringConvertible {
+    public let nodeID: UInt64
+    public let endpoint: UInt16
+
+    public init(nodeID: UInt64, endpoint: UInt16) {
+        self.nodeID = nodeID
+        self.endpoint = endpoint
+    }
+
+    /// A stable string form, `<node ID>/<endpoint>` in decimal, for storage and identifiers.
+    public var description: String { "\(nodeID)/\(endpoint)" }
+
+    /// Parses the string form that ``description`` produces.
+    public init?(_ description: String) {
+        let parts = description.split(separator: "/")
+        guard parts.count == 2, let nodeID = UInt64(parts[0]), let endpoint = UInt16(parts[1]) else { return nil }
+        self.init(nodeID: nodeID, endpoint: endpoint)
+    }
+}
+
+/// What a light can do beyond turning on and off.
+public struct LightCapabilities: OptionSet, Sendable, Hashable, Codable {
+    public let rawValue: UInt8
+
+    public init(rawValue: UInt8) {
+        self.rawValue = rawValue
+    }
+
+    /// Dimming, from the Level Control cluster.
+    public static let brightness = LightCapabilities(rawValue: 1 << 0)
+    /// Tunable white, from the Color Control cluster's color temperature feature.
+    public static let colorTemperature = LightCapabilities(rawValue: 1 << 1)
+    /// Color by hue and saturation, from the Color Control cluster.
+    public static let hueSaturation = LightCapabilities(rawValue: 1 << 2)
+    /// Color by CIE 1931 x and y chromaticity, from the Color Control cluster.
+    public static let xy = LightCapabilities(rawValue: 1 << 3)
+
+    /// Either way of setting a color.
+    public static let color: LightCapabilities = [.hueSaturation, .xy]
+
+    /// A Boolean value that indicates whether the light can show a color.
+    public var supportsColor: Bool { !isDisjoint(with: .color) }
+}
+
+/// The kind of device behind a light's endpoint.
+public enum LightKind: String, Sendable, Hashable, Codable {
+    case light
+    /// A plug-in unit or mounted control that switches whatever is connected to it.
+    case outlet
+}
+
+/// A color as hue and saturation, each from 0 to 1.
+public struct LightColor: Sendable, Hashable, Codable {
+    public var hue: Double
+    public var saturation: Double
+
+    public init(hue: Double, saturation: Double) {
+        self.hue = hue - hue.rounded(.down)
+        self.saturation = min(max(saturation, 0), 1)
+    }
+}
+
+/// How a color light currently produces its light, from the Color Control cluster's `ColorMode`.
+public enum LightColorMode: String, Sendable, Hashable, Codable {
+    case colorTemperature
+    case color
+}
+
+/// The Matter device types Lumen looks for in a node's Descriptor cluster.
+enum MatterDeviceType {
+    static let aggregator = MTRDeviceTypeIDType.aggregatorID.rawValue
+    static let bridgedNode = MTRDeviceTypeIDType.bridgedNodeID.rawValue
+    static let onOffLight = MTRDeviceTypeIDType.onOffLightID.rawValue
+    static let dimmableLight = MTRDeviceTypeIDType.dimmableLightID.rawValue
+    static let colorTemperatureLight = MTRDeviceTypeIDType.colorTemperatureLightID.rawValue
+    static let extendedColorLight = MTRDeviceTypeIDType.extendedColorLightID.rawValue
+    static let onOffPlugInUnit = MTRDeviceTypeIDType.onOffPlugInUnitID.rawValue
+    static let dimmablePlugInUnit = MTRDeviceTypeIDType.dimmablePlugInUnitID.rawValue
+    /// Mounted On/Off Control, 0x010F in the Matter Device Library specification.
+    /// Matter.framework's constant for it is provisional and not in the public SDK.
+    static let mountedOnOffControl: UInt32 = 0x010F
+    /// Mounted Dimmable Load Control, 0x0110 in the Matter Device Library specification.
+    /// Matter.framework's constant for it is provisional and not in the public SDK.
+    static let mountedDimmableLoadControl: UInt32 = 0x0110
+
+    static let lights: Set<UInt32> = [onOffLight, dimmableLight, colorTemperatureLight, extendedColorLight]
+    static let outlets: Set<UInt32> = [
+        onOffPlugInUnit, dimmablePlugInUnit, mountedOnOffControl, mountedDimmableLoadControl,
+    ]
+}
+
+/// What a node's Descriptor cluster says about one of its endpoints.
+struct EndpointDescription: Sendable, Hashable {
+    var endpoint: UInt16
+    var deviceTypes: Set<UInt32> = []
+    var serverClusters: Set<UInt32> = []
+
+    /// A Boolean value that indicates whether the endpoint is a light or outlet that Lumen controls.
+    ///
+    /// The endpoint needs an On/Off server and, if it lists device types, a lighting or
+    /// outlet device type, so a fan or an air purifier with On/Off isn't taken for a light.
+    var isControllableLight: Bool {
+        guard endpoint != 0, serverClusters.contains(MTRClusterIDType.onOffID.rawValue) else { return false }
+        return deviceTypes.isEmpty
+            || !deviceTypes.isDisjoint(with: MatterDeviceType.lights.union(MatterDeviceType.outlets))
+    }
+
+    var kind: LightKind {
+        deviceTypes.isDisjoint(with: MatterDeviceType.outlets) || !deviceTypes.isDisjoint(with: MatterDeviceType.lights)
+            ? .light : .outlet
+    }
+
+    /// A Boolean value that indicates whether the endpoint stands for a device behind a bridge.
+    var isBridged: Bool { deviceTypes.contains(MatterDeviceType.bridgedNode) }
+
+    /// Returns the capabilities the endpoint's clusters and Color Control features allow.
+    ///
+    /// The color capabilities come from the Color Control cluster's `ColorCapabilities`
+    /// or, until it arrives, its `FeatureMap`. With neither known, the light offers no color
+    /// controls rather than guessing.
+    ///
+    /// - Parameters:
+    ///   - colorCapabilities: The `ColorCapabilities` bitmap, or `nil` if unknown.
+    ///   - colorFeatures: The Color Control `FeatureMap`, or `nil` if unknown.
+    func capabilities(colorCapabilities: UInt32?, colorFeatures: UInt32?) -> LightCapabilities {
+        var result: LightCapabilities = []
+        if serverClusters.contains(MTRClusterIDType.levelControlID.rawValue) { result.insert(.brightness) }
+        guard serverClusters.contains(MTRClusterIDType.colorControlID.rawValue) else { return result }
+        if let colorCapabilities {
+            let bits = ColorCapabilities(rawValue: UInt16(truncatingIfNeeded: colorCapabilities))
+            if bits.contains(.colorTemperature) { result.insert(.colorTemperature) }
+            if bits.contains(.hueSaturation) { result.insert(.hueSaturation) }
+            if bits.contains(.XY) { result.insert(.xy) }
+        } else if let colorFeatures {
+            let features = ColorFeatures(rawValue: colorFeatures)
+            if features.contains(.colorTemperature) { result.insert(.colorTemperature) }
+            if features.contains(.hueAndSaturation) { result.insert(.hueSaturation) }
+            if features.contains(.XY) { result.insert(.xy) }
+        }
+        return result
+    }
+
+    /// Returns the endpoints that Lumen shows as lights, in endpoint order.
+    static func lights(in endpoints: [EndpointDescription]) -> [EndpointDescription] {
+        endpoints.filter(\.isControllableLight).sorted { $0.endpoint < $1.endpoint }
+    }
+}
+
+private typealias ColorCapabilities = MTRColorControlColorCapabilitiesBitmap
+private typealias ColorFeatures = MTRColorControlFeature
+
+extension Sequence<LightAccessory> {
+    /// What at least one of the lights can do.
+    @MainActor public var capabilities: LightCapabilities {
+        reduce(into: []) { $0.formUnion($1.capabilities) }
+    }
+}

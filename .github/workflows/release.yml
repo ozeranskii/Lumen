@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+# Never cancel a run that may be tagging a release.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    permissions:
+      contents: write # tags, releases and the release branch
+      pull-requests: write # the release pull request
+      issues: write # labels on the release pull request
+    steps:
+      # Opens or updates the release pull request from Conventional Commits; merging it
+      # tags the version and publishes the GitHub release with the changelog.
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        id: release
+      # Until Developer ID signing is set up (RELEASING.md), releases carry source only.
+      - name: Add build instructions to the release notes
+        if: steps.release.outputs.release_created == 'true' && vars.DEVELOPER_ID_ENABLED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          {
+            gh release view "$TAG" --json body --jq .body
+            cat <<NOTES
+
+          ## Installing
+
+          Lumen is distributed as source. Download the source code below, or check out this tag, and build it with Xcode, signed with your own Apple ID; a free Personal Team is enough. See [Building from source]($REPOSITORY_URL#building-from-source).
+          NOTES
+          } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
+
+  # Signs, notarizes and attaches the app once Developer ID signing is set up; skipped
+  # until then. A dependent job, because a release that GITHUB_TOKEN publishes doesn't
+  # start other workflows.
+  signed-release:
+    name: Signed release
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true' && vars.DEVELOPER_ID_ENABLED == 'true'
+    permissions:
+      contents: write # upload the release assets
+      id-token: write # sign the build provenance attestation
+      attestations: write # store the attestation
+    uses: $/.github/workflows/sign-release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets:
+      DEVELOPER_ID_CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
+      DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+      DEVELOPER_ID_PROFILES: ${{ secrets.DEVELOPER_ID_PROFILES }}
+      APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+      APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}

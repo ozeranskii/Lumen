@@ -1,0 +1,7 @@
+// Copy to Signing.local.xcconfig and set your team ID, shown in Xcode under
+// Settings → Accounts, or as the OU of your "Apple Development" certificate.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Bundle identifiers are unique across all teams. If Xcode reports that Lumen's is
+// unavailable, use one of your own.
+// LUMEN_BUNDLE_ID = com.example.Lumen

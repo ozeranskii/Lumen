@@ -1,0 +1,132 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Set ${scene} lighting with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Set ${scene} lighting with ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Включи сцену ${scene} в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Toggle ${light} with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Toggle ${light} with ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Переключи ${light} в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Turn off ${room} with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Turn off ${room} with ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Выключи ${room} в ${applicationName}",
+              "${applicationName}, выключи ${room}"
+            ]
+          }
+        }
+      }
+    },
+    "Turn off the lights with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Turn off the lights with ${applicationName}",
+              "${applicationName} lights off"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Выключи свет в ${applicationName}",
+              "${applicationName}, выключи свет"
+            ]
+          }
+        }
+      }
+    },
+    "Turn on ${room} with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Turn on ${room} with ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Включи ${room} в ${applicationName}",
+              "${applicationName}, включи ${room}"
+            ]
+          }
+        }
+      }
+    },
+    "Turn on the lights with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Turn on the lights with ${applicationName}",
+              "${applicationName} lights on"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Включи свет в ${applicationName}",
+              "${applicationName}, включи свет"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

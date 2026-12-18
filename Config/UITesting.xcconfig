@@ -1,0 +1,11 @@
+// Settings for the UI tests, passed with `xcodebuild -xcconfig`: they apply to every target.
+//
+// The tests run demo mode, which needs no keychain, App Group or Matter fabric, so the
+// build is signed ad hoc, without entitlements or a team: it runs on any Mac, CI included.
+// Its own bundle identifier keeps it apart from an installed Lumen, its settings included.
+LUMEN_BUNDLE_ID = org.lumen.uitesting
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+PROVISIONING_PROFILE_SPECIFIER =
+CODE_SIGN_ENTITLEMENTS =

@@ -1,0 +1,9 @@
+// Settings shared by every target. The development team is personal, so it lives in
+// Signing.local.xcconfig, which isn't committed (see Signing.local.xcconfig.example).
+
+// The one place that names Lumen: the bundle identifiers, the keychain access group, the
+// App Group, the keychain service and the logging subsystem all derive from it. A fork
+// can override it in Signing.local.xcconfig.
+LUMEN_BUNDLE_ID = com.ozeranskii.Lumen
+
+#include? "Signing.local.xcconfig"

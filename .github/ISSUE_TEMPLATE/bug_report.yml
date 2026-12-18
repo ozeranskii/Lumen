@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in Lumen doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please search the [existing issues](https://github.com/ozeranskii/Lumen/issues) first.
+        **Security issues don't belong here:** follow the [security policy](https://github.com/ozeranskii/Lumen/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press ⌥⌘N and paste a setup code
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Adding a light (system setup, ⌘N)
+        - Adding a light (setup code, ⌥⌘N)
+        - Controlling lights (power, brightness, color temperature, scenes)
+        - Menu bar extra
+        - Shortcuts, Siri or Spotlight
+        - Settings
+        - Building or signing
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Lumen version or commit
+      placeholder: 1.0.0 or a1b2c3d
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS and Xcode versions
+      placeholder: macOS 26.2, Xcode 26.2
+    validations:
+      required: true
+  - type: input
+    id: light
+    attributes:
+      label: Light model and firmware
+      description: Shown in the light's Device section in Lumen.
+      placeholder: Aqara LED Bulb T2 (E27, CCT), firmware 1.0.0
+  - type: input
+    id: border-router
+    attributes:
+      label: Thread border router
+      placeholder: HomePod mini, tvOS 26.2
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Output of `log stream --level debug --predicate 'subsystem == "com.ozeranskii.Lumen"'` while you reproduce the problem.
+        Remove setup codes and anything else you don't want to share.
+      render: shell

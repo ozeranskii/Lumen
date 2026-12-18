@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+    paths: &build-paths
+      - "App/**"
+      - "Extension/**"
+      - "Widgets/**"
+      - "Shared/**"
+      - "Packages/**"
+      - "Config/**"
+      - "project.yml"
+      - ".periphery.yml"
+      - "justfile"
+      - "scripts/ci/**"
+      - "UITests/**"
+      - ".github/workflows/ci.yml"
+  push:
+    branches: [main]
+    paths: *build-paths
+  workflow_dispatch:
+
+# A newer push makes a running macOS build obsolete, so cancel superseded runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The macOS 26 image defaults to a newer Xcode. Build with the oldest supported one,
+  # the first whose SDK has MTRCommissioningOperation, so the README's minimum stays true.
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+jobs:
+  lumenkit:
+    name: LumenKit tests
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Toolchain
+        run: swift --version
+      - name: Test
+        run: just test --coverage
+      # Reported in the job summary only; no threshold fails the build yet.
+      - name: Coverage
+        run: just coverage --markdown >> "$GITHUB_STEP_SUMMARY"
+
+  app:
+    name: App build (unsigned)
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just and XcodeGen
+        run: |
+          scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Toolchain
+        run: xcodebuild -version
+      # CI has no signing identity; a free Personal Team can't sign on a server anyway.
+      # The recipe generates the project, then builds it unsigned.
+      - name: Build
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just build
+      - name: Install Periphery
+        run: scripts/ci/install-periphery.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # Scans the index store of the build above (the recipe's build step is a no-op now),
+      # and fails on any unused code, with annotations.
+      - name: Unused code
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just lint-unused
+
+  accessibility:
+    name: Accessibility audits
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just and XcodeGen
+        run: |
+          scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # The UI tests build Lumen ad hoc (Config/UITesting.xcconfig) and run it in demo
+      # mode, so they need no signing identity and touch no Matter network.
+      - name: Audit each screen
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just test-ui
+      - name: Keep the test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accessibility-audit-results
+          path: ${{ runner.temp }}/DerivedData/UITesting/UITests.xcresult
+          retention-days: 7
