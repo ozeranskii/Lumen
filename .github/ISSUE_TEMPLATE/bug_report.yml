@@ -68,6 +68,6 @@ body:
     attributes:
       label: Logs
       description: |
-        Output of `log stream --level debug --predicate 'subsystem == "com.ozeranskii.Lumen"'` while you reproduce the problem.
+        Output of `log stream --level debug --predicate 'subsystem == "dev.ozeranskii.Lumen"'` while you reproduce the problem.
         Remove setup codes and anything else you don't want to share.
       render: shell
