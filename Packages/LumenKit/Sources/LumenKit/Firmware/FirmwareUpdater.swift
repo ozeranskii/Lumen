@@ -9,22 +9,27 @@ import os
 /// Lumen and installs it the way its manufacturer designed.
 @MainActor
 final class FirmwareUpdater {
-    /// How long Lumen waits for a node to ask for an image after Lumen announces it.
-    static let deviceQueryTimeout: Duration = .seconds(90)
-
     let provider = OTAProvider()
     private let catalog: FirmwareCatalog
     private let directory: URL
+    /// How long Lumen waits for a node to ask for an image after Lumen announces it.
+    private let deviceQueryTimeout: Duration
     private let node: (UInt64) -> MatterNode?
     private var watchdogs: [UInt64: Task<Void, Never>] = [:]
 
     /// - Parameters:
     ///   - directory: Where downloaded images wait for their nodes. Anything already in it
     ///     is left from an earlier launch and is removed.
+    ///   - deviceQueryTimeout: How long to wait for a node to ask for the image after Lumen
+    ///     announces it, before the update fails.
     ///   - node: Finds a node on Lumen's fabric by its node ID.
-    init(catalog: FirmwareCatalog = FirmwareCatalog(), directory: URL, node: @escaping (UInt64) -> MatterNode?) {
+    init(
+        catalog: FirmwareCatalog = FirmwareCatalog(), directory: URL, deviceQueryTimeout: Duration = .seconds(90),
+        node: @escaping (UInt64) -> MatterNode?
+    ) {
         self.catalog = catalog
         self.directory = directory
+        self.deviceQueryTimeout = deviceQueryTimeout
         self.node = node
         try? FileManager.default.removeItem(at: directory)
         provider.onEvent = { [weak self] nodeID, event in self?.handle(event, from: nodeID) }
@@ -95,8 +100,8 @@ final class FirmwareUpdater {
     /// Fails the update if the node doesn't start downloading in time.
     private func startWatchdog(for nodeID: UInt64) {
         watchdogs[nodeID]?.cancel()
-        watchdogs[nodeID] = Task { [weak self] in
-            try? await Task.sleep(for: Self.deviceQueryTimeout)
+        watchdogs[nodeID] = Task { [weak self, deviceQueryTimeout] in
+            try? await Task.sleep(for: deviceQueryTimeout)
             guard !Task.isCancelled, let self, case .waitingForDevice = self.node(nodeID)?.firmware else { return }
             self.fail(nodeID, FirmwareError.deviceDidNotAsk)
         }

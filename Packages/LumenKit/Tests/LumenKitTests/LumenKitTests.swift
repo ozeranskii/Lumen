@@ -336,9 +336,29 @@ struct FabricTests {
     @Test func createdFabricMatchesItsRootKey() throws {
         let root = P256Keypair.ephemeral()
         let fabric = try FabricIdentity.create(rootKey: root)
+        #expect(FabricIdentity.fabricIDRange.contains(fabric.fabricID))
         #expect(fabric.ipk.count == 16)
         #expect(fabric.matches(rootKey: root))
         #expect(!fabric.matches(rootKey: .ephemeral()))
+        let certificate = try certificateInfo(fabric.rootCertificate)
+        #expect(certificate.subject.fabricID?.uint64Value == fabric.fabricID)
+        #expect(certificate.subject.rootCACertificateID != nil)
+    }
+
+    @Test func eachFabricHasItsOwnIDAndIPK() throws {
+        let root = P256Keypair.ephemeral()
+        let first = try FabricIdentity.create(rootKey: root)
+        let second = try FabricIdentity.create(rootKey: root)
+        #expect(first.fabricID != second.fabricID)
+        #expect(first.ipk != second.ipk)
+    }
+
+    @Test func certificatesAreValidFromADayAgoForTwentyYears() {
+        let validity = FabricIdentity.validity
+        #expect(validity.start < .now.addingTimeInterval(-23 * 3_600))
+        #expect(validity.start > .now.addingTimeInterval(-25 * 3_600))
+        let years = Calendar(identifier: .gregorian).dateComponents([.year], from: validity.start, to: validity.end)
+        #expect(years.year == 20)
     }
 
     @Test func decodesFabricSavedBeforeFormatVersions() throws {
@@ -379,21 +399,48 @@ struct FabricTests {
         #expect(FabricIdentity.adminSubject == 0xFFFF_FFFD_4C55_0001)
     }
 
-    @Test func issuerSignsDeviceCSR() throws {
+    @Test func issuerGivesADeviceACertificateForItsKeyOnLumensFabric() throws {
         let root = P256Keypair.ephemeral()
         let fabric = try FabricIdentity.create(rootKey: root)
+        let issuer = DeviceCertificateIssuer(
+            rootKey: root, rootCertificate: fabric.rootCertificate, fabricID: fabric.fabricID)
         let device = P256Keypair.ephemeral()
-        let csr = try MTRCertificates.createCertificateSigningRequest(device)
-        let publicKey = try MTRCertificates.publicKey(fromCSR: csr)
-        #expect(publicKey == device.publicKeyX963)
 
-        let noc = try MTRCertificates.createOperationalCertificate(
-            root, signingCertificate: fabric.rootCertificate,
-            operationalPublicKey: device.copyPublicKey(),
-            fabricID: NSNumber(value: fabric.fabricID), nodeID: 0x1234,
-            caseAuthenticatedTags: nil
-        )
-        #expect(MTRCertificates.keypair(device, matchesCertificate: noc))
+        let chain = try issuer.issue(csr: try MTRCertificates.createCertificateSigningRequest(device))
+
+        #expect(chain.rootCertificate == fabric.rootCertificate)
+        #expect(chain.intermediateCertificate == nil)
+        // Lumen's controllers administer the device through their CAT, whichever one adds it.
+        #expect(chain.adminSubject?.uint64Value == FabricIdentity.adminSubject)
+        #expect(MTRCertificates.keypair(device, matchesCertificate: chain.operationalCertificate))
+        let certificate = try certificateInfo(chain.operationalCertificate)
+        #expect(certificate.subject.fabricID?.uint64Value == fabric.fabricID)
+        #expect(FabricIdentity.operationalNodeIDRange.contains(try #require(certificate.subject.nodeID).uint64Value))
+        #expect(certificate.subject.caseAuthenticatedTags.isEmpty)
+        #expect(
+            certificate.issuer.rootCACertificateID
+                == (try certificateInfo(fabric.rootCertificate)).subject.rootCACertificateID)
+    }
+
+    @Test func issuerGivesEachDeviceANodeIDOfItsOwn() throws {
+        let root = P256Keypair.ephemeral()
+        let fabric = try FabricIdentity.create(rootKey: root)
+        let issuer = DeviceCertificateIssuer(
+            rootKey: root, rootCertificate: fabric.rootCertificate, fabricID: fabric.fabricID)
+        let nodeIDs = try (0..<3).map { _ in
+            let chain = try issuer.issue(
+                csr: try MTRCertificates.createCertificateSigningRequest(P256Keypair.ephemeral()))
+            return try #require(try certificateInfo(chain.operationalCertificate).subject.nodeID)
+        }
+        #expect(Set(nodeIDs).count == 3)
+    }
+
+    @Test func issuerRefusesARequestThatIsNotACSR() throws {
+        let root = P256Keypair.ephemeral()
+        let fabric = try FabricIdentity.create(rootKey: root)
+        let issuer = DeviceCertificateIssuer(
+            rootKey: root, rootCertificate: fabric.rootCertificate, fabricID: fabric.fabricID)
+        #expect(throws: (any Error).self) { try issuer.issue(csr: Data("not a CSR".utf8)) }
     }
 
     @Test func bundlesProductionPAARoots() {
@@ -405,6 +452,32 @@ struct FabricTests {
                 .contains("Aqara") == true
         }
         #expect(aqara)
+    }
+
+    /// `scripts/update-paa-roots.sh` names each root by its subject key identifier.
+    @Test func eachPAARootIsSelfSignedAndNamedByItsKeyIdentifier() throws {
+        let files = try ProductAttestation.rootFiles()
+        #expect(files.count == ProductAttestation.productionRoots.count)
+        for file in files {
+            let certificate = try #require(
+                SecCertificateCreateWithData(nil, try Data(contentsOf: file) as CFData), "\(file.lastPathComponent)")
+            let keyID = try #require(subjectKeyIdentifier(of: certificate), "\(file.lastPathComponent)")
+            #expect(file.deletingPathExtension().lastPathComponent == keyID.map { String(format: "%02X", $0) }.joined())
+            #expect(
+                SecCertificateCopyNormalizedSubjectSequence(certificate) as Data?
+                    == SecCertificateCopyNormalizedIssuerSequence(certificate) as Data?)
+        }
+    }
+
+    /// Returns a certificate's subject key identifier, from its X.509 extension.
+    private func subjectKeyIdentifier(of certificate: SecCertificate) -> Data? {
+        let keys = [kSecOIDSubjectKeyIdentifier] as CFArray
+        guard let values = SecCertificateCopyValues(certificate, keys, nil) as? [CFString: Any],
+            let property = values[kSecOIDSubjectKeyIdentifier] as? [CFString: Any],
+            let sections = property[kSecPropertyKeyValue] as? [[CFString: Any]]
+        else { return nil }
+        // The extension's sections are its criticality and the identifier itself.
+        return sections.lazy.compactMap { $0[kSecPropertyKeyValue] as? Data }.first
     }
 }
 

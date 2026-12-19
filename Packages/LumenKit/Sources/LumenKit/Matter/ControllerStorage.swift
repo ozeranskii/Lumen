@@ -47,23 +47,21 @@ final class ControllerStorage: NSObject, MTRDeviceControllerStorageDelegate, @un
         _ controller: MTRDeviceController, valueForKey key: String,
         securityLevel: MTRStorageSecurityLevel, sharingType: MTRStorageSharingType
     ) -> (any NSSecureCoding)? {
-        bucket(securityLevel)[key].flatMap(decode)
+        value(forKey: key, securityLevel: securityLevel)
     }
 
     func controller(
         _ controller: MTRDeviceController, storeValue value: any NSSecureCoding, forKey key: String,
         securityLevel: MTRStorageSecurityLevel, sharingType: MTRStorageSharingType
     ) -> Bool {
-        guard let data = encode(value) else { return false }
-        set(data, forKey: key, securityLevel)
-        return true
+        store([key: value], securityLevel: securityLevel)
     }
 
     func controller(
         _ controller: MTRDeviceController, removeValueForKey key: String,
         securityLevel: MTRStorageSecurityLevel, sharingType: MTRStorageSharingType
     ) -> Bool {
-        set(nil, forKey: key, securityLevel)
+        removeValue(forKey: key, securityLevel: securityLevel)
         return true
     }
 
@@ -71,19 +69,44 @@ final class ControllerStorage: NSObject, MTRDeviceControllerStorageDelegate, @un
         for controller: MTRDeviceController,
         securityLevel: MTRStorageSecurityLevel, sharingType: MTRStorageSharingType
     ) -> [String: any NSSecureCoding]? {
-        let result = bucket(securityLevel).compactMapValues(decode)
-        return result.isEmpty ? nil : result
+        values(securityLevel: securityLevel)
     }
 
     func controller(
         _ controller: MTRDeviceController, storeValues values: [String: any NSSecureCoding],
         securityLevel: MTRStorageSecurityLevel, sharingType: MTRStorageSharingType
     ) -> Bool {
+        store(values, securityLevel: securityLevel)
+    }
+
+    // MARK: - Values
+
+    // Matter.framework calls the delegate on `queue`, and so must anything else that calls
+    // these methods.
+
+    /// Returns the value stored for a key, or `nil` if there's none or it doesn't decode as
+    /// one of Matter.framework's storage classes.
+    func value(forKey key: String, securityLevel: MTRStorageSecurityLevel) -> (any NSSecureCoding)? {
+        bucket(securityLevel)[key].flatMap(decode)
+    }
+
+    /// Returns every value stored at a security level, or `nil` if there are none.
+    func values(securityLevel: MTRStorageSecurityLevel) -> [String: any NSSecureCoding]? {
+        let result = bucket(securityLevel).compactMapValues(decode)
+        return result.isEmpty ? nil : result
+    }
+
+    /// Stores values for their keys, and returns `false` if one can't be archived.
+    func store(_ values: [String: any NSSecureCoding], securityLevel: MTRStorageSecurityLevel) -> Bool {
         for (key, value) in values {
             guard let data = encode(value) else { return false }
             set(data, forKey: key, securityLevel)
         }
         return true
+    }
+
+    func removeValue(forKey key: String, securityLevel: MTRStorageSecurityLevel) {
+        set(nil, forKey: key, securityLevel)
     }
 
     // MARK: - Persistence

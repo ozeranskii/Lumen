@@ -42,7 +42,6 @@ public enum FirmwareStatus: Sendable, Equatable {
     /// The check or the update failed, with the reason.
     case failed(String)
 
-    /// A Boolean value that indicates whether an update is under way, so Lumen must stay open.
     /// The update the status is about, if any.
     public var update: FirmwareUpdate? {
         switch self {
@@ -54,6 +53,7 @@ public enum FirmwareStatus: Sendable, Equatable {
         }
     }
 
+    /// A Boolean value that indicates whether an update is under way, so Lumen must stay open.
     public var isInProgress: Bool {
         switch self {
         case .downloading, .waitingForDevice, .transferring, .installing: true

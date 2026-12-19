@@ -56,41 +56,39 @@ public enum LumenError: LocalizedError, Equatable {
     /// None of the lights a widget or control refers to are in Lumen any more.
     case lightNotFound
 
-    public var errorDescription: String? {
+    public var errorDescription: String? { String(localized: message) }
+
+    /// The description, to show in the person's language.
+    var message: LocalizedStringResource {
         switch self {
         case .controllerNotRunning:
-            String(localized: "The Matter controller is not running.", bundle: .module)
+            .lumen("The Matter controller is not running.")
         case .invalidSetupCode:
-            String(
-                localized:
-                    "Code not recognized. Enter an 11- or 21-digit setup code or a QR code string starting with “MT:”.",
-                bundle: .module)
+            .lumen(
+                "Code not recognized. Enter an 11- or 21-digit setup code or a QR code string starting with “MT:”.")
         case .commissioningInProgress:
-            String(localized: "Pairing is already in progress.", bundle: .module)
+            .lumen("Pairing is already in progress.")
         case .commissioningTimedOut:
-            String(
-                localized:
-                    "The light did not respond in time. Make sure pairing mode is on and the light is on the Thread network.",
-                bundle: .module)
+            .lumen(
+                "The light did not respond in time. Make sure pairing mode is on and the light is on the Thread network."
+            )
         case .attestationFailed:
-            String(localized: "Could not verify the device’s authenticity (Matter attestation).", bundle: .module)
+            .lumen("Could not verify the device’s authenticity (Matter attestation).")
         case .fabricMissing:
-            String(
-                localized: "Lumen’s Matter fabric hasn’t been created yet. Open Lumen and try again.", bundle: .module)
+            .lumen(
+                "Lumen’s Matter fabric hasn’t been created yet. Open Lumen and try again.")
         case .removalNotConfirmed:
-            String(
-                localized: "The light didn’t confirm that it removed Lumen. Make sure it’s powered on and try again.",
-                bundle: .module)
+            .lumen(
+                "The light didn’t confirm that it removed Lumen. Make sure it’s powered on and try again.")
         case .keyFailure(let reason):
-            String(localized: "Key error: \(reason)", bundle: .module)
+            .lumen("Key error: \(reason)")
         case .certificateFailure(let reason):
-            String(localized: "Certificate error: \(reason)", bundle: .module)
+            .lumen("Certificate error: \(reason)")
         case .unsupportedDataVersion:
-            String(
-                localized: "Lumen’s data was saved by a newer version of Lumen. Install the latest version.",
-                bundle: .module)
+            .lumen(
+                "Lumen’s data was saved by a newer version of Lumen. Install the latest version.")
         case .lightNotFound:
-            String(localized: "The light is no longer in Lumen.", bundle: .module)
+            .lumen("The light is no longer in Lumen.")
         }
     }
 }
