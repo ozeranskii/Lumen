@@ -127,11 +127,13 @@ reviews:
         mode: warning
         uses_linked_issues: false
         instructions: |
-          Pass when every string that the pull request adds or changes in an .xcstrings
-          String Catalog has a Russian ("ru") localization whose state is "translated",
-          and when no English source string in Swift code was added or changed without
-          its String Catalog entry changing too. Fail otherwise, and list the strings.
-          Pass when the pull request doesn't change user-facing text.
+          For each user-facing string that the pull request adds or changes, in Swift code
+          or in an .xcstrings String Catalog, look up its entry in the String Catalog as
+          it is after the change. Pass when every such entry exists and has a Russian
+          ("ru") localization whose state is "translated", whether or not the pull request
+          changed that entry: a string the catalog already translates needs no change.
+          Fail otherwise, and list the strings. Pass when the pull request doesn't change
+          user-facing text.
       - name: No real device data
         mode: warning
         uses_linked_issues: false
@@ -155,12 +157,14 @@ reviews:
         mode: warning
         uses_linked_issues: false
         instructions: |
-          Pass when a change to LumenKit's behavior comes with a test in
-          Packages/LumenKit/Tests that would fail without it, when a new screen or control
-          in the app is covered by an accessibility audit in UITests, or when the pull
-          request changes no behavior (documentation, formatting, refactoring with
-          unchanged behavior, build configuration). Fail and name the untested behavior
-          otherwise.
+          Pass when the pull request changes no behavior: documentation, formatting,
+          refactoring with unchanged behavior, or build configuration. Otherwise, pass
+          only when both of these hold, and fail naming each one that doesn't:
+          - Every changed LumenKit behavior comes with a test in Packages/LumenKit/Tests
+            that would fail without the change.
+          - Every new screen or control in the app is covered by an accessibility audit
+            in UITests, as CONTRIBUTING requires.
+          A condition that doesn't apply to the pull request holds.
 
   # CodeRabbit would otherwise offer to write commits itself.
   finishing_touches:
