@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/ozeranskii/Lumen/compare/v2.0.0...v2.1.0) (2026-12-19)
+
+
+### Features
+
+* add credits to the About panel, a Help menu and a growing build number ([#29](https://github.com/ozeranskii/Lumen/issues/29)) ([520112c](https://github.com/ozeranskii/Lumen/commit/520112ce391f98d0e8c75cb617e8ae73e0cd48af))
+
+
+### Bug Fixes
+
+* **release:** attach the signed build to a draft before publishing ([#33](https://github.com/ozeranskii/Lumen/issues/33)) ([91319ff](https://github.com/ozeranskii/Lumen/commit/91319ff235f1b0b97f6612f7928810b21a6fb32a))
+
 ## [2.0.0](https://github.com/ozeranskii/Lumen/compare/v1.2.0...v2.0.0) (2026-12-19)
 
 
