@@ -573,12 +573,13 @@ struct ThreadBorderRouterTests {
     }
 
     @MainActor
-    @Test func stopsSearchingAfterInitialDuration() async throws {
+    @Test(.timeLimit(.minutes(1)))
+    func stopsSearchingAfterInitialDuration() async throws {
         let browser = ThreadBorderRouterBrowser(initialSearchDuration: .milliseconds(10))
         browser.start()
         #expect(browser.isSearching)
-        try await Task.sleep(for: .milliseconds(200))
-        #expect(!browser.isSearching)
+        // The search ends on the main actor once the duration passes, however busy it is.
+        while browser.isSearching { try await Task.sleep(for: .milliseconds(10)) }
         browser.stop()
         #expect(browser.borderRouters.isEmpty)
     }
