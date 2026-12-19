@@ -48,11 +48,11 @@ struct SampleLightsButton: View {
 
     var body: some View {
         if stack.isDemo {
-            Button("Exit Sample Lights") { DemoMode.relaunch(showingSampleLights: false) }
+            Button("Exit Sample Lights") { DemoMode.relaunch(showingSampleLights: false, from: stack) }
                 .buttonStyle(PillButtonStyle())
                 .help("Relaunch Lumen with your own lights")
         } else {
-            Button("Explore with Sample Lights") { DemoMode.relaunch(showingSampleLights: true) }
+            Button("Explore with Sample Lights") { DemoMode.relaunch(showingSampleLights: true, from: stack) }
                 .buttonStyle(PillButtonStyle())
                 .help("Relaunch Lumen with simulated lights")
         }

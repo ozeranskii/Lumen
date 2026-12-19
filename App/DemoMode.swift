@@ -62,9 +62,11 @@ enum DemoMode {
     ///
     /// The new instance starts before this one quits, which is safe: an instance with
     /// sample lights runs no Matter controller, so the two never share the fabric. If the
-    /// new instance can't open, this one keeps running and reports the error.
+    /// new instance can't open, this one keeps running and reports the error. A firmware
+    /// update under way is asked about first, before the new instance starts.
     @MainActor
-    static func relaunch(showingSampleLights: Bool) {
+    static func relaunch(showingSampleLights: Bool, from stack: MatterStack) {
+        guard FirmwareQuitGuard.allows(.relaunch, stack: stack) else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         configuration.arguments = showingSampleLights ? ["-\(key)", "YES"] : []
@@ -73,6 +75,7 @@ enum DemoMode {
                 if let error {
                     NSAlert(error: error).runModal()
                 } else {
+                    FirmwareQuitGuard.hasConfirmed = true
                     NSApp.terminate(nil)
                 }
             }

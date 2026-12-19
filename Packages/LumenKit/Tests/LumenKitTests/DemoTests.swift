@@ -24,6 +24,26 @@ struct DemoTests {
         #expect(byName["Desk Lamp"]?.supportsStartUpBehavior == true)
     }
 
+    @Test("A firmware update under way is listed until it ends")
+    func listsDevicesUpdatingFirmware() async throws {
+        DemoFirmware.step = .milliseconds(1)
+        defer { DemoFirmware.step = .milliseconds(800) }
+        let stack = MatterStack.demo()
+        let light = try #require(stack.lights.first { $0.supportsFirmwareUpdates })
+        #expect(stack.devicesUpdatingFirmware.isEmpty)
+
+        await stack.checkForFirmwareUpdate(light)
+        #expect(stack.devicesUpdatingFirmware.isEmpty)
+
+        // Both run on the main actor, so the status can't change between the wait and the check.
+        let install = Task { await stack.installFirmwareUpdate(light) }
+        while !light.firmwareStatus.isInProgress { await Task.yield() }
+        #expect(stack.devicesUpdatingFirmware == [light.deviceName])
+
+        await install.value
+        #expect(stack.devicesUpdatingFirmware.isEmpty)
+    }
+
     @Test("A demo light finds and installs a firmware update")
     func updatesFirmware() async throws {
         DemoFirmware.step = .milliseconds(1)

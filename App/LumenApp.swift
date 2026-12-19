@@ -25,7 +25,7 @@ struct LumenApp: App {
         .windowBackgroundDragBehavior(.enabled)
         .defaultSize(width: 1000, height: 660)
         .commands {
-            AppInfoCommands(isShowingSampleLights: appDelegate.stack.isDemo)
+            AppInfoCommands(stack: appDelegate.stack)
             SidebarCommands()
             LightCommands(stack: appDelegate.stack, appState: appDelegate.appState)
             LightSettingsCommands(appState: appDelegate.appState)
@@ -115,6 +115,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // The setup extension may have added lights while Lumen was in the background.
     func applicationDidBecomeActive(_ notification: Notification) {
         stack.reloadLights()
+    }
+
+    // Quitting stops a firmware update under way, so Lumen asks first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        FirmwareQuitGuard.hasConfirmed || FirmwareQuitGuard.allows(.quit, stack: stack)
+            ? .terminateNow : .terminateCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) {

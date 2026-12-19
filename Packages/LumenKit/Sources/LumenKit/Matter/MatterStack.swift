@@ -276,6 +276,17 @@ public final class MatterStack {
             update, on: node, providerNodeID: lumenController.nodeID, vendorID: FabricIdentity.vendorID)
     }
 
+    /// The names of the devices whose firmware update is under way, each device once.
+    ///
+    /// Lumen sends the image to the device, so quitting Lumen stops these updates.
+    public var devicesUpdatingFirmware: [String] {
+        var nodes = Set<ObjectIdentifier>()
+        return lights.filter { light in
+            light.firmwareStatus.isInProgress && nodes.insert(ObjectIdentifier(light.node)).inserted
+        }
+        .map(\.deviceName)
+    }
+
     // MARK: - Removing lights
 
     /// Removes Lumen's fabric from the light's node and forgets the node.
