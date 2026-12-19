@@ -1,0 +1,15 @@
+# Codecov reports LumenKit's line coverage on pull requests, from the LCOV file that
+# `just coverage --lcov` writes in CI: https://docs.codecov.com/docs/codecov-yaml
+# Its statuses inform and never fail: the required checks decide what merges.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+# The comment shows the coverage of the changed lines and of each changed file.
+comment:
+  layout: "diff, files"

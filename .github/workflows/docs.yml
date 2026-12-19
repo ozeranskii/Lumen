@@ -1,0 +1,65 @@
+name: Documentation
+
+# Builds LumenKit's DocC documentation on pull requests that change it, and publishes it
+# to GitHub Pages from main: https://ozeranskii.github.io/Lumen/
+on:
+  pull_request:
+    paths:
+      - "Packages/LumenKit/**"
+      - "justfile"
+      - ".github/workflows/docs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Packages/LumenKit/**"
+      - "justfile"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+# Cancel superseded pull request builds, but let a deployment from main finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # The same Xcode as CI's build, the oldest supported one.
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # Fails on any DocC warning, such as a link to a symbol that doesn't exist.
+      - name: Build the website
+        run: just docs --site "$RUNNER_TEMP/site"
+      - name: Keep the website for deployment
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish the website
+      id-token: write # prove that the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

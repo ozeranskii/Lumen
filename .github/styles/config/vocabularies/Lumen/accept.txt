@@ -3,6 +3,7 @@
 actionlint
 Aqara
 CLI
+Codecov
 HomePod
 Lumen
 LumenKit

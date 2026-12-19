@@ -100,7 +100,7 @@ public struct LightSnapshotStore: Sendable {
     }
 
     /// The store that widgets and controls show: the person's lights, or in a Debug build
-    /// the demo's made-up lights while ``DemoWidgets`` is active.
+    /// the demo's made-up lights while `DemoWidgets` is active.
     public static var current: LightSnapshotStore {
         #if DEBUG
             DemoWidgets().activeStore() ?? LightSnapshotStore()

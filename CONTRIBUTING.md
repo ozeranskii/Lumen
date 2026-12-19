@@ -54,6 +54,7 @@ The `justfile` holds every development task. Run `just` to list them by group, a
 | Every linter, in parallel | `just lint` |
 | Unused code, after a build | `just lint-unused` |
 | Broken links in the documentation | `just lint-links` |
+| LumenKit's documentation, in Xcode | `just docs` |
 | Everything CI checks | `just check` |
 | Check a translation | `just localizations ru` |
 | Refresh the PAA roots | `just paa-roots` |
@@ -78,7 +79,8 @@ just check    # every linter, LumenKit's tests, an unsigned build, and the unuse
 
 - **typos** checks the spelling of identifiers, comments, and strings. Add a real word it doesn't know to `_typos.toml`.
 - **Periphery** (`just lint-unused`) scans the build's index store for unused declarations and fails on any. Remove what's unused. If code must stay, for example because only a framework reads it, prefer a narrow option in `.periphery.yml`, or else a `// periphery:ignore - <reason>` comment on the declaration.
-- **Coverage:** CI writes LumenKit's line coverage, per file and in total, to the test job's summary. No threshold fails the build.
+- **Coverage:** CI writes LumenKit's line coverage, per file and in total, to the test job's summary, and sends it to [Codecov](https://about.codecov.io), as `.github/codecov.yml` configures it. On a pull request, Codecov comments with the coverage of the changed lines and files. Neither fails the build.
+- **Documentation:** `just docs` builds LumenKit's documentation from its DocC comments and the `LumenKit.docc` catalog, and fails on any DocC warning, such as a link to a symbol that doesn't exist. Only public declarations appear, so link to an internal one with code font, not a symbol link. Add a new public type to a topic group on the catalog's `LumenKit.md` page. CI builds the documentation for pull requests that change LumenKit and publishes it to GitHub Pages from `main`.
 - **lychee** (`just lint-links`) checks the links in the Markdown files. It needs the network, so it isn't part of `just lint`; CI runs it when Markdown changes and every week, and the weekly run opens an issue when a link breaks. Exclude a link only in `lychee.toml`, with the reason.
 
 CI also runs CodeQL's security queries on the Swift sources; findings appear in the repository's **Security** tab and on pull requests, and new high-severity ones block the merge. Dependency review blocks a pull request that adds a dependency, such as a GitHub Action, with a known vulnerability. Every pull request runs every check, and the build jobs skip themselves when nothing they use has changed, so the checks can be required for merging into `main`. CodeQL can't analyze builds with Xcode 27 or Swift 6.4 yet, so its workflow stays on macOS 26 and Xcode 26.2.

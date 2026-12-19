@@ -66,6 +66,9 @@ jobs:
     if: needs.changes.outputs.build == 'true'
     runs-on: macos-26
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Codecov's upload, authenticated with OIDC instead of a stored token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,9 +79,19 @@ jobs:
         run: swift --version
       - name: Test
         run: just test --coverage
-      # Reported in the job summary only; no threshold fails the build yet.
+      # Reported in the job summary and on Codecov; no threshold fails the build.
       - name: Coverage
-        run: just coverage --markdown >> "$GITHUB_STEP_SUMMARY"
+        run: just coverage --markdown --lcov "$RUNNER_TEMP/lumenkit.lcov" >> "$GITHUB_STEP_SUMMARY"
+      # Pull requests from forks get no OIDC token; Codecov takes their uploads without
+      # one, for a public repository. A failed upload doesn't fail the tests.
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ${{ runner.temp }}/lumenkit.lcov
+          disable_search: true
+          disable_telem: true
+          use_oidc: ${{ !github.event.pull_request.head.repo.fork }}
+          fail_ci_if_error: false
 
   app:
     name: App build (unsigned)

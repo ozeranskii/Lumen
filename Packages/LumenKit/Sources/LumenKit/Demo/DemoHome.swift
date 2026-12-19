@@ -4,7 +4,7 @@
 
     /// Made-up lights for demos, screenshots and previews.
     ///
-    /// Each light is a whole Matter node on a ``SimulatedConnection``, described the way a real
+    /// Each light is a whole Matter node on a `SimulatedConnection`, described the way a real
     /// node describes itself: a root endpoint with Basic Information, diagnostics and fabrics,
     /// and a light endpoint whose Descriptor lists its clusters. Lumen discovers everything
     /// else, so the demo exercises the same code as real lights.
