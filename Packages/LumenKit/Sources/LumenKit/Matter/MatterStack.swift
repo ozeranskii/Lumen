@@ -116,7 +116,7 @@ public final class MatterStack {
     /// Erases Lumen's fabric, keys, certificates and cached devices, then starts afresh.
     ///
     /// Lumen first asks every node at once to remove its fabric, and waits up to
-    /// ``resetLeaveTimeout`` for them, so lights that don't respond can't hold the reset up;
+    /// `resetLeaveTimeout` for them, so lights that don't respond can't hold the reset up;
     /// nodes stay with their other administrators, such as Apple Home.
     public func resetEverything() async {
         #if DEBUG

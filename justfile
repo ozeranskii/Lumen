@@ -25,6 +25,8 @@ ui_test_results := ui_test_data / "UITests.xcresult"
 # The Matter SDK, for its emulated devices, and the build of Lumen that commissions them.
 matter_sdk := cache_directory() / "Lumen" / "connectedhomeip"
 emulator_data := cache_directory() / "Lumen" / "Emulators"
+# LumenKit's documentation, which DocC builds from the package's DocC comments.
+docs_data := cache_directory() / "Lumen" / "Documentation"
 build_matter_sdk := "scripts/emulators/build-matter-sdk.sh " + quote(matter_sdk)
 lsregister := "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
@@ -116,13 +118,22 @@ test filter="" coverage="false":
         {{ if filter != "" { "--filter " + quote(filter) } else { "" } }}
 
 # Report LumenKit's line coverage, per file and in total, from `just test --coverage`.
+[arg("lcov", long, help="Also write the coverage of LumenKit's sources to this LCOV file, as for Codecov")]
 [arg("markdown", long, value="true", help="Print a Markdown table, as for a CI job summary")]
 [group("test")]
 [script]
 [working-directory("Packages/LumenKit")]
-coverage markdown="false":
+coverage markdown="false" lcov="":
     report="$(swift test --show-codecov-path)"
     [[ -f "$report" ]] || { echo "No coverage data; run: just test --coverage" >&2; exit 1; }
+    if [[ -n {{ quote(lcov) }} ]]; then
+        lcov={{ quote(lcov) }}
+        [[ "$lcov" == /* ]] || lcov={{ quote(invocation_directory()) }}/"$lcov"
+        # The test bundle holds LumenKit's code; leave out the tests and dependencies.
+        xcrun llvm-cov export -format=lcov -instr-profile "$(dirname "$report")/default.profdata" \
+            "$(swift build --show-bin-path)"/*.xctest/Contents/MacOS/* \
+            -ignore-filename-regex '/(Tests|\.build)/' > "$lcov"
+    fi
     {{ jq }} -r --argjson markdown {{ markdown }} '
         [.data[0].files[]
             | select(.filename | contains("/Sources/LumenKit/"))
@@ -283,6 +294,40 @@ localizations language="ru": generate
         exit 1
     fi
     echo "{{ style("green") }}{{ language }}: every string is translated.{{ NORMAL }}"
+
+# Build LumenKit's documentation with DocC and open it in Xcode, or write it as the static
+# website that GitHub Pages serves. Warnings, such as a broken symbol link, fail the build.
+[arg("site", long, help="Write the website for https://ozeranskii.github.io/Lumen/ to this directory")]
+[group("docs")]
+[script]
+[working-directory("Packages/LumenKit")]
+docs site="":
+    # A Release build: the documentation describes what the app ships, without the demo.
+    xcodebuild docbuild -scheme LumenKit -configuration Release -destination 'generic/platform=macOS' \
+        -derivedDataPath {{ quote(docs_data) }} -quiet OTHER_DOCC_FLAGS=--warnings-as-errors \
+        DOCC_HOSTING_BASE_PATH={{ if site != "" { "Lumen" } else { "''" } }}
+    archive={{ quote(docs_data / "Build/Products/Release/LumenKit.doccarchive") }}
+    if [[ -z {{ quote(site) }} ]]; then
+        open "$archive"
+        exit
+    fi
+    site={{ quote(site) }}
+    [[ "$site" == /* ]] || site={{ quote(invocation_directory()) }}/"$site"
+    rm -rf "$site"
+    ditto "$archive" "$site"
+    # DocC serves pages under documentation/; send the site's root to LumenKit's page.
+    cat > "$site/index.html" <<'HTML'
+    <!doctype html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <title>LumenKit documentation</title>
+    <meta http-equiv="refresh" content="0; url=documentation/lumenkit/">
+    <link rel="canonical" href="documentation/lumenkit/">
+    </head>
+    <body><p><a href="documentation/lumenkit/">LumenKit documentation</a></p></body>
+    </html>
+    HTML
 
 # Build and open the demo app for screenshots: English, with the menu bar panel in a window.
 [group("docs")]

@@ -10,7 +10,7 @@ import os
 /// commands the light supports are sent. The snapshots are then updated, so widgets show
 /// the new state before the app's subscription reports it.
 ///
-/// In a Debug build, while ``DemoWidgets`` is active, it changes only the demo's
+/// In a Debug build, while `DemoWidgets` is active, it changes only the demo's
 /// snapshots and sends nothing.
 @MainActor
 public enum LightRemote {
