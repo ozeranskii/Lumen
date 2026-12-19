@@ -55,6 +55,10 @@ public final class MatterStack {
     @ObservationIgnored private let paths: AppPaths
     @ObservationIgnored private let registry: LightRegistry
     @ObservationIgnored private let settings: UserDefaults
+    /// Makes the operation that adds a light with a setup code; by default, Matter.framework's.
+    @ObservationIgnored var makeCommissioningOperation: Commissioner.MakeOperation?
+    /// How long adding a light waits for the new node to describe its lights.
+    @ObservationIgnored var lightDiscoveryTimeout: Duration = .seconds(15)
     @ObservationIgnored private lazy var firmwareUpdater = FirmwareUpdater(
         directory: paths.root.appending(path: "Firmware", directoryHint: .isDirectory),
         node: { [weak self] nodeID in self?.nodes.first { $0.nodeID == nodeID } })
@@ -193,7 +197,7 @@ public final class MatterStack {
         commissioningEvents = []
         defer { isCommissioning = false }
 
-        let commissioner = Commissioner()
+        let commissioner = Commissioner(makeOperation: makeCommissioningOperation)
         commissioner.onEvent = { [weak self] event in self?.commissioningEvents.append(event) }
         let nodeID = try await commissioner.commission(
             controller: lumenController.controller,
@@ -209,8 +213,8 @@ public final class MatterStack {
 
     /// Waits until a new node describes its lights, which takes a moment after
     /// commissioning while `MTRDevice` primes its cache.
-    private func firstLight(of node: MatterNode, timeout: Duration = .seconds(15)) async -> LightAccessory? {
-        try? await withTimeout(timeout, throwing: CancellationError()) { @MainActor in
+    private func firstLight(of node: MatterNode) async -> LightAccessory? {
+        try? await withTimeout(lightDiscoveryTimeout, throwing: CancellationError()) { @MainActor in
             for await light in Observations({ node.lights.first }) where light != nil { return light }
             return nil
         }

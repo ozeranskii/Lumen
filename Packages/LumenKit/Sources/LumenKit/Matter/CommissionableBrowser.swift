@@ -14,6 +14,23 @@ public struct CommissionableDevice: Identifiable, Sendable, Hashable {
     public let isInCommissioningMode: Bool
 }
 
+extension CommissionableDevice {
+    init(_ result: MTRCommissionableBrowserResult) {
+        self.init(
+            id: result.instanceName, vendorID: result.vendorID.uint16Value, productID: result.productID.uint16Value,
+            discriminator: result.discriminator.uint16Value, isInCommissioningMode: result.commissioningMode)
+    }
+}
+
+/// Browses for commissionable devices: `MTRDeviceController`'s browse.
+@MainActor
+protocol CommissionableBrowsing: AnyObject {
+    func startBrowse(forCommissionables delegate: any MTRCommissionableBrowserDelegate, queue: DispatchQueue) -> Bool
+    @discardableResult func stopBrowseForCommissionables() -> Bool
+}
+
+extension MTRDeviceController: CommissionableBrowsing {}
+
 /// Finds Matter devices on the local network that are ready to be commissioned.
 ///
 /// Uses `MTRDeviceController`'s commissionable browse, which reads the `_matterc._udp`
@@ -25,14 +42,14 @@ final class CommissionableBrowser {
     /// `MTRCommissionableBrowserResult.instanceName` documents.
     private nonisolated static let bluetoothInstanceName = "BLE"
 
-    private let controller: MTRDeviceController
+    private let controller: any CommissionableBrowsing
     private var delegate: BrowserDelegate?
 
     /// Called on the main actor whenever the set of devices changes.
     var onChange: (([CommissionableDevice]) -> Void)?
     private var devices: [String: CommissionableDevice] = [:]
 
-    init(controller: MTRDeviceController) {
+    init(controller: any CommissionableBrowsing) {
         self.controller = controller
     }
 
@@ -55,21 +72,17 @@ final class CommissionableBrowser {
         onChange?([])
     }
 
-    fileprivate func found(_ result: MTRCommissionableBrowserResult) {
+    /// Adds or updates a device that's advertising, unless it was found over Bluetooth LE.
+    func found(_ device: CommissionableDevice) {
         // Bluetooth results can't be commissioned here.
-        guard result.instanceName != Self.bluetoothInstanceName else { return }
-        devices[result.instanceName] = CommissionableDevice(
-            id: result.instanceName,
-            vendorID: result.vendorID.uint16Value,
-            productID: result.productID.uint16Value,
-            discriminator: result.discriminator.uint16Value,
-            isInCommissioningMode: result.commissioningMode
-        )
+        guard device.id != Self.bluetoothInstanceName else { return }
+        devices[device.id] = device
         publish()
     }
 
-    fileprivate func removed(_ result: MTRCommissionableBrowserResult) {
-        devices[result.instanceName] = nil
+    /// Forgets a device that stopped advertising.
+    func removed(_ device: CommissionableDevice) {
+        devices[device.id] = nil
         publish()
     }
 
@@ -91,12 +104,12 @@ private final class BrowserDelegate: NSObject, @MainActor MTRCommissionableBrows
     func controller(
         _ controller: MTRDeviceController, didFindCommissionableDevice device: MTRCommissionableBrowserResult
     ) {
-        owner?.found(device)
+        owner?.found(CommissionableDevice(device))
     }
 
     func controller(
         _ controller: MTRDeviceController, didRemoveCommissionableDevice device: MTRCommissionableBrowserResult
     ) {
-        owner?.removed(device)
+        owner?.removed(CommissionableDevice(device))
     }
 }

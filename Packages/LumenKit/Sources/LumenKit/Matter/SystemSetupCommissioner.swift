@@ -15,17 +15,22 @@ public final class SystemSetupCommissioner {
     private let paths: AppPaths
     private let registry: LightRegistry
     private let settings: UserDefaults
+    private let makeOperation: Commissioner.MakeOperation?
     private var lastNodeID: UInt64?
 
     public convenience init() {
         self.init(keyStore: KeyStore(), paths: .default, registry: LightRegistry(), settings: SharedContainer.defaults)
     }
 
-    init(keyStore: KeyStore, paths: AppPaths, registry: LightRegistry, settings: UserDefaults) {
+    init(
+        keyStore: KeyStore, paths: AppPaths, registry: LightRegistry, settings: UserDefaults,
+        makeOperation: Commissioner.MakeOperation? = nil
+    ) {
         self.keyStore = keyStore
         self.paths = paths
         self.registry = registry
         self.settings = settings
+        self.makeOperation = makeOperation
     }
 
     /// Commissions the accessory that an onboarding payload describes.
@@ -39,7 +44,7 @@ public final class SystemSetupCommissioner {
         let lumenController = try LumenController.start(role: .setupExtension, keyStore: keyStore, paths: paths)
         defer { lumenController.shutdown() }
 
-        let commissioner = Commissioner()
+        let commissioner = Commissioner(makeOperation: makeOperation)
         commissioner.onEvent = { event in Log.matter.info("Setup: \(String(describing: event), privacy: .public)") }
         let nodeID = try await commissioner.commission(
             controller: lumenController.controller,

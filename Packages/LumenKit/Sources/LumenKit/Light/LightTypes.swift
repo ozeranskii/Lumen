@@ -101,16 +101,19 @@ public enum LightDeviceType: String, Sendable, Hashable, Codable, CaseIterable {
     }
 
     /// The device type's name, as the specification gives it, for the current locale.
-    public var localizedName: String {
+    public var localizedName: String { String(localized: name) }
+
+    /// The device type's name, as the specification gives it.
+    var name: LocalizedStringResource {
         switch self {
-        case .onOffLight: String(localized: "On/Off Light", bundle: .module)
-        case .dimmableLight: String(localized: "Dimmable Light", bundle: .module)
-        case .colorTemperatureLight: String(localized: "Color Temperature Light", bundle: .module)
-        case .extendedColorLight: String(localized: "Extended Color Light", bundle: .module)
-        case .onOffPlugInUnit: String(localized: "On/Off Plug-in Unit", bundle: .module)
-        case .dimmablePlugInUnit: String(localized: "Dimmable Plug-in Unit", bundle: .module)
-        case .mountedOnOffControl: String(localized: "Mounted On/Off Control", bundle: .module)
-        case .mountedDimmableLoadControl: String(localized: "Mounted Dimmable Load Control", bundle: .module)
+        case .onOffLight: .lumen("On/Off Light")
+        case .dimmableLight: .lumen("Dimmable Light")
+        case .colorTemperatureLight: .lumen("Color Temperature Light")
+        case .extendedColorLight: .lumen("Extended Color Light")
+        case .onOffPlugInUnit: .lumen("On/Off Plug-in Unit")
+        case .dimmablePlugInUnit: .lumen("Dimmable Plug-in Unit")
+        case .mountedOnOffControl: .lumen("Mounted On/Off Control")
+        case .mountedDimmableLoadControl: .lumen("Mounted Dimmable Load Control")
         }
     }
 }

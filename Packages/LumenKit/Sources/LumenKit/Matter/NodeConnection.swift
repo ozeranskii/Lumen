@@ -56,13 +56,23 @@ protocol NodeConnectionObserver: AnyObject {
 /// controller storage and reports changes, including those made by other administrators.
 @MainActor
 final class DeviceConnection: NodeConnection {
+    /// Sends a command to the node and returns its response.
+    typealias Invoke = @MainActor (MatterCommand) async throws -> [[String: Any]]
+
     let device: MTRDevice
     private let nodeID: UInt64
+    private let invoke: Invoke
     private var delegate: DeviceDelegate?
 
-    init(nodeID: UInt64, controller: MTRDeviceController) {
+    /// Creates a connection to a node on the controller's fabric.
+    ///
+    /// - Parameter invoke: Sends each command; by default, the node's `MTRDevice` does.
+    ///   Tests answer for a node that isn't there.
+    init(nodeID: UInt64, controller: MTRDeviceController, invoke: Invoke? = nil) {
         self.nodeID = nodeID
-        device = MTRDevice(nodeID: NSNumber(value: nodeID), controller: controller)
+        let device = MTRDevice(nodeID: NSNumber(value: nodeID), controller: controller)
+        self.device = device
+        self.invoke = invoke ?? { try await device.invoke($0) }
     }
 
     var state: MTRDeviceState { device.state }
@@ -108,29 +118,18 @@ final class DeviceConnection: NodeConnection {
             clusterID: NSNumber(value: cluster.rawValue),
             attributeID: NSNumber(value: attribute.rawValue),
             value: value,
-            expectedValueInterval: EndpointControl.expectedInterval,
+            expectedValueInterval: NSNumber(value: MatterCommand.defaultExpectedValueInterval),
             timedWriteTimeout: nil
         )
     }
 
     func send(_ command: LightCommand, to endpoint: EndpointProfile) async throws {
-        try await EndpointControl(device: device, profile: endpoint).send(command)
+        guard let command = endpoint.command(for: command) else { return }
+        _ = try await invoke(command)
     }
 
-    /// The expected `IdentifyTime` lasts as long as the blinking, so it also ends for a
-    /// light that doesn't report the attribute.
     func identify(endpoint: UInt16, seconds: UInt16) async throws {
-        guard let cluster = MTRClusterIdentify(device: device, endpointID: NSNumber(value: endpoint), queue: .main)
-        else { return }
-        let params = MTRIdentifyClusterIdentifyParams()
-        params.identifyTime = NSNumber(value: seconds)
-        let expected = [
-            DataValue.expected(
-                endpoint: endpoint, cluster: .identifyID, attribute: .clusterIdentifyAttributeIdentifyTimeID,
-                value: DataValue.unsigned(seconds))
-        ]
-        try await cluster.identify(
-            with: params, expectedValues: expected, expectedValueInterval: NSNumber(value: Int(seconds) * 1_000))
+        _ = try await invoke(.identify(endpoint: endpoint, seconds: seconds))
     }
 
     /// Sends the Operational Credentials cluster's `RemoveFabric` command for Lumen's
@@ -139,40 +138,26 @@ final class DeviceConnection: NodeConnection {
     /// - Throws: ``LumenError/removalNotConfirmed`` if the node doesn't confirm the
     ///   removal, or the error from sending the command.
     func removeFabric() async throws {
-        let indexValue = device.readAttribute(
+        let index = device.readAttribute(
             withEndpointID: NSNumber(value: MatterNode.rootEndpoint),
             clusterID: NSNumber(value: MTRClusterIDType.operationalCredentialsID.rawValue),
             attributeID: NSNumber(
                 value: MTRAttributeIDType.clusterOperationalCredentialsAttributeCurrentFabricIndexID.rawValue),
             params: nil
         )
-        guard let index = DataValue.number(indexValue),
-            let cluster = MTRClusterOperationalCredentials(
-                device: device, endpointID: NSNumber(value: MatterNode.rootEndpoint), queue: .main)
-        else { throw LumenError.removalNotConfirmed }
-        let params = MTROperationalCredentialsClusterRemoveFabricParams()
-        params.fabricIndex = index
-        let response = try await cluster.removeFabric(with: params, expectedValues: nil, expectedValueInterval: nil)
-        guard response.statusCode.uint8Value == MTROperationalCredentialsNodeOperationalCertStatus.OK.rawValue else {
+        guard let index = DataValue.number(index) else { throw LumenError.removalNotConfirmed }
+        let response = try await invoke(.removeFabric(index: index.uint8Value))
+        // The node answers with an NOCResponse, whose first field is the status.
+        let status = DataValue.number(DataValue.field(0, of: response.first?[MTRDataKey] as? [String: Any]))
+        guard status?.uint8Value == MTROperationalCredentialsNodeOperationalCertStatus.OK.rawValue else {
             throw LumenError.removalNotConfirmed
         }
     }
 
-    /// Sends the OTA Software Update Requestor cluster's `AnnounceOTAProvider` command
-    /// with the reason "update available", naming the provider on endpoint 0 of the
-    /// given node.
     func announceOTAProvider(providerNodeID: UInt64, vendorID: UInt16, requestorEndpoint: UInt16) async throws {
-        guard
-            let cluster = MTRClusterOTASoftwareUpdateRequestor(
-                device: device, endpointID: NSNumber(value: requestorEndpoint), queue: .main)
-        else { throw LumenError.controllerNotRunning }
-        let params = MTROTASoftwareUpdateRequestorClusterAnnounceOTAProviderParams()
-        params.providerNodeID = NSNumber(value: providerNodeID)
-        params.vendorID = NSNumber(value: vendorID)
-        params.announcementReason = NSNumber(
-            value: MTROTASoftwareUpdateRequestorAnnouncementReason.updateAvailable.rawValue)
-        params.endpoint = NSNumber(value: MatterNode.rootEndpoint)
-        try await cluster.announceOTAProvider(with: params, expectedValues: nil, expectedValueInterval: nil)
+        _ = try await invoke(
+            .announceOTAProvider(
+                providerNodeID: providerNodeID, vendorID: vendorID, requestorEndpoint: requestorEndpoint))
     }
 }
 

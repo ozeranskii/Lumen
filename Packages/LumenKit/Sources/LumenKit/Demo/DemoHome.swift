@@ -91,7 +91,7 @@
                     .descriptorID, .basicInformationID, .generalDiagnosticsID, .threadNetworkDiagnosticsID,
                     .operationalCredentialsID, .otaSoftwareUpdateRequestorID,
                 ]),
-                path(.descriptorID, .clusterDescriptorAttributePartsListID): .array([
+                path(.descriptorID, .clusterDescriptorAttributePartsListID): DataValue.array([
                     DataValue.unsigned(lightEndpointID)
                 ]),
 
@@ -128,12 +128,12 @@
                     4 + index),
                 path(.generalDiagnosticsID, .clusterGeneralDiagnosticsAttributeBootReasonID): DataValue.unsigned(
                     MTRGeneralDiagnosticsBootReason.powerOnReboot.rawValue),
-                path(.generalDiagnosticsID, .clusterGeneralDiagnosticsAttributeNetworkInterfacesID): .array([
-                    .structure([
+                path(.generalDiagnosticsID, .clusterGeneralDiagnosticsAttributeNetworkInterfacesID): DataValue.array([
+                    DataValue.structure([
                         0: DataValue.utf8String("thread0"),
                         1: DataValue.boolean(true),
                         4: .octets(Data((0..<8).map { UInt8(0xD0 + $0 + index) })),
-                        6: .array([
+                        6: DataValue.array([
                             .octets(Data(repeating: 0xFD, count: 16)), .octets(Data(repeating: 0xFE, count: 16)),
                         ]),
                         7: DataValue.unsigned(MTRGeneralDiagnosticsInterfaceType.thread.rawValue),
@@ -151,10 +151,11 @@
                     0xD3E0),
                 path(.threadNetworkDiagnosticsID, .clusterThreadNetworkDiagnosticsAttributeExtendedPanIdID):
                     DataValue.unsigned(0xDE30_DE30_DE30_DE30 as UInt64),
-                path(.threadNetworkDiagnosticsID, .clusterThreadNetworkDiagnosticsAttributeNeighborTableID): .array([
-                    neighbor(address: 0xDE30_0000_0000_00A1, rloc16: 0x4400, quality: 3, rssi: -58, isChild: false),
-                    neighbor(address: 0xDE30_0000_0000_00B2, rloc16: 0x8000, quality: 2, rssi: -71, isChild: false),
-                ]),
+                path(.threadNetworkDiagnosticsID, .clusterThreadNetworkDiagnosticsAttributeNeighborTableID):
+                    DataValue.array([
+                        neighbor(address: 0xDE30_0000_0000_00A1, rloc16: 0x4400, quality: 3, rssi: -58, isChild: false),
+                        neighbor(address: 0xDE30_0000_0000_00B2, rloc16: 0x8000, quality: 2, rssi: -71, isChild: false),
+                    ]),
                 path(.threadNetworkDiagnosticsID, .clusterThreadNetworkDiagnosticsAttributeParentChangeCountID):
                     DataValue.unsigned(1),
                 path(.threadNetworkDiagnosticsID, .clusterThreadNetworkDiagnosticsAttributeAttachAttemptCountID):
@@ -169,7 +170,7 @@
                     DataValue.unsigned(
                         23_905),
 
-                path(.operationalCredentialsID, .clusterOperationalCredentialsAttributeFabricsID): .array([
+                path(.operationalCredentialsID, .clusterOperationalCredentialsAttributeFabricsID): DataValue.array([
                     fabric(index: 1, vendorID: testVendorID, label: "Lumen"),
                     fabric(index: 2, vendorID: testVendorID + 1, label: "Home"),
                 ]),
@@ -237,43 +238,31 @@
         // MARK: - Values
 
         private static func deviceTypes(_ types: [MTRDeviceTypeIDType]) -> [String: Any] {
-            .array(types.map { .structure([0: DataValue.unsigned($0.rawValue), 1: DataValue.unsigned(1)]) })
+            DataValue.array(
+                types.map { DataValue.structure([0: DataValue.unsigned($0.rawValue), 1: DataValue.unsigned(1)]) })
         }
 
         private static func clusters(_ clusters: [MTRClusterIDType]) -> [String: Any] {
-            .array(clusters.map { DataValue.unsigned($0.rawValue) })
+            DataValue.array(clusters.map { DataValue.unsigned($0.rawValue) })
         }
 
         private static func neighbor(address: UInt64, rloc16: Int, quality: Int, rssi: Int, isChild: Bool) -> [String:
             Any]
         {
-            .structure([
+            DataValue.structure([
                 0: DataValue.unsigned(address), 2: DataValue.unsigned(rloc16), 5: DataValue.unsigned(quality),
                 6: .signed(rssi), 7: .signed(rssi - 2), 8: DataValue.unsigned(0), 13: DataValue.boolean(isChild),
             ])
         }
 
         private static func fabric(index: Int, vendorID: Int, label: String) -> [String: Any] {
-            .structure([
+            DataValue.structure([
                 2: DataValue.unsigned(vendorID), 5: DataValue.utf8String(label), 0xFE: DataValue.unsigned(index),
             ])
         }
     }
 
     extension [String: Any] {
-        fileprivate static func array(_ items: [[String: Any]]) -> Self {
-            [MTRTypeKey: MTRArrayValueType, MTRValueKey: items.map { [MTRDataKey: $0] }]
-        }
-
-        fileprivate static func structure(_ fields: [UInt64: [String: Any]]) -> Self {
-            [
-                MTRTypeKey: MTRStructureValueType,
-                MTRValueKey: fields.sorted { $0.key < $1.key }.map {
-                    [MTRContextTagKey: NSNumber(value: $0.key), MTRDataKey: $0.value]
-                },
-            ]
-        }
-
         fileprivate static func signed(_ value: Int) -> Self {
             [MTRTypeKey: MTRSignedIntegerValueType, MTRValueKey: NSNumber(value: value)]
         }

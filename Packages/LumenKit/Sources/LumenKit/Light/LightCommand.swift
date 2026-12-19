@@ -37,152 +37,122 @@ struct EndpointProfile: Sendable, Equatable {
     let transitionTime: UInt16
 }
 
-/// Sends commands to one endpoint of a node through its `MTRDevice`.
-///
-/// Commands pass expected values, so the device cache, and with it the interface, updates
-/// immediately and rolls back if the command fails. A command the endpoint's capabilities
-/// don't cover does nothing.
-@MainActor
-struct EndpointControl {
-    let device: MTRDevice
-    let profile: EndpointProfile
+extension EndpointProfile {
+    private static let executeIfOff = MTRColorControlOptionsBitmap.executeIfOff.rawValue
 
-    private var endpoint: UInt16 { profile.endpoint }
-    private var capabilities: LightCapabilities { profile.capabilities }
-    private var levelRange: ClosedRange<UInt8> { profile.levelRange }
-    private var miredsRange: ClosedRange<UInt16> { profile.miredsRange }
-    private var transitionTime: UInt16 { profile.transitionTime }
-
-    /// How long expected values stay in the cache without a report, in milliseconds.
-    static let expectedInterval: NSNumber = 5_000
-    private static let executeIfOff = NSNumber(value: MTRColorControlOptionsBitmap.executeIfOff.rawValue)
-
-    func send(_ command: LightCommand) async throws {
+    /// Returns the Matter command that carries out a light command on the endpoint, or
+    /// `nil` if the endpoint's capabilities don't cover it.
+    ///
+    /// Each command has the attribute values it's expected to set, so the interface
+    /// updates before the device reports them. Color commands run even while the light is
+    /// off (`ExecuteIfOff`), so it turns on in the new color.
+    func command(for command: LightCommand) -> MatterCommand? {
         switch command {
-        case .power(let on): try await setPower(on)
-        case .brightness(let fraction): try await setBrightness(fraction)
-        case .kelvin(let kelvin): try await setKelvin(kelvin)
-        case .color(let color): try await setColor(color)
+        case .power(let on): power(on)
+        case .brightness(let fraction): brightness(fraction)
+        case .kelvin(let kelvin): self.kelvin(kelvin)
+        case .color(let color): self.color(color)
         }
     }
 
-    // MARK: - Commands
-
-    private func setPower(_ on: Bool) async throws {
-        guard let cluster = MTRClusterOnOff(device: device, endpointID: endpointNumber, queue: .main) else { return }
-        let expected = [expected(Cluster.onOffID, Attribute.clusterOnOffAttributeOnOffID, DataValue.boolean(on))]
-        if on {
-            try await cluster.on(with: nil, expectedValues: expected, expectedValueInterval: Self.expectedInterval)
-        } else {
-            try await cluster.off(with: nil, expectedValues: expected, expectedValueInterval: Self.expectedInterval)
-        }
+    /// The On/Off cluster's `On` or `Off` command.
+    private func power(_ on: Bool) -> MatterCommand {
+        MatterCommand(
+            endpoint: endpoint, cluster: .onOffID,
+            command: on ? .clusterOnOffCommandOnID : .clusterOnOffCommandOffID,
+            expectedValues: [expected(.onOffID, .clusterOnOffAttributeOnOffID, DataValue.boolean(on))])
     }
 
-    /// Uses `MoveToLevelWithOnOff`, so the on/off state follows the level.
-    private func setBrightness(_ fraction: Double) async throws {
-        guard capabilities.contains(.brightness),
-            let cluster = MTRClusterLevelControl(device: device, endpointID: endpointNumber, queue: .main)
-        else { return }
-        let target = LightMath.level(fromFraction: fraction, in: levelRange)
-        let params = MTRLevelControlClusterMoveToLevelWithOnOffParams()
-        params.level = NSNumber(value: target)
-        params.transitionTime = NSNumber(value: transitionTime)
-        params.optionsMask = 0
-        params.optionsOverride = 0
-        let expected = [
-            expected(
-                Cluster.levelControlID, Attribute.clusterLevelControlAttributeCurrentLevelID, DataValue.unsigned(target)
-            ),
-            expected(Cluster.onOffID, Attribute.clusterOnOffAttributeOnOffID, DataValue.boolean(true)),
-        ]
-        try await cluster.moveToLevelWithOnOff(
-            with: params, expectedValues: expected, expectedValueInterval: Self.expectedInterval)
+    /// The Level Control cluster's `MoveToLevelWithOnOff` command, which also turns the
+    /// light on.
+    private func brightness(_ fraction: Double) -> MatterCommand? {
+        guard capabilities.contains(.brightness) else { return nil }
+        let level = LightMath.level(fromFraction: fraction, in: levelRange)
+        return MatterCommand(
+            endpoint: endpoint, cluster: .levelControlID, command: .clusterLevelControlCommandMoveToLevelWithOnOffID,
+            fields: [
+                0: DataValue.unsigned(level),
+                1: DataValue.unsigned(transitionTime),
+                2: DataValue.unsigned(0),
+                3: DataValue.unsigned(0),
+            ],
+            expectedValues: [
+                expected(.levelControlID, .clusterLevelControlAttributeCurrentLevelID, DataValue.unsigned(level)),
+                expected(.onOffID, .clusterOnOffAttributeOnOffID, DataValue.boolean(true)),
+            ])
     }
 
-    /// Uses the `ExecuteIfOff` option, so a light that's off takes the new temperature and
-    /// shows it when it turns on.
-    private func setKelvin(_ kelvin: Double) async throws {
-        guard capabilities.contains(.colorTemperature),
-            let cluster = MTRClusterColorControl(device: device, endpointID: endpointNumber, queue: .main)
-        else { return }
-        let target = LightMath.mireds(fromKelvin: kelvin, clampedTo: miredsRange)
-        let params = MTRColorControlClusterMoveToColorTemperatureParams()
-        params.colorTemperatureMireds = NSNumber(value: target)
-        params.transitionTime = NSNumber(value: transitionTime)
-        params.optionsMask = Self.executeIfOff
-        params.optionsOverride = Self.executeIfOff
-        let expected = [
-            expected(
-                Cluster.colorControlID, Attribute.clusterColorControlAttributeColorTemperatureMiredsID,
-                DataValue.unsigned(target)),
-            expected(
-                Cluster.colorControlID, Attribute.clusterColorControlAttributeColorModeID,
-                DataValue.unsigned(MTRColorControlColorMode.colorTemperatureMireds.rawValue)),
-        ]
-        try await cluster.moveToColorTemperature(
-            with: params, expectedValues: expected, expectedValueInterval: Self.expectedInterval)
+    /// The Color Control cluster's `MoveToColorTemperature` command, with the
+    /// temperature clamped to the light's range.
+    private func kelvin(_ kelvin: Double) -> MatterCommand? {
+        guard capabilities.contains(.colorTemperature) else { return nil }
+        let mireds = LightMath.mireds(fromKelvin: kelvin, clampedTo: miredsRange)
+        return MatterCommand(
+            endpoint: endpoint, cluster: .colorControlID, command: .clusterColorControlCommandMoveToColorTemperatureID,
+            fields: [
+                0: DataValue.unsigned(mireds),
+                1: DataValue.unsigned(transitionTime),
+                2: DataValue.unsigned(Self.executeIfOff),
+                3: DataValue.unsigned(Self.executeIfOff),
+            ],
+            expectedValues: [
+                expected(
+                    .colorControlID, .clusterColorControlAttributeColorTemperatureMiredsID, DataValue.unsigned(mireds)),
+                colorMode(.colorTemperatureMireds),
+            ])
     }
 
-    /// Uses `MoveToHueAndSaturation` when the light supports hue and saturation, and
-    /// otherwise `MoveToColor` with the color's CIE 1931 chromaticity, both with the
-    /// `ExecuteIfOff` option.
-    private func setColor(_ color: LightColor) async throws {
-        guard capabilities.supportsColor,
-            let cluster = MTRClusterColorControl(device: device, endpointID: endpointNumber, queue: .main)
-        else { return }
+    /// The Color Control cluster's `MoveToHueAndSaturation` command, or `MoveToColor` with
+    /// CIE 1931 coordinates for a light that supports only those.
+    private func color(_ color: LightColor) -> MatterCommand? {
+        guard capabilities.supportsColor else { return nil }
         if capabilities.contains(.hueSaturation) {
             let hue = LightMath.hueSaturationValue(color.hue)
             let saturation = LightMath.hueSaturationValue(color.saturation)
-            let params = MTRColorControlClusterMoveToHueAndSaturationParams()
-            params.hue = NSNumber(value: hue)
-            params.saturation = NSNumber(value: saturation)
-            params.transitionTime = NSNumber(value: transitionTime)
-            params.optionsMask = Self.executeIfOff
-            params.optionsOverride = Self.executeIfOff
-            let expected = [
-                expected(
-                    Cluster.colorControlID, Attribute.clusterColorControlAttributeCurrentHueID, DataValue.unsigned(hue)),
-                expected(
-                    Cluster.colorControlID, Attribute.clusterColorControlAttributeCurrentSaturationID,
-                    DataValue.unsigned(saturation)),
-                expected(
-                    Cluster.colorControlID, Attribute.clusterColorControlAttributeColorModeID,
-                    DataValue.unsigned(MTRColorControlColorMode.currentHueAndCurrentSaturation.rawValue)),
-            ]
-            try await cluster.moveToHueAndSaturation(
-                with: params, expectedValues: expected, expectedValueInterval: Self.expectedInterval)
-        } else {
-            let chromaticity = LightMath.chromaticity(of: color)
-            let x = LightMath.chromaticityValue(chromaticity.x)
-            let y = LightMath.chromaticityValue(chromaticity.y)
-            let params = MTRColorControlClusterMoveToColorParams()
-            params.colorX = NSNumber(value: x)
-            params.colorY = NSNumber(value: y)
-            params.transitionTime = NSNumber(value: transitionTime)
-            params.optionsMask = Self.executeIfOff
-            params.optionsOverride = Self.executeIfOff
-            let expected = [
-                expected(
-                    Cluster.colorControlID, Attribute.clusterColorControlAttributeCurrentXID, DataValue.unsigned(x)),
-                expected(
-                    Cluster.colorControlID, Attribute.clusterColorControlAttributeCurrentYID, DataValue.unsigned(y)),
-                expected(
-                    Cluster.colorControlID, Attribute.clusterColorControlAttributeColorModeID,
-                    DataValue.unsigned(MTRColorControlColorMode.currentXAndCurrentY.rawValue)),
-            ]
-            try await cluster.moveToColor(
-                with: params, expectedValues: expected, expectedValueInterval: Self.expectedInterval)
+            return MatterCommand(
+                endpoint: endpoint, cluster: .colorControlID,
+                command: .clusterColorControlCommandMoveToHueAndSaturationID,
+                fields: [
+                    0: DataValue.unsigned(hue),
+                    1: DataValue.unsigned(saturation),
+                    2: DataValue.unsigned(transitionTime),
+                    3: DataValue.unsigned(Self.executeIfOff),
+                    4: DataValue.unsigned(Self.executeIfOff),
+                ],
+                expectedValues: [
+                    expected(.colorControlID, .clusterColorControlAttributeCurrentHueID, DataValue.unsigned(hue)),
+                    expected(
+                        .colorControlID, .clusterColorControlAttributeCurrentSaturationID,
+                        DataValue.unsigned(saturation)),
+                    colorMode(.currentHueAndCurrentSaturation),
+                ])
         }
+        let chromaticity = LightMath.chromaticity(of: color)
+        let x = LightMath.chromaticityValue(chromaticity.x)
+        let y = LightMath.chromaticityValue(chromaticity.y)
+        return MatterCommand(
+            endpoint: endpoint, cluster: .colorControlID, command: .clusterColorControlCommandMoveToColorID,
+            fields: [
+                0: DataValue.unsigned(x),
+                1: DataValue.unsigned(y),
+                2: DataValue.unsigned(transitionTime),
+                3: DataValue.unsigned(Self.executeIfOff),
+                4: DataValue.unsigned(Self.executeIfOff),
+            ],
+            expectedValues: [
+                expected(.colorControlID, .clusterColorControlAttributeCurrentXID, DataValue.unsigned(x)),
+                expected(.colorControlID, .clusterColorControlAttributeCurrentYID, DataValue.unsigned(y)),
+                colorMode(.currentXAndCurrentY),
+            ])
     }
 
-    // MARK: - Internals
+    private func colorMode(_ mode: MTRColorControlColorMode) -> [String: Any] {
+        expected(.colorControlID, .clusterColorControlAttributeColorModeID, DataValue.unsigned(mode.rawValue))
+    }
 
-    private var endpointNumber: NSNumber { NSNumber(value: endpoint) }
-
-    private func expected(_ cluster: Cluster, _ attribute: Attribute, _ value: [String: Any]) -> [String: Any] {
+    private func expected(_ cluster: MTRClusterIDType, _ attribute: MTRAttributeIDType, _ value: [String: Any])
+        -> [String: Any]
+    {
         DataValue.expected(endpoint: endpoint, cluster: cluster, attribute: attribute, value: value)
     }
 }
-
-private typealias Cluster = MTRClusterIDType
-private typealias Attribute = MTRAttributeIDType

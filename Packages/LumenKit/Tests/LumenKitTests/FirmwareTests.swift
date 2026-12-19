@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Matter
 import Testing
 
 @testable import LumenKit
@@ -503,6 +504,181 @@ struct FirmwareStatusTests {
             try Data([1]).write(to: leftover)
             _ = makeUpdater()
             #expect(!FileManager.default.fileExists(atPath: directory.path()))
+        }
+    }
+#endif
+
+/// The OTA provider as Matter.framework calls it, with the requests that a light's OTA
+/// Requestor sends during an update.
+@Suite("OTA provider requests", .serialized)
+@MainActor
+final class OTAProviderRequestTests {
+    private let nodeID: NSNumber = 42
+    private let provider = OTAProvider()
+    private let events = Events()
+    private let state: StoredState
+    private let controller: LumenController
+
+    init() throws {
+        state = try StoredState()
+        controller = try state.startController(.app)
+        let events = events
+        provider.onEvent = { _, event in events.append(event) }
+        provider.stage(try FirmwareImage.verify(testImage, against: try testUpdate()), for: 42)
+    }
+
+    isolated deinit {
+        controller.shutdown()
+    }
+
+    private func queryImage(
+        version: UInt32 = 1,
+        protocols: [MTROTASoftwareUpdateProviderDownloadProtocol] = [
+            .bdxSynchronous
+        ]
+    ) throws -> MTROTASoftwareUpdateProviderClusterQueryImageResponseParams {
+        let params = MTROTASoftwareUpdateProviderClusterQueryImageParams()
+        params.vendorID = 0xFFF1
+        params.productID = 0x8001
+        params.softwareVersion = NSNumber(value: version)
+        params.protocolsSupported = protocols.map { NSNumber(value: $0.rawValue) }
+        var response: MTROTASoftwareUpdateProviderClusterQueryImageResponseParams?
+        provider.handleQueryImage(forNodeID: nodeID, controller: controller.controller, params: params) { answer, _ in
+            response = answer
+        }
+        return try #require(response)
+    }
+
+    @Test("A light downloads the image over BDX and installs it when Lumen says so")
+    func updatesALight() throws {
+        let query = try queryImage()
+        #expect(query.status == NSNumber(value: MTROTASoftwareUpdateProviderStatus.updateAvailable.rawValue))
+        #expect(query.softwareVersion == 2)
+        #expect(query.softwareVersionString == "2.0")
+        #expect(query.updateToken?.count == OTAProvider.updateTokenLength)
+        let designator = try #require(query.imageURI)
+
+        var beginError: (any Error)? = CocoaError(.featureUnsupported)
+        provider.handleBDXTransferSessionBegin(
+            forNodeID: nodeID, controller: controller.controller, fileDesignator: designator, offset: 0
+        ) { beginError = $0 }
+        #expect(beginError == nil)
+
+        var image = Data()
+        var isEOF = false
+        var index = 0
+        while !isEOF, index < 1_000 {
+            defer { index += 1 }
+            provider.handleBDXQuery(
+                forNodeID: nodeID, controller: controller.controller, blockSize: 1024,
+                blockIndex: NSNumber(value: index), bytesToSkip: 0
+            ) { data, last in
+                image += data ?? Data()
+                isEOF = last
+            }
+        }
+        #expect(image == (try Data(contentsOf: testImage)))
+
+        let apply = MTROTASoftwareUpdateProviderClusterApplyUpdateRequestParams()
+        apply.updateToken = try #require(query.updateToken)
+        apply.newVersion = 2
+        var action: NSNumber?
+        provider.handleApplyUpdateRequest(forNodeID: nodeID, controller: controller.controller, params: apply) {
+            response, _ in action = response?.action
+        }
+        #expect(action == NSNumber(value: MTROTASoftwareUpdateProviderApplyUpdateAction.proceed.rawValue))
+
+        let applied = MTROTASoftwareUpdateProviderClusterNotifyUpdateAppliedParams()
+        applied.updateToken = apply.updateToken
+        applied.softwareVersion = 2
+        var notifyError: (any Error)? = CocoaError(.featureUnsupported)
+        provider.handleNotifyUpdateApplied(forNodeID: nodeID, controller: controller.controller, params: applied) {
+            notifyError = $0
+        }
+        #expect(notifyError == nil)
+        #expect(events.list.first == .queried(accepted: true))
+        #expect(events.list.suffix(2) == [.applying, .applied(softwareVersion: 2)])
+    }
+
+    @Test("A light that can't download over BDX gets no image")
+    func needsBDX() throws {
+        let query = try queryImage(protocols: [.HTTPS])
+        #expect(query.status == NSNumber(value: MTROTASoftwareUpdateProviderStatus.notAvailable.rawValue))
+        #expect(query.imageURI == nil)
+    }
+
+    @Test("A light asking for another file, or to apply another version, is refused")
+    func refusesOtherRequests() throws {
+        var beginError: (any Error)?
+        provider.handleBDXTransferSessionBegin(
+            forNodeID: nodeID, controller: controller.controller, fileDesignator: "/etc/hosts", offset: 0
+        ) { beginError = $0 }
+        #expect(beginError is FirmwareError)
+
+        var data: Data? = Data([1])
+        provider.handleBDXQuery(
+            forNodeID: nodeID, controller: controller.controller, blockSize: 1024, blockIndex: 0, bytesToSkip: 0
+        ) { block, _ in data = block }
+        #expect(data == nil)
+
+        let apply = MTROTASoftwareUpdateProviderClusterApplyUpdateRequestParams()
+        apply.updateToken = OTAProvider.makeUpdateToken()
+        apply.newVersion = 3
+        var action: NSNumber?
+        provider.handleApplyUpdateRequest(forNodeID: nodeID, controller: controller.controller, params: apply) {
+            response, _ in action = response?.action
+        }
+        #expect(action == NSNumber(value: MTROTASoftwareUpdateProviderApplyUpdateAction.discontinue.rawValue))
+    }
+
+    @Test("Each update token is new")
+    func makesFreshTokens() {
+        #expect(OTAProvider.makeUpdateToken() != OTAProvider.makeUpdateToken())
+    }
+}
+
+#if DEBUG
+    /// The image that `just test-firmware` passes to a debug build for the SDK's example devices.
+    @Suite("Development firmware")
+    struct DevelopmentFirmwareTests {
+        private let suiteName = "LumenKitTests.\(UUID().uuidString)"
+
+        private func load(_ path: String?) throws -> DevelopmentFirmware? {
+            let defaults = try #require(UserDefaults(suiteName: suiteName))
+            defer { defaults.removePersistentDomain(forName: suiteName) }
+            defaults.set(path, forKey: DevelopmentFirmware.key)
+            return DevelopmentFirmware.load(from: defaults)
+        }
+
+        @Test("An OTA image named at launch is offered to older devices of its product")
+        func offersTheImage() throws {
+            let firmware = try #require(try load(testImage.path()))
+            let data = try Data(contentsOf: testImage)
+            #expect(firmware.size == data.count)
+            #expect(firmware.sha256 == Data(SHA256.hash(data: data)))
+
+            let update = try #require(firmware.update(vendorID: 0xFFF1, productID: 0x8001, installedVersion: 1))
+            #expect(update.softwareVersion == 2)
+            #expect(update.imageURL == firmware.file)
+            #expect(update.fileSize == data.count)
+            // It also verifies as any image from the ledger does.
+            #expect(try FirmwareImage.verify(testImage, against: update).update == update)
+        }
+
+        @Test(
+            "Other products, and devices already on its version, get nothing",
+            arguments: [(UInt16(0xFFF1), UInt16(0x8002), UInt32(1)), (0xFFF2, 0x8001, 1), (0xFFF1, 0x8001, 2)])
+        func offersNothingElse(vendorID: UInt16, productID: UInt16, version: UInt32) throws {
+            let firmware = try #require(try load(testImage.path()))
+            #expect(firmware.update(vendorID: vendorID, productID: productID, installedVersion: version) == nil)
+        }
+
+        @Test("Without a launch argument, or with a file that isn't an OTA image, there's no image")
+        func needsAnOTAImage() throws {
+            #expect(try load(nil) == nil)
+            let notAnImage = Bundle.module.url(forResource: "test-image", withExtension: "ota")!
+                .deletingLastPathComponent().path()
+            #expect(try load(notAnImage) == nil)
         }
     }
 #endif
