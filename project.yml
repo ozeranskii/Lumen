@@ -67,6 +67,10 @@ targets:
         LumenAppGroup: $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
         LumenIdentifier: $(LUMEN_BUNDLE_ID)
         LSApplicationCategoryType: public.app-category.utilities
+        # Lumen uses only encryption built into macOS: TLS through URLSession, Matter's
+        # secure sessions through Matter.framework, and CryptoKit's SHA-256. That's exempt
+        # from export documentation, and saying so spares each upload the compliance question.
+        ITSAppUsesNonExemptEncryption: false
         NSHumanReadableCopyright: © 2026 Sergei Ozeranskii
         NSLocalNetworkUsageDescription: Lumen finds and controls Matter lights on your home network.
         NSBonjourServices:

@@ -41,7 +41,10 @@ jobs:
   build:
     name: Build, sign and notarize
     if: vars.DEVELOPER_ID_ENABLED == 'true'
-    runs-on: macos-26
+    # The newest stable Xcode and SDK, as Apple recommends for shipping; CI's build job
+    # keeps proving that the oldest supported Xcode still builds Lumen. Xcode 27 is only
+    # on the xcode-27 image.
+    runs-on: xcode-27
     timeout-minutes: 60
     # Signing secrets exist only in this environment, which can require approval and
     # accepts deployments only from main.
@@ -54,8 +57,8 @@ jobs:
       id-token: write # sign the build provenance attestation
       attestations: write # store the attestation
     env:
-      # The Xcode that CI builds with, so the minimum macOS stays the one the README names.
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      # The same Xcode as CI's Release build job, which checks every pull request.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       TAG: ${{ inputs.tag }}
       # The release scripts come from the commit this workflow runs at; the app's source
       # comes from the tag, so a tag made before a script change still builds.
