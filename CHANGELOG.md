@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/ozeranskii/Lumen/compare/v1.2.0...v2.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* name Lumen after the maintainer's domain, dev.ozeranskii.Lumen ([#27](https://github.com/ozeranskii/Lumen/issues/27))
+
+### Build System
+
+* name Lumen after the maintainer's domain, dev.ozeranskii.Lumen ([#27](https://github.com/ozeranskii/Lumen/issues/27)) ([7d2930d](https://github.com/ozeranskii/Lumen/commit/7d2930dbfa18b178bdfc5bfc3be09d48abe05c97))
+
 ## [1.2.0](https://github.com/ozeranskii/Lumen/compare/v1.1.0...v1.2.0) (2026-12-19)
 
 
