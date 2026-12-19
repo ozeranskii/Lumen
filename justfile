@@ -17,6 +17,8 @@ derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "Derived
 # The build number (CFBundleVersion): the number of commits, which grows with every commit
 # on main's linear history. Release builds compute it the same way (scripts/release/build.sh).
 build_number := `git rev-list --count HEAD 2>/dev/null || echo 1`
+# A Debug build is for this Mac only; a Release build is universal, as releases ship.
+host_arch := `uname -m`
 
 # Raw screenshots for the README, before `just screenshots` composes them.
 screenshots_dir := env("LUMEN_SCREENSHOTS", cache_directory() / "Lumen" / "Screenshots")
@@ -71,15 +73,19 @@ doctor:
 generate:
     {{ xcodegen }} generate --quiet
 
-# Build the app. Unsigned by default; --signed uses Config/Signing.local.xcconfig.
+# Build the app for this Mac, or universal with --configuration Release. Unsigned by
+# default; --signed uses Config/Signing.local.xcconfig.
 [arg("signed", long, value="true", help="Sign with your team from Config/Signing.local.xcconfig")]
+[arg("strict", long, value="true", help="Fail on any compiler warning, as CI does")]
 [arg("configuration", long, short="c", pattern="Debug|Release", help="Build configuration")]
 [group("build")]
-build configuration="Debug" signed="false": generate
+build configuration="Debug" signed="false" strict="false": generate
     @{{ if signed == "true" { if path_exists("Config/Signing.local.xcconfig") == "true" { "true" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } } else { "true" } }}
-    xcodebuild -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
+    xcodebuild -project {{ project }} -scheme {{ scheme }} \
+        -destination {{ if configuration == "Release" { "'generic/platform=macOS'" } else { "'platform=macOS,arch=" + host_arch + "'" } }} \
         -configuration {{ configuration }} -derivedDataPath {{ quote(derived_data) }} \
-        CURRENT_PROJECT_VERSION={{ build_number }} \
+        CURRENT_PROJECT_VERSION={{ build_number }} -quiet \
+        {{ if strict == "true" { "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES" } else { "" } }} \
         {{ if signed == "true" { "-allowProvisioningUpdates" } else { "CODE_SIGNING_ALLOWED=NO" } }} build
 
 # Build signed and open the app; --demo shows simulated lights (Debug only).

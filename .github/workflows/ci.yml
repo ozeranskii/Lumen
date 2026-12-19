@@ -114,7 +114,7 @@ jobs:
       - name: Build
         env:
           LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
-        run: just build
+        run: just build --strict
       - name: Install Periphery
         run: scripts/ci/install-periphery.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
       # Scans the index store of the build above (the recipe's build step is a no-op now),
@@ -123,6 +123,31 @@ jobs:
         env:
           LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
         run: just lint-unused
+
+  # The Release configuration with the Xcode that signed releases ship with, so code that
+  # only Release compiles, outside #if DEBUG, is checked before a release is tagged.
+  release-build:
+    name: Release build
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just and XcodeGen
+        run: |
+          scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: Build Release
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just build --configuration Release --strict
 
   accessibility:
     name: Accessibility audits

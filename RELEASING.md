@@ -11,7 +11,7 @@ Once Developer ID signing is set up, the same release also carries a signed, not
 
 1. Merging the release pull request runs the **Release** workflow (`.github/workflows/release.yml`). release-please tags `vX.Y.Z` and publishes the release.
 2. If the repository variable `DEVELOPER_ID_ENABLED` is `true`, the workflow's **Signed release** job calls `.github/workflows/sign-release.yml`. It's a job in the same workflow because a release that `GITHUB_TOKEN` publishes doesn't start other workflows ([GitHub docs](https://docs.github.com/en/actions/concepts/security/github_token)).
-3. That job runs in the `release` environment, the only place the signing secrets exist. On a `macos-26` runner it:
+3. That job runs in the `release` environment, the only place the signing secrets exist. On an `xcode-27` runner, with the newest stable Xcode, it:
    1. checks out the release scripts at the running commit and the app's source at the tag;
    2. imports the Developer ID Application certificate into a temporary keychain with a random password, and installs the provisioning profiles (`scripts/release/install-signing.sh`);
    3. archives the Release configuration, exports it for Developer ID, and verifies the signature, the hardened runtime, and the absence of `get-task-allow` in every bundle (`build.sh`). The build number (`CFBundleVersion`) is the number of commits up to the tag, so it grows with every release, as the App Store requires; the version (`CFBundleShortVersionString`) is the tag's;
@@ -89,7 +89,7 @@ The attestation proves the disk image was built by this repository's workflow fr
 - **Developer ID certificate:** check its expiry in Certificates, Identifiers & Profiles. Before it expires, create a new one, update `DEVELOPER_ID_CERTIFICATE_P12` and the password, regenerate the profiles with it, and update `DEVELOPER_ID_PROFILES`.
 - **Profiles:** Developer ID profiles stay valid for 18 years ([Apple](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)). An app that embeds an expired profile doesn't launch, so regenerate them well before then, and whenever an App ID's capabilities change.
 - **API key:** API keys don't expire. Revoke and replace the key if it may have leaked, and when the person who created it leaves.
-- **Xcode:** `DEVELOPER_DIR` in `sign-release.yml` matches CI's; update both together.
+- **Xcode:** releases are built with the newest stable Xcode, the same as CI's **Release build** job: update `runs-on` and `DEVELOPER_DIR` in `sign-release.yml` and in that job together. CI's **App build** job keeps the oldest supported Xcode, 26.2, which the README names.
 
 ## Future steps
 
