@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/ozeranskii/Lumen/compare/v2.1.0...v2.2.0) (2026-12-19)
+
+
+### Features
+
+* let anyone explore Lumen with sample lights ([#36](https://github.com/ozeranskii/Lumen/issues/36)) ([a984048](https://github.com/ozeranskii/Lumen/commit/a9840482b185296f50c9b12a50f7bf7afd143689))
+
 ## [2.1.0](https://github.com/ozeranskii/Lumen/compare/v2.0.0...v2.1.0) (2026-12-19)
 
 
