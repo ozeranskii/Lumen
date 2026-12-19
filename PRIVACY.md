@@ -51,4 +51,4 @@ If this policy changes, the new version replaces this one with a new effective d
 
 ## Contact
 
-Ask questions about this policy in [Lumen's issues](https://github.com/ozeranskii/Lumen/issues), or report a security problem privately as described in [SECURITY.md](SECURITY.md).
+Lumen is developed by Sergei Ozeranskii. Send questions about this policy or your privacy to [privacy@ozeranskii.dev](mailto:privacy@ozeranskii.dev), or ask in [Lumen's issues](https://github.com/ozeranskii/Lumen/issues). To report a security problem, follow [SECURITY.md](SECURITY.md).
