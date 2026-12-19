@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.1](https://github.com/ozeranskii/Lumen/compare/v2.2.0...v2.2.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* ask before quitting during a firmware update ([#39](https://github.com/ozeranskii/Lumen/issues/39)) ([1d130b7](https://github.com/ozeranskii/Lumen/commit/1d130b77af5be4cedaa8734f04198b1fc4ec28d2))
+* **release:** write checksums after stapling the disk image ([#38](https://github.com/ozeranskii/Lumen/issues/38)) ([b775ef8](https://github.com/ozeranskii/Lumen/commit/b775ef82751cb4f2122ee09bde6a8f5ba1a643f2))
+
 ## [2.2.0](https://github.com/ozeranskii/Lumen/compare/v2.1.0...v2.2.0) (2026-12-19)
 
 
