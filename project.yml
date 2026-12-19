@@ -15,7 +15,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "2.2.0" # x-release-please-version
+    MARKETING_VERSION: "2.2.1" # x-release-please-version
     CURRENT_PROJECT_VERSION: "1" # builds pass the number of commits instead; see the justfile
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # Enhanced Security for every target: typed allocators, zeroed stack variables and
