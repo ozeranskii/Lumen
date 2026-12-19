@@ -392,7 +392,7 @@ Design decisions follow Apple's documentation:
 - **Verified devices.** Lumen checks each light's device attestation against the CSA production PAA roots bundled with the app and refuses lights that fail, unless you turn on **Allow Unverified Devices** (meant only for your own or test devices).
 - **Sandboxed.** The app and the extension run in the App Sandbox with the hardened runtime, and use only local network, keychain, and App Group entitlements.
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
+The full [privacy policy](PRIVACY.md) says what Lumen keeps on the Mac and which connections it makes. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Troubleshooting
 
