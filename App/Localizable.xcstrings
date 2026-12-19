@@ -1,127 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Exit Sample Lights" : {
-      "comment" : "Button and Help menu item that relaunches Lumen with the person’s own lights instead of the simulated sample lights.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выйти из демонстрации"
-          }
-        }
-      }
-    },
-    "Explore Lumen with simulated lights. They never reach your network or your own lights." : {
-      "comment" : "First-run offer of the sample lights, above the Explore with Sample Lights button.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Познакомьтесь с Lumen на смоделированных лампах. Они не обращаются ни к вашей сети, ни к вашим лампам."
-          }
-        }
-      }
-    },
-    "Explore with Sample Lights" : {
-      "comment" : "Button and Help menu item that relaunches Lumen with simulated sample lights, for trying Lumen without Matter lights.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попробовать демонстрационные лампы"
-          }
-        }
-      }
-    },
-    "No Matter Lights Yet?" : {
-      "comment" : "Title of the first-run card that offers simulated sample lights to people without Matter lights.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ещё нет ламп Matter?"
-          }
-        }
-      }
-    },
-    "Relaunch Lumen with simulated lights" : {
-      "comment" : "Help tag of the Explore with Sample Lights button.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перезапустить Lumen со смоделированными лампами"
-          }
-        }
-      }
-    },
-    "Relaunch Lumen with your own lights" : {
-      "comment" : "Help tag of the Exit Sample Lights button.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перезапустить Lumen с вашими лампами"
-          }
-        }
-      }
-    },
-    "Sample Lights" : {
-      "comment" : "Label that shows Lumen is showing simulated sample lights, in the sidebar and the menu bar panel.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Демонстрационные лампы"
-          }
-        }
-      }
-    },
-    "Sample lights have no fabric or keys to reset." : {
-      "comment" : "Settings footer under the disabled Reset Lumen button while Lumen shows its simulated sample lights.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У демонстрационных ламп нет сети Matter и ключей, которые можно сбросить."
-          }
-        }
-      }
-    },
-    "Showing Sample Lights" : {
-      "comment" : "Title of the card that explains the simulated sample lights while Lumen shows them.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показаны демонстрационные лампы"
-          }
-        }
-      }
-    },
-    "These lights are simulated." : {
-      "comment" : "Sidebar note while Lumen shows its simulated sample lights.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Эти лампы смоделированы."
-          }
-        }
-      }
-    },
-    "These lights are simulated. Exit Sample Lights to add and control your own." : {
-      "comment" : "Explains the sample lights while Lumen shows them. “Exit Sample Lights” is the name of the button below.",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Эти лампы смоделированы. Чтобы добавлять свои лампы и управлять ими, выйдите из демонстрации."
-          }
-        }
-      }
-    },
     "“%@” will move to the new room." : {
       "localizations" : {
         "ru" : {
@@ -945,6 +824,39 @@
         }
       }
     },
+    "Exit Sample Lights" : {
+      "comment" : "Button and Help menu item that relaunches Lumen with the person’s own lights instead of the simulated sample lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выйти из демонстрации"
+          }
+        }
+      }
+    },
+    "Explore Lumen with simulated lights. They never reach your network or your own lights." : {
+      "comment" : "First-run offer of the sample lights, above the Explore with Sample Lights button.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Познакомьтесь с Lumen на смоделированных лампах. Они не обращаются ни к вашей сети, ни к вашим лампам."
+          }
+        }
+      }
+    },
+    "Explore with Sample Lights" : {
+      "comment" : "Button and Help menu item that relaunches Lumen with simulated sample lights, for trying Lumen without Matter lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать демонстрационные лампы"
+          }
+        }
+      }
+    },
     "Extended PAN ID" : {
       "localizations" : {
         "ru" : {
@@ -1205,6 +1117,17 @@
         }
       }
     },
+    "Keep Updating" : {
+      "comment" : "Default button of the alert shown when quitting or relaunching would stop a firmware update; keeps Lumen open.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить обновление"
+          }
+        }
+      }
+    },
     "Keychain" : {
       "localizations" : {
         "ru" : {
@@ -1423,6 +1346,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lumen связывается с лампами через пограничный маршрутизатор Thread в той же сети, что и этот Mac. Эту роль выполняют многие хабы умного дома, колонки и телевизоры."
+          }
+        }
+      }
+    },
+    "Lumen sends the new firmware to the device, so the update stops if Lumen quits. The device keeps its current firmware, and you can update it again later." : {
+      "comment" : "Explanation in the alert shown when quitting or relaunching Lumen would stop a firmware update.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen передаёт новую прошивку устройству, поэтому, если завершить Lumen, обновление прервётся. На устройстве останется текущая прошивка, и обновить его можно будет позже."
           }
         }
       }
@@ -1648,6 +1582,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ламп пока нет."
+          }
+        }
+      }
+    },
+    "No Matter Lights Yet?" : {
+      "comment" : "Title of the first-run card that offers simulated sample lights to people without Matter lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё нет ламп Matter?"
           }
         }
       }
@@ -1923,6 +1868,17 @@
         }
       }
     },
+    "Quit Anyway" : {
+      "comment" : "Destructive button of the alert shown when quitting would stop a firmware update.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё равно завершить"
+          }
+        }
+      }
+    },
     "Quit Lumen" : {
       "localizations" : {
         "ru" : {
@@ -2009,6 +1965,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновить"
+          }
+        }
+      }
+    },
+    "Relaunch Anyway" : {
+      "comment" : "Destructive button of the alert shown when switching to or from the sample lights would stop a firmware update.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё равно перезапустить"
+          }
+        }
+      }
+    },
+    "Relaunch Lumen with simulated lights" : {
+      "comment" : "Help tag of the Explore with Sample Lights button.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустить Lumen со смоделированными лампами"
+          }
+        }
+      }
+    },
+    "Relaunch Lumen with your own lights" : {
+      "comment" : "Help tag of the Exit Sample Lights button.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустить Lumen с вашими лампами"
           }
         }
       }
@@ -2210,6 +2199,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конечное устройство, способное стать маршрутизатором"
+          }
+        }
+      }
+    },
+    "Sample Lights" : {
+      "comment" : "Label that shows Lumen is showing simulated sample lights, in the sidebar and the menu bar panel.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Демонстрационные лампы"
+          }
+        }
+      }
+    },
+    "Sample lights have no fabric or keys to reset." : {
+      "comment" : "Settings footer under the disabled Reset Lumen button while Lumen shows its simulated sample lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У демонстрационных ламп нет сети Matter и ключей, которые можно сбросить."
           }
         }
       }
@@ -2504,6 +2515,17 @@
         }
       }
     },
+    "Showing Sample Lights" : {
+      "comment" : "Title of the card that explains the simulated sample lights while Lumen shows them.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показаны демонстрационные лампы"
+          }
+        }
+      }
+    },
     "Shows everything the device reports, such as its Thread signal and uptime." : {
       "localizations" : {
         "ru" : {
@@ -2627,6 +2649,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Шаг %lld: %@"
+          }
+        }
+      }
+    },
+    "Stop updating %@?" : {
+      "comment" : "Title of the alert shown when quitting or relaunching Lumen would stop a firmware update. The argument lists the devices being updated.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прервать обновление «%@»?"
           }
         }
       }
@@ -2839,6 +2872,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновление устанавливается на всё устройство «%@» со всеми его лампами."
+          }
+        }
+      }
+    },
+    "These lights are simulated." : {
+      "comment" : "Sidebar note while Lumen shows its simulated sample lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти лампы смоделированы."
+          }
+        }
+      }
+    },
+    "These lights are simulated. Exit Sample Lights to add and control your own." : {
+      "comment" : "Explains the sample lights while Lumen shows them. “Exit Sample Lights” is the name of the button below.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти лампы смоделированы. Чтобы добавлять свои лампы и управлять ими, выйдите из демонстрации."
           }
         }
       }

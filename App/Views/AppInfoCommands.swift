@@ -1,4 +1,5 @@
 import AppKit
+import LumenKit
 import SwiftUI
 
 /// Where Lumen's project lives on the web.
@@ -25,8 +26,8 @@ enum ProjectLinks {
 /// license are, that it collects no data, the third-party material it includes, and that
 /// it isn't affiliated with the Connectivity Standards Alliance, whose trademark Matter is.
 struct AppInfoCommands: Commands {
-    /// Whether Lumen shows its sample lights instead of the person's.
-    let isShowingSampleLights: Bool
+    /// Lumen's lights, the person's or the sample ones.
+    let stack: MatterStack
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
@@ -38,10 +39,10 @@ struct AppInfoCommands: Commands {
             Button("Lumen Help") { NSWorkspace.shared.open(ProjectLinks.help) }
             Button("Release Notes") { NSWorkspace.shared.open(ProjectLinks.releaseNotes) }
             Divider()
-            if isShowingSampleLights {
-                Button("Exit Sample Lights") { DemoMode.relaunch(showingSampleLights: false) }
+            if stack.isDemo {
+                Button("Exit Sample Lights") { DemoMode.relaunch(showingSampleLights: false, from: stack) }
             } else {
-                Button("Explore with Sample Lights") { DemoMode.relaunch(showingSampleLights: true) }
+                Button("Explore with Sample Lights") { DemoMode.relaunch(showingSampleLights: true, from: stack) }
             }
             Divider()
             Button("Report an Issue…") { NSWorkspace.shared.open(ProjectLinks.newIssue) }
