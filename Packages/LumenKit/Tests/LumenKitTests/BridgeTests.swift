@@ -12,7 +12,7 @@
     /// CIE 1931 coordinates and has a name of its own; endpoint 3 only switches and is
     /// named after its product.
     @MainActor
-    private func bridge() -> SimulatedConnection {
+    func bridge() -> SimulatedConnection {
         func path(_ endpoint: UInt16, _ cluster: MTRClusterIDType, _ attribute: MTRAttributeIDType) -> Path {
             Path(endpoint: endpoint, cluster: cluster, attribute: attribute)
         }

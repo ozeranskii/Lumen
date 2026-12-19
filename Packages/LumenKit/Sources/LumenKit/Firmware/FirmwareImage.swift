@@ -14,9 +14,13 @@ struct FirmwareImage: Sendable, Equatable {
 
     /// Downloads the update's image into a directory and verifies it.
     ///
+    /// - Parameter session: The session for an image on the web; by default an ephemeral
+    ///   one, which keeps no cookies or cache.
     /// - Throws: ``FirmwareError/registryUnavailable`` if the download fails, or
     ///   ``FirmwareError/imageMismatch`` if the image isn't the one published.
-    static func download(_ update: FirmwareUpdate, into directory: URL) async throws -> FirmwareImage {
+    static func download(
+        _ update: FirmwareUpdate, into directory: URL, session: URLSession = URLSession(configuration: .ephemeral)
+    ) async throws -> FirmwareImage {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appending(path: "\(update.vendorID)-\(update.productID)-\(update.softwareVersion).ota")
         try? FileManager.default.removeItem(at: file)
@@ -25,8 +29,7 @@ struct FirmwareImage: Sendable, Equatable {
         } else {
             let downloaded: URL
             do {
-                let (location, response) = try await URLSession(configuration: .ephemeral).download(
-                    from: update.imageURL)
+                let (location, response) = try await session.download(from: update.imageURL)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw FirmwareError.registryUnavailable }
                 downloaded = location
             } catch let error as FirmwareError {
