@@ -189,7 +189,7 @@ just test
 Signing with a development team is required, but a free Apple ID (Personal Team) is enough:
 
 - The data protection keychain (`keychain-access-groups`) is authorized by the provisioning profile that Xcode creates automatically.
-- The App Group uses the macOS team-prefixed form (`<TeamID>.com.ozeranskii.Lumen`), which needs no profile.
+- The App Group uses the macOS team-prefixed form (`<TeamID>.dev.ozeranskii.Lumen`), which needs no profile.
 - Bundle identifiers are unique across all teams. If Xcode reports that Lumen's is unavailable, set `LUMEN_BUNDLE_ID` to one of your own in `Config/Signing.local.xcconfig`; everything else derives from it.
 - **Personal Team profiles expire after 7 days.** Build from Xcode again to renew them.
 
@@ -417,6 +417,8 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 **Moving to a new Mac.** Lumen's fabric keys live in this Mac's Secure Enclave and can't be exported, by design. On a new Mac, add the lights to Lumen again; if Lumen was a light's only controller, reset the light first.
 
 **"Lumen's data was saved by a newer version."** Build and run the latest Lumen.
+
+**Lights are gone after updating from 1.2.0 or earlier.** Lumen's bundle identifier changed from `com.ozeranskii.Lumen` to `dev.ozeranskii.Lumen`, which gives it a new keychain group, App Group and data, so it starts on a new fabric. Before updating, use **Settings → Reset Lumen…** in the old build, so your lights leave its fabric; then add them again in the new one. If you've updated already, reset a light that Lumen was the only controller of, and remove the old fabric from the others in the app that also controls them.
 
 **Starting over.** **Settings → Reset Lumen…** deletes Lumen's fabric and keys. Lights stay in other apps; reset the light itself if Lumen was its only controller.
 

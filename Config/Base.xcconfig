@@ -2,8 +2,9 @@
 // Signing.local.xcconfig, which isn't committed (see Signing.local.xcconfig.example).
 
 // The one place that names Lumen: the bundle identifiers, the keychain access group, the
-// App Group, the keychain service and the logging subsystem all derive from it. A fork
+// App Group, the keychain service and the logging subsystem all derive from it. It's the
+// maintainer's domain, ozeranskii.dev, in reverse-DNS order, as Apple recommends. A fork
 // can override it in Signing.local.xcconfig.
-LUMEN_BUNDLE_ID = com.ozeranskii.Lumen
+LUMEN_BUNDLE_ID = dev.ozeranskii.Lumen
 
 #include? "Signing.local.xcconfig"

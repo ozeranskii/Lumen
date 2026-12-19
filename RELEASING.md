@@ -32,8 +32,8 @@ While `DEVELOPER_ID_ENABLED` isn't `true`, the signing job is skipped and the re
 In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
 
 1. **Certificate:** create a **Developer ID Application** certificate. Only the Account Holder can create it. Export it from Keychain Access as a `.p12` file with a strong password.
-2. **Identifiers:** register an explicit App ID for each bundle: `com.ozeranskii.Lumen` (the app), `com.ozeranskii.Lumen.Setup` (the MatterSupport extension) and `com.ozeranskii.Lumen.Widgets` (the widget extension), plus one for each extension added later. If you set your own `LUMEN_BUNDLE_ID`, use it as the prefix.
-3. **App Group:** Lumen uses the macOS team-prefixed form, `<TeamID>.com.ozeranskii.Lumen`, which needs no registration. The keychain access group, `<TeamID>.com.ozeranskii.Lumen`, is covered by each App ID's team prefix.
+2. **Identifiers:** register an explicit App ID for each bundle: `dev.ozeranskii.Lumen` (the app), `dev.ozeranskii.Lumen.Setup` (the MatterSupport extension) and `dev.ozeranskii.Lumen.Widgets` (the widget extension), plus one for each extension added later. If you set your own `LUMEN_BUNDLE_ID`, use it as the prefix.
+3. **App Group:** Lumen uses the macOS team-prefixed form, `<TeamID>.dev.ozeranskii.Lumen`, which needs no registration. The keychain access group, `<TeamID>.dev.ozeranskii.Lumen`, is covered by each App ID's team prefix.
 4. **Profiles:** for each App ID, create a **Developer ID** provisioning profile (macOS, Distribution) that uses the certificate from step 1. Give each one a clear name and download it.
 5. **API key:** in [App Store Connect → Users and Access → Integrations](https://appstoreconnect.apple.com/access/integrations/api), create a **Team** key for `notarytool` and download the `.p8` file; it can be downloaded only once. Give it the least role that notarization accepts; Developer is the usual choice. Note the key ID and the issuer ID.
 

@@ -20,10 +20,10 @@ Everyone taking part in the project follows the [Code of Conduct](CODE_OF_CONDUC
 
 ### Collecting logs
 
-Lumen logs to the unified logging system under the `com.ozeranskii.Lumen` subsystem (categories `matter`, `keys`, `storage` and `light`). To capture logs while you reproduce a problem:
+Lumen logs to the unified logging system under the `dev.ozeranskii.Lumen` subsystem (categories `matter`, `keys`, `storage` and `light`). To capture logs while you reproduce a problem:
 
 ```sh
-log stream --level debug --predicate 'subsystem == "com.ozeranskii.Lumen"'
+log stream --level debug --predicate 'subsystem == "dev.ozeranskii.Lumen"'
 ```
 
 Matter.framework writes its own messages to the same log; leave the predicate out to include them. Remove setup codes, node IDs and serial numbers you don't want to share before you attach logs.

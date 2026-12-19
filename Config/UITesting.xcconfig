@@ -3,7 +3,7 @@
 // The tests run demo mode, which needs no keychain, App Group or Matter fabric, so the
 // build is signed ad hoc, without entitlements or a team: it runs on any Mac, CI included.
 // Its own bundle identifier keeps it apart from an installed Lumen, its settings included.
-LUMEN_BUNDLE_ID = org.lumen.uitesting
+LUMEN_BUNDLE_ID = dev.ozeranskii.Lumen.UITesting
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
