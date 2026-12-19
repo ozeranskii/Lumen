@@ -1,0 +1,234 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests: https://docs.coderabbit.ai/reference/configuration
+#
+# It comments only. It doesn't edit pull request descriptions, which become squash commit
+# messages, and doesn't push commits: every commit in the history is signed by its author.
+language: en-US
+early_access: false
+
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+  # The summary goes in CodeRabbit's own walkthrough comment, not the description.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  poem: false
+  in_progress_fortune: false
+  # Suggests labels from this list only; the maintainer applies them.
+  suggested_labels: true
+  auto_apply_labels: false
+  labeling_instructions:
+    - label: bug
+      instructions: Fixes behavior that was wrong or broken.
+    - label: enhancement
+      instructions: Adds a feature or improves how an existing one works for the person using Lumen.
+    - label: accessibility
+      instructions: Changes how Lumen works with VoiceOver, keyboard navigation, contrast, Dynamic Type or reduced motion, or adds accessibility audits.
+    - label: documentation
+      instructions: Changes only documentation, such as the README, CONTRIBUTING or DocC comments.
+  suggested_reviewers: false
+  enable_prompt_for_ai_agents: false
+
+  # What the merge risk and security risk ratings weigh.
+  merge_risk_instructions: |
+    Higher risk: the Matter controller and the fabric (MatterStack, LumenController,
+    KeyStore), commissioning and device attestation (the PAA trust store), firmware
+    updates (FirmwareUpdater, OTAProvider, FirmwareImage), entitlements, signing and
+    the project settings in project.yml and Config, and the release workflows.
+    Lower risk: documentation, translations, the demo, and tests that only add coverage.
+  security_risk_instructions: |
+    Lumen is a macOS app with no server: it talks to lights on the local network over
+    Matter, which authenticates and encrypts every session. Its fabric's keys live in
+    the Secure Enclave where the Mac has one, otherwise in the data protection keychain. The only internet requests
+    are to the CSA Distributed Compliance Ledger, for firmware update metadata, and to
+    the firmware image URL that the ledger lists; an image is installed only after its
+    SHA-256, and its size when listed, match the ledger's. Device attestation trusts the PAA
+    certificates bundled in LumenKit, with two exceptions: debug builds launched for the
+    emulated devices also trust the development roots that the launch arguments name,
+    and Settings' Allow Unverified Devices, off by default, lets commissioning continue
+    after attestation fails, for every device. The app is sandboxed; changes
+    that widen its entitlements, its network requests, its trust store or these
+    exceptions are high risk.
+
+  auto_review:
+    enabled: true
+    drafts: false
+    # Release Please and Dependabot pull requests change versions, not code.
+    ignore_usernames:
+      - "github-actions[bot]"
+      - "dependabot[bot]"
+
+  # Generated, binary or fetched files, which nobody edits by hand.
+  path_filters:
+    - "!Packages/LumenKit/Sources/LumenKit/Resources/PAA/**"
+    - "!docs/images/**"
+    - "!CHANGELOG.md"
+
+  path_instructions:
+    - path: "**/*.swift"
+      instructions: |
+        - Prefer Apple frameworks and documented APIs, such as Matter.framework, SwiftUI,
+          CryptoKit and Security, over custom code; flag code that reimplements what a
+          framework provides.
+        - Use Matter.framework constants (MTRClusterIDType, MTRAttributeIDType and so on),
+          never raw cluster or attribute numbers.
+        - Lumen supports device classes, not models: it discovers clusters and attributes
+          and must not special-case a vendor, product or model.
+        - Swift 6 strict concurrency with approachable concurrency: check actor isolation,
+          Sendable conformances, and work that blocks the main actor.
+        - Public and internal declarations have DocC comments that say what they do.
+        - User-facing text is localizable: SwiftUI string literals or String(localized:),
+          with Russian in the String Catalog.
+        - Flag anything that looks like a real device's data: serial numbers, node IDs,
+          fabric IDs, network names or addresses. The demo uses made-up values.
+    - path: "UITests/**"
+      instructions: |
+        UI tests run in demo mode with launch arguments that never touch the person's
+        settings, a Matter fabric or real lights. Check that waits have timeouts and that
+        each test cleans up after itself.
+    - path: "**/*.xcstrings"
+      instructions: |
+        Check that each Russian translation means the same as the English source, keeps
+        every format specifier in order (positional specifiers where the order changes),
+        and follows the Apple style for Russian: «» quotes, sentence case, no full stop
+        on buttons.
+    - path: "scripts/**/*.sh"
+      instructions: |
+        Scripts run with `set -euo pipefail`, quote every expansion, stop only the
+        processes they start, and clean up what they create.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned to full commit SHAs with a version comment, permissions are
+        the least each job needs, and untrusted input never reaches a shell unquoted.
+    - path: "{project.yml,Config/**,**/*.entitlements}"
+      instructions: |
+        Nothing personal is committed: no development team, signing identity or
+        provisioning profile (Config/Signing.local.xcconfig, which git ignores, holds
+        those). Entitlements stay the fewest the app needs; question each one added.
+    - path: "**/*.md"
+      instructions: |
+        Documentation follows the Apple Style Guide and the Google developer
+        documentation style, in plain, precise English.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: "Follows Conventional Commits, such as `feat: …` or `fix(lumenkit): …`, and describes the change from the user's point of view."
+    description:
+      mode: warning
+    docstrings:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+    # Advisory, like the title and description checks: the required checks decide.
+    custom_checks:
+      - name: Russian translations
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          For each user-facing string that the pull request adds or changes, in Swift code
+          or in an .xcstrings String Catalog, look up its entry in the String Catalog as
+          it is after the change. Pass when every such entry exists and has a Russian
+          ("ru") localization whose state is "translated", whether or not the pull request
+          changed that entry: a string the catalog already translates needs no change.
+          Fail otherwise, and list the strings. Pass when the pull request doesn't change
+          user-facing text.
+      - name: No real device data
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Fail when an added line or image appears to contain data from a real device or
+          home: a serial number, a Matter node ID or fabric ID other than a made-up demo
+          or test value, a Thread or Wi-Fi network name, a MAC or LAN IP address, or a
+          host name. Values in the demo (Packages/LumenKit/Sources/LumenKit/Demo), test
+          fixtures, the Matter specification's test vendor and product IDs (0xFFF1 to
+          0xFFF4, 0x8000 to 0x801F) and documentation examples pass. Otherwise pass.
+      - name: Documentation follows behavior
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass when the pull request doesn't change what a person using Lumen sees or can
+          do, or a contributor's workflow (just recipes, scripts, requirements). When it
+          does, pass only if README.md or CONTRIBUTING.md is updated to match where it
+          already describes that behavior or workflow, or where a new feature belongs in
+          its feature list. Fail and name the section to update otherwise.
+      - name: Tests cover the change
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass when the pull request changes no behavior: documentation, formatting,
+          refactoring with unchanged behavior, or build configuration. Otherwise, pass
+          only when both of these hold, and fail naming each one that doesn't:
+          - Every changed LumenKit behavior comes with a test in Packages/LumenKit/Tests
+            that would fail without the change.
+          - Every new screen or control in the app is covered by an accessibility audit
+            in UITests, as CONTRIBUTING requires.
+          A condition that doesn't apply to the pull request holds.
+
+  # CodeRabbit would otherwise offer to write commits itself.
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  tools:
+    # CI already runs these through `just lint`: swift-format instead of SwiftLint, Vale
+    # with the styles that `just setup` downloads, ShellCheck, actionlint and zizmor.
+    # Running them here again would repeat CI's findings, some with other rules.
+    swiftlint:
+      enabled: false
+    shellcheck:
+      enabled: false
+    actionlint:
+      enabled: false
+    zizmor:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    vale:
+      enabled: false
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CONTRIBUTING.md"
+  learnings:
+    scope: local
+
+# A comment on each new issue with the related code and a complexity estimate, to help
+# triage. Plans and automatic labels stay off.
+issue_enrichment:
+  auto_enrich:
+    enabled: true
+  labeling:
+    auto_apply_labels: false
+    labeling_instructions:
+      - label: bug
+        instructions: Reports behavior that is wrong or broken.
+      - label: enhancement
+        instructions: Asks for a new feature or a change to how one works.
+      - label: accessibility
+        instructions: Concerns VoiceOver, keyboard navigation, contrast, Dynamic Type or reduced motion.
+      - label: documentation
+        instructions: Concerns the README, CONTRIBUTING or other documentation.
+      - label: question
+        instructions: Asks how something works rather than reporting a problem or asking for a change.
+  planning:
+    enabled: false
