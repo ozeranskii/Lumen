@@ -15,6 +15,7 @@
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/ci.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/lint.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/lint.yml/badge.svg" alt="Lint"></a>
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/codeql.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://ozeranskii.github.io/Lumen/documentation/lumenkit/"><img src="https://img.shields.io/badge/docs-DocC-blue?logo=swift" alt="Documentation"></a>
   <a href="https://codecov.io/gh/ozeranskii/Lumen"><img src="https://codecov.io/gh/ozeranskii/Lumen/graph/badge.svg" alt="Coverage"></a>
   <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/ozeranskii/Lumen?label=CodeRabbit%20reviews&amp;labelColor=171717&amp;color=FF570A" alt="CodeRabbit reviews"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/ozeranskii/Lumen"><img src="https://api.scorecard.dev/projects/github.com/ozeranskii/Lumen/badge" alt="OpenSSF Scorecard"></a>
@@ -361,6 +362,8 @@ scripts/update-paa-roots.sh  Refreshes Resources/PAA; a monthly workflow opens a
 Config/                  Shared build settings; your signing team goes in Signing.local.xcconfig
 project.yml              XcodeGen project definition (Lumen.xcodeproj is generated, not committed)
 ```
+
+The [LumenKit documentation](https://ozeranskii.github.io/Lumen/documentation/lumenkit/) describes its public types, grouped by topic. It's built with DocC from the source on `main`, and `just docs` builds it locally.
 
 Design decisions follow Apple's documentation:
 
