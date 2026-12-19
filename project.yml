@@ -24,7 +24,7 @@ settings:
     # Its pointer authentication adds an arm64e slice, but Xcode builds the local LumenKit
     # package without this project's settings, so the app's arm64e slice wouldn't find
     # LumenKit's module (Xcode has a workspace setting for that on iOS only). Release
-    # builds from `just build` and scripts/release/build.sh turn it on from the command
+    # builds from `just build` and scripts/release/archive.sh turn it on from the command
     # line, which reaches package targets too; builds from Xcode's UI leave it off.
     ENABLE_POINTER_AUTHENTICATION: NO
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -61,8 +61,9 @@ targets:
         com.apple.security.app-sandbox: true
         # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
         # from Matter devices, the CSA ledger and firmware hosts. Version "2" also turns on
-        # guard objects. The -string keys are the ones Xcode 26.4 and later write; on Mac
-        # these entitlements need no provisioning profile.
+        # guard objects. The -string keys are the ones Xcode 26.4 and later write. Signing
+        # for distribution needs App IDs with the Enhanced Security capability, and
+        # profiles made after it was turned on (RELEASING.md).
         com.apple.security.hardened-process: true
         com.apple.security.hardened-process.enhanced-security-version-string: "2"
         com.apple.security.hardened-process.platform-restrictions-string: "2"
@@ -122,8 +123,9 @@ targets:
         com.apple.security.app-sandbox: true
         # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
         # from Matter devices, the CSA ledger and firmware hosts. Version "2" also turns on
-        # guard objects. The -string keys are the ones Xcode 26.4 and later write; on Mac
-        # these entitlements need no provisioning profile.
+        # guard objects. The -string keys are the ones Xcode 26.4 and later write. Signing
+        # for distribution needs App IDs with the Enhanced Security capability, and
+        # profiles made after it was turned on (RELEASING.md).
         com.apple.security.hardened-process: true
         com.apple.security.hardened-process.enhanced-security-version-string: "2"
         com.apple.security.hardened-process.platform-restrictions-string: "2"
@@ -175,8 +177,9 @@ targets:
         com.apple.security.app-sandbox: true
         # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
         # from Matter devices, the CSA ledger and firmware hosts. Version "2" also turns on
-        # guard objects. The -string keys are the ones Xcode 26.4 and later write; on Mac
-        # these entitlements need no provisioning profile.
+        # guard objects. The -string keys are the ones Xcode 26.4 and later write. Signing
+        # for distribution needs App IDs with the Enhanced Security capability, and
+        # profiles made after it was turned on (RELEASING.md).
         com.apple.security.hardened-process: true
         com.apple.security.hardened-process.enhanced-security-version-string: "2"
         com.apple.security.hardened-process.platform-restrictions-string: "2"

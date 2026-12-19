@@ -15,7 +15,7 @@ swift_sources := "App Extension Widgets Shared Packages UITests"
 # Build products stay out of the tree, in the user's cache directory, unless overridden.
 derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "DerivedData")
 # The build number (CFBundleVersion): the number of commits, which grows with every commit
-# on main's linear history. Release builds compute it the same way (scripts/release/build.sh).
+# on main's linear history. Release builds compute it the same way (scripts/release/archive.sh).
 build_number := `git rev-list --count HEAD 2>/dev/null || echo 1`
 # A Debug build is for this Mac only; a Release build is universal, as releases ship,
 # with the arm64e slice of Enhanced Security's pointer authentication (see project.yml).
@@ -119,6 +119,26 @@ install: (build "Release" "true")
     # Re-register the copy so Finder and the Dock pick up a changed icon instead of a cached one.
     {{ lsregister }} -f "$installed"
     open "$installed"
+
+# Archive a signed Release and export the Mac App Store package without uploading it,
+# checked as the Mac App Store workflow checks it. Xcode signs with your account's
+# distribution certificates and profiles, creating them if your role allows.
+[group("build")]
+[script]
+export-app-store:
+    {{ if path_exists("Config/Signing.local.xcconfig") == "true" { "" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } }}
+    out={{ quote(derived_data / "AppStore") }}
+    options="$out/ExportOptions.plist"
+    mkdir -p "$out"
+    # The workflow signs manually with named certificates and profiles; locally, Xcode
+    # picks them, so the manual-only keys go.
+    plutil -convert xml1 -o "$options" Config/ExportOptions-AppStore.plist
+    plutil -replace signingStyle -string automatic "$options"
+    plutil -remove signingCertificate "$options"
+    plutil -remove installerSigningCertificate "$options"
+    DERIVED_DATA={{ quote(derived_data) }} CODE_SIGN_STYLE=Automatic scripts/release/archive.sh "$out"
+    EXPORT_OPTIONS="$options" scripts/release/export.sh "$out"
+    echo "{{ style("green") }}$out/app-store/Lumen.pkg{{ NORMAL }}"
 
 # Run LumenKit's tests; pass a test name or pattern to filter.
 [arg("filter", long, short="f", help="Run only tests matching this pattern")]

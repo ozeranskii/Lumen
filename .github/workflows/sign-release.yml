@@ -87,7 +87,7 @@ jobs:
           DEVELOPER_ID_CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
           DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
           DEVELOPER_ID_PROFILES: ${{ secrets.DEVELOPER_ID_PROFILES }}
-        run: scripts/release/install-signing.sh
+        run: scripts/release/install-signing.sh developer-id
       - name: Archive and export
         run: scripts/release/build.sh "$RUNNER_TEMP/build"
       - name: Package
