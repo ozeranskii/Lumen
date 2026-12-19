@@ -188,7 +188,16 @@ To make the images again:
 - The history drives releases: `feat` and `fix` commits appear in the changelog and decide the next version, so describe the change from the user's point of view.
 - Keep commits small and focused. Pull requests are usually squash-merged, so the pull request title becomes the commit message on `main` and must follow the same convention.
 - Fill in the pull request template, link the issue it resolves, and make sure the checks pass.
-- CodeRabbit reviews each pull request, as `.coderabbit.yaml` configures it. Its comments are suggestions to weigh, not checks: the required checks decide whether a pull request can merge.
+- Sign your commits: `main` accepts only [signed commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification), which you can sign with a GPG or SSH key. To bring a pull request up to date with `main`, rebase it locally with `commit.gpgsign` set, as in `git rebase origin/main`, and push it with `git push --force-with-lease`; the **Update branch** button rewrites the commits without your signature, and the pull request can't merge until they're signed again.
+- Resolve every review conversation before merging, CodeRabbit's included.
+
+### Code review
+
+CodeRabbit reviews each pull request that isn't a draft, as `.coderabbit.yaml` configures it. Its comments, pre-merge checks, and risk ratings are suggestions to weigh, not checks: the required checks decide whether a pull request can merge.
+
+- It reviews a pull request's first commits on its own. After you push more, ask for another review with a comment that says `@coderabbitai review`. Its free plan for open source allows about one review an hour, so ask once you've pushed the changes you have.
+- Reply in a review conversation to ask it about a comment or to disagree with one. It answers there and remembers what you tell it for later reviews of this repository.
+- It resolves a conversation itself when a later commit addresses the comment. Resolve the rest yourself once they're answered.
 
 ## Releases
 
