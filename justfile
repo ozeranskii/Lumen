@@ -17,7 +17,8 @@ derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "Derived
 # The build number (CFBundleVersion): the number of commits, which grows with every commit
 # on main's linear history. Release builds compute it the same way (scripts/release/build.sh).
 build_number := `git rev-list --count HEAD 2>/dev/null || echo 1`
-# A Debug build is for this Mac only; a Release build is universal, as releases ship.
+# A Debug build is for this Mac only; a Release build is universal, as releases ship,
+# with the arm64e slice of Enhanced Security's pointer authentication (see project.yml).
 host_arch := `uname -m`
 
 # Raw screenshots for the README, before `just screenshots` composes them.
@@ -85,6 +86,7 @@ build configuration="Debug" signed="false" strict="false": generate
         -destination {{ if configuration == "Release" { "'generic/platform=macOS'" } else { "'platform=macOS,arch=" + host_arch + "'" } }} \
         -configuration {{ configuration }} -derivedDataPath {{ quote(derived_data) }} \
         CURRENT_PROJECT_VERSION={{ build_number }} -quiet \
+        {{ if configuration == "Release" { "ENABLE_POINTER_AUTHENTICATION=YES" } else { "" } }} \
         {{ if strict == "true" { "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES" } else { "" } }} \
         {{ if signed == "true" { "-allowProvisioningUpdates" } else { "CODE_SIGNING_ALLOWED=NO" } }} build
 

@@ -32,6 +32,7 @@ xcodebuild archive \
     -archivePath "$archive" \
     -quiet \
     CURRENT_PROJECT_VERSION="$build_number" \
+    ENABLE_POINTER_AUTHENTICATION=YES \
     CODE_SIGN_STYLE="${CODE_SIGN_STYLE:-Manual}"
 xcodebuild -exportArchive \
     -archivePath "$archive" \
@@ -52,5 +53,10 @@ while IFS= read -r -d '' bundle; do
         echo "$bundle has the get-task-allow entitlement, which notarization rejects." >&2
         exit 1
     fi
+    grep -q "com.apple.security.hardened-process" <<<"$entitlements" ||
+        { echo "$bundle isn't signed with the Enhanced Security entitlements." >&2; exit 1; }
+    executable="$bundle/Contents/MacOS/$(defaults read "$bundle/Contents/Info" CFBundleExecutable)"
+    [[ " $(lipo -archs "$executable") " == *" arm64e "* ]] ||
+        { echo "$bundle has no arm64e slice for pointer authentication." >&2; exit 1; }
     echo "Verified $(basename "$bundle")."
 done < <(find "$app" \( -name '*.app' -o -name '*.appex' \) -print0 | sort -rz)

@@ -18,6 +18,15 @@ settings:
     MARKETING_VERSION: "2.0.0" # x-release-please-version
     CURRENT_PROJECT_VERSION: "1" # builds pass the number of commits instead; see the justfile
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Enhanced Security for every target: typed allocators, zeroed stack variables and
+    # security warnings here, its entitlements on each target below.
+    ENABLE_ENHANCED_SECURITY: YES
+    # Its pointer authentication adds an arm64e slice, but Xcode builds the local LumenKit
+    # package without this project's settings, so the app's arm64e slice wouldn't find
+    # LumenKit's module (Xcode has a workspace setting for that on iOS only). Release
+    # builds from `just build` and scripts/release/build.sh turn it on from the command
+    # line, which reaches package targets too; builds from Xcode's UI leave it off.
+    ENABLE_POINTER_AUTHENTICATION: NO
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
@@ -50,6 +59,15 @@ targets:
       path: App/Lumen.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
+        # from Matter devices, the CSA ledger and firmware hosts. Version "2" also turns on
+        # guard objects. The -string keys are the ones Xcode 26.4 and later write; on Mac
+        # these entitlements need no provisioning profile.
+        com.apple.security.hardened-process: true
+        com.apple.security.hardened-process.enhanced-security-version-string: "2"
+        com.apple.security.hardened-process.platform-restrictions-string: "2"
+        com.apple.security.hardened-process.hardened-heap: true
+        com.apple.security.hardened-process.dyld-ro: true
         # Matter runs over UDP; sandboxed UDP needs both client and server.
         com.apple.security.network.client: true
         com.apple.security.network.server: true
@@ -102,6 +120,15 @@ targets:
       path: Extension/LumenSetup.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
+        # from Matter devices, the CSA ledger and firmware hosts. Version "2" also turns on
+        # guard objects. The -string keys are the ones Xcode 26.4 and later write; on Mac
+        # these entitlements need no provisioning profile.
+        com.apple.security.hardened-process: true
+        com.apple.security.hardened-process.enhanced-security-version-string: "2"
+        com.apple.security.hardened-process.platform-restrictions-string: "2"
+        com.apple.security.hardened-process.hardened-heap: true
+        com.apple.security.hardened-process.dyld-ro: true
         com.apple.security.network.client: true
         com.apple.security.network.server: true
         keychain-access-groups:
@@ -146,6 +173,15 @@ targets:
       path: Widgets/LumenWidgets.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
+        # from Matter devices, the CSA ledger and firmware hosts. Version "2" also turns on
+        # guard objects. The -string keys are the ones Xcode 26.4 and later write; on Mac
+        # these entitlements need no provisioning profile.
+        com.apple.security.hardened-process: true
+        com.apple.security.hardened-process.enhanced-security-version-string: "2"
+        com.apple.security.hardened-process.platform-restrictions-string: "2"
+        com.apple.security.hardened-process.hardened-heap: true
+        com.apple.security.hardened-process.dyld-ro: true
         com.apple.security.network.client: true
         com.apple.security.network.server: true
         keychain-access-groups:
