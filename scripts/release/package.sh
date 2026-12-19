@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Packages a signed Lumen.app into a signed disk image, zips its debug symbols, and writes
-# SHA-256 checksums for both.
+# Packages a signed Lumen.app into a signed disk image and zips its debug symbols.
 #
 # Usage: scripts/release/package.sh <build directory> <version>
 #   <build directory> is build.sh's output: export/Lumen.app and Lumen.xcarchive.
 # Environment:
 #   SIGNING_IDENTITY  optional; the identity that signs the disk image. Defaults to
 #                     "Developer ID Application", which matches the one in the keychain.
-# Writes Lumen-<version>.dmg, Lumen-<version>-dSYMs.zip and SHA256SUMS to <build directory>/dist.
+# Writes Lumen-<version>.dmg and Lumen-<version>-dSYMs.zip to <build directory>/dist.
+# Their checksums come later, from publish.sh: stapling the notarization ticket changes the
+# disk image.
 set -euo pipefail
 
 build="${1:?usage: package.sh <build directory> <version>}"
@@ -34,12 +35,3 @@ codesign --verify --strict --verbose=2 "$dmg"
 if [ -d "$build/Lumen.xcarchive/dSYMs" ]; then
     ditto -c -k --keepParent "$build/Lumen.xcarchive/dSYMs" "$symbols"
 fi
-
-# Verify a download with: shasum --algorithm 256 --check SHA256SUMS --ignore-missing
-(
-    cd "$dist"
-    shopt -s nullglob
-    files=(*.dmg *.zip)
-    shasum --algorithm 256 -- "${files[@]}" >SHA256SUMS
-)
-cat "$dist/SHA256SUMS"
