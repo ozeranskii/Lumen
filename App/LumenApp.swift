@@ -25,6 +25,7 @@ struct LumenApp: App {
         .windowBackgroundDragBehavior(.enabled)
         .defaultSize(width: 1000, height: 660)
         .commands {
+            AppInfoCommands()
             SidebarCommands()
             LightCommands(stack: appDelegate.stack, appState: appDelegate.appState)
             LightSettingsCommands(appState: appDelegate.appState)

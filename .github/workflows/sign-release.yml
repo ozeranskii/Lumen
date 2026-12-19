@@ -71,6 +71,7 @@ jobs:
         with:
           ref: refs/tags/${{ inputs.tag }}
           path: source
+          fetch-depth: 0 # the build number counts the commits up to the tag
           persist-credentials: false
       - name: Toolchain
         run: xcodebuild -version

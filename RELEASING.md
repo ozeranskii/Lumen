@@ -14,7 +14,7 @@ Once Developer ID signing is set up, the same release also carries a signed, not
 3. That job runs in the `release` environment, the only place the signing secrets exist. On a `macos-26` runner it:
    1. checks out the release scripts at the running commit and the app's source at the tag;
    2. imports the Developer ID Application certificate into a temporary keychain with a random password, and installs the provisioning profiles (`scripts/release/install-signing.sh`);
-   3. archives the Release configuration, exports it for Developer ID, and verifies the signature, the hardened runtime, and the absence of `get-task-allow` in every bundle (`build.sh`);
+   3. archives the Release configuration, exports it for Developer ID, and verifies the signature, the hardened runtime, and the absence of `get-task-allow` in every bundle (`build.sh`). The build number (`CFBundleVersion`) is the number of commits up to the tag, so it grows with every release, as the App Store requires; the version (`CFBundleShortVersionString`) is the tag's;
    4. builds a signed `Lumen-X.Y.Z.dmg`, zips the debug symbols, and writes `SHA256SUMS` (`package.sh`);
    5. notarizes the disk image with an App Store Connect API key, staples the ticket, and checks it with Gatekeeper (`notarize.sh`);
    6. creates a [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for the disk image and the symbols;
