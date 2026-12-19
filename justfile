@@ -14,6 +14,9 @@ swift_sources := "App Extension Widgets Shared Packages UITests"
 
 # Build products stay out of the tree, in the user's cache directory, unless overridden.
 derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "DerivedData")
+# The build number (CFBundleVersion): the number of commits, which grows with every commit
+# on main's linear history. Release builds compute it the same way (scripts/release/build.sh).
+build_number := `git rev-list --count HEAD 2>/dev/null || echo 1`
 
 # Raw screenshots for the README, before `just screenshots` composes them.
 screenshots_dir := env("LUMEN_SCREENSHOTS", cache_directory() / "Lumen" / "Screenshots")
@@ -76,6 +79,7 @@ build configuration="Debug" signed="false": generate
     @{{ if signed == "true" { if path_exists("Config/Signing.local.xcconfig") == "true" { "true" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } } else { "true" } }}
     xcodebuild -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
         -configuration {{ configuration }} -derivedDataPath {{ quote(derived_data) }} \
+        CURRENT_PROJECT_VERSION={{ build_number }} \
         {{ if signed == "true" { "-allowProvisioningUpdates" } else { "CODE_SIGNING_ALLOWED=NO" } }} build
 
 # Build signed and open the app; --demo shows simulated lights (Debug only).

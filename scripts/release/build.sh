@@ -9,6 +9,8 @@
 #   CODE_SIGN_STYLE optional; Manual by default. project.yml sets Automatic at the project
 #                   level, which wins over xcconfig files, so only an override switches it.
 # Writes the exported app to <output>/export/Lumen.app and the archive to <output>/Lumen.xcarchive.
+# The build number (CFBundleVersion) is the number of commits up to the built one, so it
+# grows with every release; the checkout must have the full history.
 set -euo pipefail
 
 output="${1:?usage: build.sh <output directory>}"
@@ -18,6 +20,9 @@ output="$(mkdir -p "$output" && cd "$output" && pwd)"
 archive="$output/Lumen.xcarchive"
 
 cd "$source_dir"
+[ "$(git rev-parse --is-shallow-repository)" = false ] ||
+    { echo "The checkout is shallow; the build number needs the full history." >&2; exit 1; }
+build_number="$(git rev-list --count HEAD)"
 xcodegen generate --quiet
 xcodebuild archive \
     -project Lumen.xcodeproj \
@@ -26,6 +31,7 @@ xcodebuild archive \
     -destination 'generic/platform=macOS' \
     -archivePath "$archive" \
     -quiet \
+    CURRENT_PROJECT_VERSION="$build_number" \
     CODE_SIGN_STYLE="${CODE_SIGN_STYLE:-Manual}"
 xcodebuild -exportArchive \
     -archivePath "$archive" \

@@ -117,6 +117,17 @@
         }
       }
     },
+    "About Lumen" : {
+      "comment" : "Menu item that opens the About panel.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О программе Lumen"
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "ru" : {
@@ -1233,12 +1244,34 @@
         }
       }
     },
+    "Lumen collects no data." : {
+      "comment" : "About panel credits.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen не собирает данные."
+          }
+        }
+      }
+    },
     "Lumen controls Matter lights over Thread, directly from this Mac." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lumen управляет лампами Matter по Thread прямо с этого Mac."
+          }
+        }
+      }
+    },
+    "Lumen Help" : {
+      "comment" : "Help menu item that opens Lumen’s documentation.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Справка Lumen"
           }
         }
       }
@@ -1366,6 +1399,17 @@
         }
       }
     },
+    "Matter is a trademark of the Connectivity Standards Alliance. Lumen isn’t affiliated with, endorsed by or certified by the Alliance." : {
+      "comment" : "About panel credits: trademark notice.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matter — товарный знак Connectivity Standards Alliance. Lumen не связан с Альянсом, не одобрен и не сертифицирован им."
+          }
+        }
+      }
+    },
     "Matter Version" : {
       "localizations" : {
         "ru" : {
@@ -1382,6 +1426,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Память"
+          }
+        }
+      }
+    },
+    "MIT License" : {
+      "comment" : "About panel link to Lumen’s license.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лицензия MIT"
           }
         }
       }
@@ -1706,6 +1761,17 @@
         }
       }
     },
+    "Privacy" : {
+      "comment" : "About panel link to Lumen’s privacy statement.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфиденциальность"
+          }
+        }
+      }
+    },
     "Product ID" : {
       "localizations" : {
         "ru" : {
@@ -1882,6 +1948,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить из Lumen…"
+          }
+        }
+      }
+    },
+    "Report an Issue…" : {
+      "comment" : "Help menu item that opens a new issue on GitHub.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщить о проблеме…"
           }
         }
       }
@@ -2376,6 +2453,17 @@
         }
       }
     },
+    "Source Code" : {
+      "comment" : "About panel link to Lumen’s repository.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исходный код"
+          }
+        }
+      }
+    },
     "Starting controller…" : {
       "localizations" : {
         "ru" : {
@@ -2630,6 +2718,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновление устанавливается на всё устройство «%@» со всеми его лампами."
+          }
+        }
+      }
+    },
+    "Third-Party Notices" : {
+      "comment" : "About panel link to the notices of third-party material Lumen includes.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонние компоненты"
           }
         }
       }
