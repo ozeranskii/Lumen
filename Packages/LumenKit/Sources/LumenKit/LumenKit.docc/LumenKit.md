@@ -57,6 +57,11 @@ LumenKit is part of Lumen's source and has no stable API of its own. See the [Lu
 - ``DeviceSnapshot``
 - ``MatterValue``
 
+### Sample lights
+
+- ``DemoHome``
+- ``DemoWidgets``
+
 ### Errors
 
 - ``LumenError``

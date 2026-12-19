@@ -62,6 +62,7 @@ struct LocalizationTests {
         .controllerNotRunning, .invalidSetupCode, .commissioningInProgress, .commissioningTimedOut,
         .attestationFailed, .fabricMissing, .removalNotConfirmed, .keyFailure("errSecItemNotFound"),
         .certificateFailure("The CSR is invalid"), .unsupportedDataVersion, .lightNotFound,
+        .sampleLightsOnly,
     ]
 
     @Test("The catalog's source language is English")

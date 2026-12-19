@@ -36,12 +36,10 @@ struct LightProvider: AppIntentTimelineProvider {
 extension TimelineReloadPolicy {
     /// No reload: the app reloads the timelines whenever a light changes.
     ///
-    /// In a Debug build's widget demo, a reload once the demo expires, so the person's
-    /// lights come back even if the demo never ended properly.
+    /// While the sample lights show, a reload once their widget demo expires, so the
+    /// person's lights come back even if the sample lights never ended properly.
     static var untilLightsChange: TimelineReloadPolicy {
-        #if DEBUG
-            if let expiry = DemoWidgets().expiry() { return .after(expiry) }
-        #endif
+        if let expiry = DemoWidgets().expiry() { return .after(expiry) }
         return .never
     }
 }

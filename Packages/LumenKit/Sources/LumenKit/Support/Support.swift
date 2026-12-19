@@ -55,6 +55,8 @@ public enum LumenError: LocalizedError, Equatable {
     case unsupportedDataVersion
     /// None of the lights a widget or control refers to are in Lumen any more.
     case lightNotFound
+    /// Lumen shows its sample lights, which can't be joined by real ones.
+    case sampleLightsOnly
 
     public var errorDescription: String? { String(localized: message) }
 
@@ -89,6 +91,8 @@ public enum LumenError: LocalizedError, Equatable {
                 "Lumen’s data was saved by a newer version of Lumen. Install the latest version.")
         case .lightNotFound:
             .lumen("The light is no longer in Lumen.")
+        case .sampleLightsOnly:
+            .lumen("Lumen is showing sample lights. Exit Sample Lights to add your own lights.")
         }
     }
 }

@@ -10,8 +10,8 @@ import os
 /// commands the light supports are sent. The snapshots are then updated, so widgets show
 /// the new state before the app's subscription reports it.
 ///
-/// In a Debug build, while `DemoWidgets` is active, it changes only the demo's
-/// snapshots and sends nothing.
+/// While ``DemoWidgets`` is active, as when Lumen shows its sample lights, it changes only
+/// the demo's snapshots and sends nothing.
 @MainActor
 public enum LightRemote {
     /// Sends a command to each of the given lights.
@@ -51,9 +51,7 @@ public enum LightRemote {
         var settings: UserDefaults
         /// Sends each node's commands; by default, the node's `MTRDevice` does.
         var invoke: ((UInt64) -> DeviceConnection.Invoke)?
-        #if DEBUG
-            var demo = DemoWidgets()
-        #endif
+        var demo = DemoWidgets()
 
         /// The App Group's snapshots, settings and files, and the keychain.
         static var shared: Context {
@@ -63,15 +61,13 @@ public enum LightRemote {
         }
 
         fileprivate func perform(on ids: [LightID], commands: (LightSnapshot) -> [LightCommand]) async throws {
-            #if DEBUG
-                // The demo's made-up lights have no nodes: the commands only change their snapshots.
-                if let demo = demo.activeStore() {
-                    let targets = ids.compactMap(demo.snapshot(for:))
-                    guard !targets.isEmpty else { throw LumenError.lightNotFound }
-                    demo.update(targets.map { commands($0).reduce($0) { $0.applying($1) } })
-                    return
-                }
-            #endif
+            // The demo's made-up lights have no nodes: the commands only change their snapshots.
+            if let demo = demo.activeStore() {
+                let targets = ids.compactMap(demo.snapshot(for:))
+                guard !targets.isEmpty else { throw LumenError.lightNotFound }
+                demo.update(targets.map { commands($0).reduce($0) { $0.applying($1) } })
+                return
+            }
             let targets = ids.compactMap(snapshots.snapshot(for:))
             guard !targets.isEmpty else { throw LumenError.lightNotFound }
             let lumenController = try LumenController.start(role: .widgetExtension, keyStore: keyStore, paths: paths)

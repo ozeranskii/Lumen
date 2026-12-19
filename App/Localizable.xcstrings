@@ -1,6 +1,127 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Exit Sample Lights" : {
+      "comment" : "Button and Help menu item that relaunches Lumen with the person’s own lights instead of the simulated sample lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выйти из демонстрации"
+          }
+        }
+      }
+    },
+    "Explore Lumen with simulated lights. They never reach your network or your own lights." : {
+      "comment" : "First-run offer of the sample lights, above the Explore with Sample Lights button.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Познакомьтесь с Lumen на смоделированных лампах. Они не обращаются ни к вашей сети, ни к вашим лампам."
+          }
+        }
+      }
+    },
+    "Explore with Sample Lights" : {
+      "comment" : "Button and Help menu item that relaunches Lumen with simulated sample lights, for trying Lumen without Matter lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать демонстрационные лампы"
+          }
+        }
+      }
+    },
+    "No Matter Lights Yet?" : {
+      "comment" : "Title of the first-run card that offers simulated sample lights to people without Matter lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё нет ламп Matter?"
+          }
+        }
+      }
+    },
+    "Relaunch Lumen with simulated lights" : {
+      "comment" : "Help tag of the Explore with Sample Lights button.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустить Lumen со смоделированными лампами"
+          }
+        }
+      }
+    },
+    "Relaunch Lumen with your own lights" : {
+      "comment" : "Help tag of the Exit Sample Lights button.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустить Lumen с вашими лампами"
+          }
+        }
+      }
+    },
+    "Sample Lights" : {
+      "comment" : "Label that shows Lumen is showing simulated sample lights, in the sidebar and the menu bar panel.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Демонстрационные лампы"
+          }
+        }
+      }
+    },
+    "Sample lights have no fabric or keys to reset." : {
+      "comment" : "Settings footer under the disabled Reset Lumen button while Lumen shows its simulated sample lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У демонстрационных ламп нет сети Matter и ключей, которые можно сбросить."
+          }
+        }
+      }
+    },
+    "Showing Sample Lights" : {
+      "comment" : "Title of the card that explains the simulated sample lights while Lumen shows them.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показаны демонстрационные лампы"
+          }
+        }
+      }
+    },
+    "These lights are simulated." : {
+      "comment" : "Sidebar note while Lumen shows its simulated sample lights.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти лампы смоделированы."
+          }
+        }
+      }
+    },
+    "These lights are simulated. Exit Sample Lights to add and control your own." : {
+      "comment" : "Explains the sample lights while Lumen shows them. “Exit Sample Lights” is the name of the button below.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти лампы смоделированы. Чтобы добавлять свои лампы и управлять ими, выйдите из демонстрации."
+          }
+        }
+      }
+    },
     "“%@” will move to the new room." : {
       "localizations" : {
         "ru" : {

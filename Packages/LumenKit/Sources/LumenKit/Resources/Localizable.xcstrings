@@ -152,6 +152,17 @@
         }
       }
     },
+    "Lumen is showing sample lights. Exit Sample Lights to add your own lights." : {
+      "comment" : "Error when the person tries to add a light while Lumen shows its sample lights. “Exit Sample Lights” is the name of a command.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumen показывает демонстрационные лампы. Чтобы добавить свои лампы, выберите «Выйти из демонстрации»."
+          }
+        }
+      }
+    },
     "Lumen’s data was saved by a newer version of Lumen. Install the latest version." : {
       "localizations" : {
         "ru" : {

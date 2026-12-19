@@ -77,6 +77,12 @@ struct MenuBarContent: View {
                     .foregroundStyle(.textTertiary)
                     .accessibilityHidden(true)
             }
+            if stack.isDemo {
+                Text("Sample Lights")
+                    .font(TypeScale.callout)
+                    .foregroundStyle(.textTertiary)
+                    .lineLimit(1)
+            }
             Spacer()
             if !stack.lights.isEmpty {
                 Toggle(

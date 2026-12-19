@@ -49,10 +49,16 @@ struct Sidebar: View {
             min: Layout.sidebarMinimumWidth, ideal: Layout.sidebarWidth, max: Layout.sidebarMaximumWidth
         )
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ControllerStatus()
-                .padding(.horizontal, Spacing.large)
-                .padding(.vertical, Spacing.medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if stack.isDemo {
+                    SampleLightsStatus()
+                } else {
+                    ControllerStatus()
+                }
+            }
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toolbar {
             ToolbarItem {

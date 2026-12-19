@@ -46,10 +46,8 @@ public final class ThreadBorderRouterBrowser {
     private nonisolated static let serviceType = "_meshcop._udp"
     private let initialSearchDuration: Duration
     private var browsing: Task<Void, Never>?
-    #if DEBUG
-        /// The border routers a ``demo(networkName:)`` browser reports instead of browsing.
-        private var demoRouters: [ThreadBorderRouter]?
-    #endif
+    /// The border routers a ``demo(networkName:)`` browser reports instead of browsing.
+    private var demoRouters: [ThreadBorderRouter]?
 
     /// Creates a browser.
     ///
@@ -61,12 +59,10 @@ public final class ThreadBorderRouterBrowser {
 
     /// Starts browsing; does nothing if it already is.
     public func start() {
-        #if DEBUG
-            if let demoRouters {
-                borderRouters = demoRouters
-                return
-            }
-        #endif
+        if let demoRouters {
+            borderRouters = demoRouters
+            return
+        }
         guard browsing == nil else { return }
         isSearching = true
         browsing = Task { [weak self, initialSearchDuration] in
@@ -121,18 +117,17 @@ public final class ThreadBorderRouterBrowser {
     }
 }
 
-#if DEBUG
-    extension ThreadBorderRouterBrowser {
-        /// A browser that reports one made-up border router and never touches the network.
-        public static func demo(networkName: String) -> ThreadBorderRouterBrowser {
-            let browser = ThreadBorderRouterBrowser()
-            browser.demoRouters = [
-                ThreadBorderRouter(serviceName: "Demo Border Router", txtRecord: NWTXTRecord(["nn": networkName]))
-            ]
-            return browser
-        }
+extension ThreadBorderRouterBrowser {
+    /// A browser that reports one made-up border router and never touches the network,
+    /// for Lumen's sample lights.
+    public static func demo(networkName: String) -> ThreadBorderRouterBrowser {
+        let browser = ThreadBorderRouterBrowser()
+        browser.demoRouters = [
+            ThreadBorderRouter(serviceName: "Demo Border Router", txtRecord: NWTXTRecord(["nn": networkName]))
+        ]
+        return browser
     }
-#endif
+}
 
 extension String? {
     /// The string, or `nil` if it's empty.

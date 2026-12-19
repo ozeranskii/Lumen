@@ -2,7 +2,8 @@ import LumenKit
 import SwiftUI
 
 /// The first-run view, which explains the two ways to add a light and whether the
-/// network has the Thread border router that Lumen needs.
+/// network has the Thread border router that Lumen needs, and offers the sample lights to
+/// people without Matter lights.
 struct FirstRunView: View {
     @Environment(MatterStack.self) private var stack
     @Environment(AppState.self) private var appState
@@ -53,6 +54,8 @@ struct FirstRunView: View {
                     ThreadNetworkStatus()
                 }
                 .card(padding: Spacing.large)
+
+                SampleLightsCard()
             }
             .frame(maxWidth: Layout.readableWidth)
             .padding(.horizontal, Layout.pageMargin)

@@ -62,11 +62,12 @@ public final class MatterStack {
     @ObservationIgnored private lazy var firmwareUpdater = FirmwareUpdater(
         directory: paths.root.appending(path: "Firmware", directoryHint: .isDirectory),
         node: { [weak self] nodeID in self?.nodes.first { $0.nodeID == nodeID } })
-    #if DEBUG
-        /// A Boolean value that indicates whether the stack shows ``demo()`` lights, with no
-        /// controller behind them.
-        @ObservationIgnored private var isDemo = false
-    #endif
+    /// A Boolean value that indicates whether the stack shows the sample lights of
+    /// ``demo()``, with no controller behind them.
+    ///
+    /// Such a stack never reaches a Matter fabric, the keychain or the network: it can't add
+    /// lights, look up firmware in the Matter registry, or be reset.
+    @ObservationIgnored public private(set) var isDemo = false
 
     public convenience init() {
         self.init(paths: .default, keyStore: KeyStore(), registry: LightRegistry(), settings: SharedContainer.defaults)
@@ -123,9 +124,7 @@ public final class MatterStack {
     /// `resetLeaveTimeout` for them, so lights that don't respond can't hold the reset up;
     /// nodes stay with their other administrators, such as Apple Home.
     public func resetEverything() async {
-        #if DEBUG
-            guard !isDemo else { return }
-        #endif
+        guard !isDemo else { return }
         stopBrowsingForDevices()
         let leaving = nodes
         let answered = await runAll(
@@ -152,9 +151,7 @@ public final class MatterStack {
     /// A Boolean value that indicates whether this Mac can run the system's Matter
     /// accessory setup flow.
     public var supportsSystemSetup: Bool {
-        #if DEBUG
-            if isDemo { return false }
-        #endif
+        if isDemo { return false }
         return MatterAddDeviceRequest.isSupported
     }
 
@@ -165,10 +162,12 @@ public final class MatterStack {
     ///
     /// - Returns: The first light of the new node, or `nil` if the flow finished without
     ///   adding one or the node hasn't described its lights yet.
-    /// - Throws: ``LumenError/controllerNotRunning``, or the error MatterSupport reports,
-    ///   including when the person cancels.
+    /// - Throws: ``LumenError/sampleLightsOnly`` while the stack shows sample lights,
+    ///   ``LumenError/controllerNotRunning``, or the error MatterSupport reports, including
+    ///   when the person cancels.
     @discardableResult
     public func addLightWithSystemSetup() async throws -> LightAccessory? {
+        guard !isDemo else { throw LumenError.sampleLightsOnly }
         guard status == .ready, supportsSystemSetup else { throw LumenError.controllerNotRunning }
         let known = Set(nodes.map(\.nodeID))
         let name = Self.appName
@@ -186,10 +185,12 @@ public final class MatterStack {
     ///
     /// - Returns: The first light of the new node, or `nil` if the node hasn't described
     ///   its lights yet; they appear in ``lights`` once it does.
-    /// - Throws: ``LumenError/controllerNotRunning``,
-    ///   ``LumenError/commissioningInProgress``, or a commissioning error.
+    /// - Throws: ``LumenError/sampleLightsOnly`` while the stack shows sample lights,
+    ///   ``LumenError/controllerNotRunning``, ``LumenError/commissioningInProgress``, or a
+    ///   commissioning error.
     @discardableResult
     public func addLight(setupCode: SetupCode) async throws -> LightAccessory? {
+        guard !isDemo else { throw LumenError.sampleLightsOnly }
         guard let lumenController else { throw LumenError.controllerNotRunning }
         guard !isCommissioning else { throw LumenError.commissioningInProgress }
 
@@ -253,9 +254,7 @@ public final class MatterStack {
     }
 
     func checkForFirmwareUpdate(on node: MatterNode) async {
-        #if DEBUG
-            if isDemo { return await DemoFirmware.check(node) }
-        #endif
+        if isDemo { return await DemoFirmware.check(node) }
         await firmwareUpdater.check(node)
     }
 
@@ -271,9 +270,7 @@ public final class MatterStack {
 
     func installFirmwareUpdate(on node: MatterNode) async {
         guard case .available(let update) = node.firmware else { return }
-        #if DEBUG
-            if isDemo { return await DemoFirmware.install(update, on: node) }
-        #endif
+        if isDemo { return await DemoFirmware.install(update, on: node) }
         guard let lumenController else { return }
         await firmwareUpdater.install(
             update, on: node, providerNodeID: lumenController.nodeID, vendorID: FabricIdentity.vendorID)
@@ -444,42 +441,41 @@ public final class MatterStack {
     }
 }
 
-#if DEBUG
-    extension MatterStack {
-        /// A stack of made-up lights on simulated connections, for demos, screenshots and
-        /// previews; see ``DemoHome``.
-        ///
-        /// It never starts a Matter controller, so it reaches no network, fabric or keychain.
-        /// Lumen's order, rooms and settings for the demo live in a user defaults domain of
-        /// their own, cleared each time, so the person's lights stay as they were.
-        public static func demo() -> MatterStack {
-            let domain = "\(SharedContainer.identifier).demo"
-            UserDefaults.standard.removePersistentDomain(forName: domain)
-            let defaults = UserDefaults(suiteName: domain) ?? .standard
-            let stack = MatterStack(
-                paths: AppPaths(root: URL.temporaryDirectory.appending(path: domain, directoryHint: .isDirectory)),
-                keyStore: KeyStore(service: domain),
-                registry: LightRegistry(defaults: defaults),
-                settings: defaults
-            )
-            stack.loadDemo()
-            return stack
-        }
-
-        private func loadDemo() {
-            isDemo = true
-            status = .ready
-            for (index, light) in DemoHome.lights.enumerated() {
-                let nodeID = DemoHome.nodeID(at: index)
-                registry.add(nodeID)
-                nodes.append(
-                    makeNode(MatterNode(nodeID: nodeID, connection: DemoHome.connection(for: light, at: index))))
-                registry.setRoom(light.room, for: LightID(nodeID: nodeID, endpoint: DemoHome.lightEndpointID))
-            }
-            updateLights()
-        }
+extension MatterStack {
+    /// A stack of made-up lights on simulated connections, for Lumen's sample lights,
+    /// screenshots and previews; see ``DemoHome``.
+    ///
+    /// It never starts a Matter controller, so it reaches no network, fabric or keychain;
+    /// ``isDemo`` is `true`. Lumen's order, rooms and settings for the demo live in a user
+    /// defaults domain of their own, cleared each time, so the person's lights and settings
+    /// stay as they were.
+    public static func demo() -> MatterStack {
+        let domain = "\(SharedContainer.identifier).demo"
+        UserDefaults.standard.removePersistentDomain(forName: domain)
+        let defaults = UserDefaults(suiteName: domain) ?? .standard
+        let stack = MatterStack(
+            paths: AppPaths(root: URL.temporaryDirectory.appending(path: domain, directoryHint: .isDirectory)),
+            keyStore: KeyStore(service: domain),
+            registry: LightRegistry(defaults: defaults),
+            settings: defaults
+        )
+        stack.loadDemo()
+        return stack
     }
-#endif
+
+    private func loadDemo() {
+        isDemo = true
+        status = .ready
+        for (index, light) in DemoHome.lights.enumerated() {
+            let nodeID = DemoHome.nodeID(at: index)
+            registry.add(nodeID)
+            nodes.append(
+                makeNode(MatterNode(nodeID: nodeID, connection: DemoHome.connection(for: light, at: index))))
+            registry.setRoom(light.room, for: LightID(nodeID: nodeID, endpoint: DemoHome.lightEndpointID))
+        }
+        updateLights()
+    }
+}
 
 /// Keys of the settings that the app and the setup extension share.
 enum LumenSettings {

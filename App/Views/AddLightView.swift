@@ -24,6 +24,8 @@ struct AddLightView: View {
                     header
                         .padding(.bottom, Spacing.xSmall)
 
+                    if stack.isDemo { SampleLightsCard() }
+
                     VStack(alignment: .leading, spacing: Spacing.small) {
                         Eyebrow("Thread Network")
                         ThreadNetworkStatus()
@@ -152,7 +154,7 @@ struct AddLightView: View {
             Button("Add", action: start)
                 .buttonStyle(PillButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
-                .disabled(setupCode == nil || stack.isCommissioning)
+                .disabled(setupCode == nil || stack.isCommissioning || stack.isDemo)
         }
     }
 
