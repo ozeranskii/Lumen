@@ -159,12 +159,7 @@ enum ProductAttestation {
     /// logged as a fault and stops debug builds.
     static var productionRoots: [Data] {
         do {
-            guard let folder = Bundle.module.url(forResource: "PAA", withExtension: nil) else {
-                throw CocoaError(.fileNoSuchFile)
-            }
-            let roots = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-                .filter { $0.pathExtension == "der" }
-                .map { try Data(contentsOf: $0) }
+            let roots = try rootFiles().map { try Data(contentsOf: $0) }
             guard !roots.isEmpty else { throw CocoaError(.fileNoSuchFile) }
             return roots
         } catch {
@@ -172,5 +167,14 @@ enum ProductAttestation {
             assertionFailure("Can't load the bundled PAA roots: \(error)")
             return []
         }
+    }
+
+    /// The bundled DER files, each named by its certificate's subject key identifier.
+    static func rootFiles() throws -> [URL] {
+        guard let folder = Bundle.module.url(forResource: "PAA", withExtension: nil) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "der" }
     }
 }

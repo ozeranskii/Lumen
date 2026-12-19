@@ -7,7 +7,8 @@
     @Suite("Demo widgets")
     struct DemoWidgetsTests {
         private let suite = "LumenKitTests.\(UUID().uuidString)"
-        private let light = LightSnapshot(id: LightID(nodeID: 1, endpoint: 1), name: "Desk Lamp")
+        private let light = LightSnapshot(
+            id: LightID(nodeID: 1, endpoint: 1), name: "Desk Lamp", capabilities: [.brightness, .colorTemperature])
 
         @Test("The demo is active from its beginning until it expires or ends")
         func expires() {
@@ -54,7 +55,22 @@
 
             try await LightRemote.toggle(light.id)
             #expect(LightSnapshotStore.current.snapshot(for: light.id)?.isOn == true)
-            await #expect(throws: LumenError.self) { try await LightRemote.toggle(LightID(nodeID: 2, endpoint: 1)) }
+            await #expect(throws: LumenError.lightNotFound) {
+                try await LightRemote.toggle(LightID(nodeID: 2, endpoint: 1))
+            }
+
+            // Lights that aren't in Lumen are skipped while any of the others are.
+            try await LightRemote.send(.brightness(0.25), to: [light.id, LightID(nodeID: 2, endpoint: 1)])
+            let dimmed = try #require(LightSnapshotStore.current.snapshot(for: light.id))
+            #expect(abs(dimmed.brightness - 0.25) < 0.01)
+
+            // A scene changes only what the light supports: this one has no color.
+            let scene = LightScene(.ocean)
+            try await LightRemote.apply(scene, to: [light.id])
+            let lit = try #require(LightSnapshotStore.current.snapshot(for: light.id))
+            #expect(abs(lit.brightness - scene.brightness) < 0.01)
+            #expect(lit.color == dimmed.color)
+            #expect(!lit.showsColor)
         }
     }
 #endif

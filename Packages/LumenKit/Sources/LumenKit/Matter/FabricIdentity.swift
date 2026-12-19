@@ -169,37 +169,43 @@ final class DeviceCertificateIssuer: NSObject, MTROperationalCertificateIssuer, 
         completion: @escaping @Sendable (MTROperationalCertificateChain?, (any Error)?) -> Void
     ) {
         do {
-            // A random 64-bit ID, as the Matter SDK's own issuer assigns; a collision is negligible.
-            let nodeID = UInt64.random(in: FabricIdentity.operationalNodeIDRange)
-            let publicKeyData = try MTRCertificates.publicKey(fromCSR: csrInfo.csr)
-            guard let publicKey = P256Keypair.secKey(fromX963: publicKeyData) else {
-                throw LumenError.certificateFailure(
-                    String(localized: "the device sent an invalid certificate signing request", bundle: .module)
-                )
-            }
-            let noc = try MTRCertificates.createOperationalCertificate(
-                rootKey,
-                signingCertificate: rootCertificate,
-                operationalPublicKey: publicKey,
-                fabricID: NSNumber(value: fabricID),
-                nodeID: NSNumber(value: nodeID),
-                caseAuthenticatedTags: nil,
-                validityPeriod: FabricIdentity.validity
-            )
-            Log.matter.info("Issued NOC for node 0x\(String(nodeID, radix: 16), privacy: .public)")
-            completion(
-                MTROperationalCertificateChain(
-                    operationalCertificate: noc,
-                    intermediateCertificate: nil,
-                    rootCertificate: rootCertificate,
-                    // Administer is granted to Lumen's CAT, not to a single controller node.
-                    adminSubject: NSNumber(value: FabricIdentity.adminSubject)
-                ),
-                nil
-            )
+            completion(try issue(csr: csrInfo.csr), nil)
         } catch {
             Log.matter.error("NOC issuance failed: \(error.localizedDescription, privacy: .public)")
             completion(nil, error)
         }
+    }
+
+    /// Issues a node operational certificate, with a new node ID, for the key in a device's
+    /// certificate signing request.
+    ///
+    /// - Throws: ``LumenError/certificateFailure(_:)`` if the request holds no valid
+    ///   public key, or a Matter.framework error if the certificate can't be created.
+    func issue(csr: Data) throws -> MTROperationalCertificateChain {
+        // A random 64-bit ID, as the Matter SDK's own issuer assigns; a collision is negligible.
+        let nodeID = UInt64.random(in: FabricIdentity.operationalNodeIDRange)
+        let publicKeyData = try MTRCertificates.publicKey(fromCSR: csr)
+        guard let publicKey = P256Keypair.secKey(fromX963: publicKeyData) else {
+            throw LumenError.certificateFailure(
+                String(localized: "the device sent an invalid certificate signing request", bundle: .module)
+            )
+        }
+        let noc = try MTRCertificates.createOperationalCertificate(
+            rootKey,
+            signingCertificate: rootCertificate,
+            operationalPublicKey: publicKey,
+            fabricID: NSNumber(value: fabricID),
+            nodeID: NSNumber(value: nodeID),
+            caseAuthenticatedTags: nil,
+            validityPeriod: FabricIdentity.validity
+        )
+        Log.matter.info("Issued NOC for node 0x\(String(nodeID, radix: 16), privacy: .public)")
+        return MTROperationalCertificateChain(
+            operationalCertificate: noc,
+            intermediateCertificate: nil,
+            rootCertificate: rootCertificate,
+            // Administer is granted to Lumen's CAT, not to a single controller node.
+            adminSubject: NSNumber(value: FabricIdentity.adminSubject)
+        )
     }
 }
