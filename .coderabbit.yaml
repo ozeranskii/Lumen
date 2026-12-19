@@ -19,6 +19,23 @@ reviews:
   suggested_reviewers: false
   enable_prompt_for_ai_agents: false
 
+  # What the merge risk and security risk ratings weigh.
+  merge_risk_instructions: |
+    Higher risk: the Matter controller and the fabric (MatterStack, LumenController,
+    KeyStore), commissioning and device attestation (the PAA trust store), firmware
+    updates (FirmwareUpdater, OTAProvider, FirmwareImage), entitlements, signing and
+    the project settings in project.yml and Config, and the release workflows.
+    Lower risk: documentation, translations, the demo, and tests that only add coverage.
+  security_risk_instructions: |
+    Lumen is a macOS app with no server: it talks to lights on the local network over
+    Matter, which authenticates and encrypts every session. Its fabric's root and
+    operational keys live in the data protection keychain. The only internet requests
+    are to the CSA Distributed Compliance Ledger, for firmware update metadata, and to
+    the firmware image URL that the ledger lists; an image is installed only after its
+    SHA-256, and its size when listed, match the ledger's. Device attestation trusts only the PAA
+    certificates bundled in LumenKit. The app is sandboxed; changes that widen its
+    entitlements, its network requests or its trust store are high risk.
+
   auto_review:
     enabled: true
     drafts: false
@@ -69,6 +86,11 @@ reviews:
       instructions: |
         Actions are pinned to full commit SHAs with a version comment, permissions are
         the least each job needs, and untrusted input never reaches a shell unquoted.
+    - path: "{project.yml,Config/**,**/*.entitlements}"
+      instructions: |
+        Nothing personal is committed: no development team, signing identity or
+        provisioning profile (Config/Signing.local.xcconfig, which git ignores, holds
+        those). Entitlements stay the fewest the app needs; question each one added.
     - path: "**/*.md"
       instructions: |
         Documentation follows the Apple Style Guide and the Google developer
@@ -101,9 +123,16 @@ reviews:
       enabled: false
 
   tools:
-    # CI checks formatting with swift-format, and the prose with Vale using styles that
-    # `just setup` downloads, so these would repeat it with other rules.
+    # CI already runs these through `just lint`: swift-format instead of SwiftLint, Vale
+    # with the styles that `just setup` downloads, ShellCheck, actionlint and zizmor.
+    # Running them here again would repeat CI's findings, some with other rules.
     swiftlint:
+      enabled: false
+    shellcheck:
+      enabled: false
+    actionlint:
+      enabled: false
+    zizmor:
       enabled: false
     markdownlint:
       enabled: false
