@@ -103,7 +103,7 @@ The same releases can also go to the Mac App Store. The **Mac App Store** workfl
 2. The job waits for approval in the `app-store` environment, the only place the Mac App Store secrets exist. On an `xcode-27` runner, with the same Xcode as the Developer ID build, it:
    1. checks that the tag has a published release, not a draft;
    2. checks out the release scripts at the running commit and the app's source at the tag;
-   3. imports the Apple Distribution and Mac Installer Distribution certificates into a temporary keychain and installs the Mac App Store profiles (`install-signing.sh app-store`), rejecting any profile of another kind;
+   3. imports the Apple Distribution and Mac Installer Distribution certificates into a temporary keychain and installs the Mac App Store profiles (`install-signing.sh app-store`), rejecting any profile of another kind. The export options name the installer certificate by its SHA-1 hash, because the `Mac Installer Distribution` selector of `xcodebuild` doesn't find the older common name that the portal still gives these certificates;
    4. archives the Release configuration (`archive.sh`), the same way as the Developer ID build;
    5. exports the archive as `Lumen.pkg`, signed with the Mac Installer Distribution certificate, and verifies the package's signature, and in every bundle the Apple Distribution signature, the hardened runtime, the Enhanced Security entitlements, the absence of `get-task-allow`, the embedded profile, and the arm64e slice (`export.sh`);
    6. exports it again, the same way, straight to App Store Connect with the API key, with the debug symbols (`upload.sh`);

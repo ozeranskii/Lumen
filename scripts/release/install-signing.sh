@@ -89,12 +89,17 @@ security list-keychains -d user -s "$keychain"
 identities="$(security find-identity -v -p codesigning "$keychain")"
 grep -q "\"$identity: .*($APPLE_TEAM_ID)\"" <<<"$identities" ||
     { echo "The keychain has no $identity certificate of team $APPLE_TEAM_ID." >&2; exit 1; }
+installer=""
 if [ "$method" = app-store ]; then
     # Installer certificates don't sign code, so only the default (basic) policy lists
     # them. Their common name starts with "3rd Party Mac Developer Installer" or, for
-    # newer ones, "Mac Installer Distribution".
-    grep -qE "\"(3rd Party Mac Developer Installer|Mac Installer Distribution): .*\($APPLE_TEAM_ID\)\"" \
-        <<<"$(security find-identity -v "$keychain")" ||
+    # newer ones, "Mac Installer Distribution". xcodebuild's "Mac Installer Distribution"
+    # selector doesn't find the older name, so the export options name the certificate by
+    # its SHA-1 hash instead.
+    installer="$(security find-identity -v "$keychain" |
+        grep -E "\"(3rd Party Mac Developer Installer|Mac Installer Distribution): .*\($APPLE_TEAM_ID\)\"" |
+        awk 'NR == 1 { print $2 }')"
+    [ -n "$installer" ] ||
         { echo "The keychain has no Mac Installer Distribution certificate of team $APPLE_TEAM_ID." >&2; exit 1; }
 fi
 
@@ -105,6 +110,7 @@ rm -f "$RUNNER_TEMP/profiles.zip"
 
 cp "$tooling/Config/$template" "$export_options"
 /usr/libexec/PlistBuddy -c "Add :teamID string $APPLE_TEAM_ID" -c "Add :provisioningProfiles dict" "$export_options"
+[ -z "$installer" ] || /usr/libexec/PlistBuddy -c "Set :installerSigningCertificate $installer" "$export_options"
 
 {
     echo "// Written by scripts/release/install-signing.sh for a $method release build."
