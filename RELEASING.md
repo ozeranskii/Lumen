@@ -34,7 +34,7 @@ While `DEVELOPER_ID_ENABLED` isn't `true`, the signing job is skipped, and the R
 In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
 
 1. **Certificate:** create a **Developer ID Application** certificate. Only the Account Holder can create it. Export it from Keychain Access as a `.p12` file with a strong password.
-2. **Identifiers:** register an explicit App ID for each bundle: `dev.ozeranskii.Lumen` (the app), `dev.ozeranskii.Lumen.Setup` (the MatterSupport extension) and `dev.ozeranskii.Lumen.Widgets` (the widget extension), plus one for each extension added later. If you set your own `LUMEN_BUNDLE_ID`, use it as the prefix.
+2. **Identifiers:** register an explicit App ID for each bundle: `dev.ozeranskii.Lumen` (the app), `dev.ozeranskii.Lumen.Setup` (the MatterSupport extension) and `dev.ozeranskii.Lumen.Widgets` (the widget extension), plus one for each extension added later. If you set your own `LUMEN_BUNDLE_ID`, use it as the prefix. On each App ID, turn on the **Enhanced Security** capability, which Lumen's entitlements use (`project.yml`): Xcode refuses to archive with a profile that lacks it (it reports that the profile "doesn't include the Enhanced Security capability"). A profile records the App ID's capabilities when it's made, so regenerate every profile after changing them.
 3. **App Group:** Lumen uses the macOS team-prefixed form, `<TeamID>.dev.ozeranskii.Lumen`, which needs no registration. The keychain access group, `<TeamID>.dev.ozeranskii.Lumen`, is covered by each App ID's team prefix.
 4. **Profiles:** for each App ID, create a **Developer ID** provisioning profile (macOS, Distribution) that uses the certificate from step 1. Give each one a clear name and download it.
 5. **API key:** in [App Store Connect → Users and Access → Integrations](https://appstoreconnect.apple.com/access/integrations/api), create a **Team** key for `notarytool` and download the `.p8` file; it can be downloaded only once. Give it the least role that notarization accepts; Developer is the usual choice. Note the key ID and the issuer ID.
@@ -92,6 +92,88 @@ The attestation proves the disk image was built by this repository's workflow fr
 - **Profiles:** Developer ID profiles stay valid for 18 years ([Apple](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)). An app that embeds an expired profile doesn't launch, so regenerate them well before then, and whenever an App ID's capabilities change.
 - **API key:** API keys don't expire. Revoke and replace the key if it may have leaked, and when the person who created it leaves.
 - **Xcode:** releases are built with the newest stable Xcode, the same as CI's **Release build** job: update `runs-on` and `DEVELOPER_DIR` in `sign-release.yml` and in that job together. CI's **App build** job keeps the oldest supported Xcode, 26.2, which the README names.
+
+## Mac App Store
+
+The same releases can also go to the Mac App Store. The **Mac App Store** workflow (`.github/workflows/app-store.yml`) builds a published release tag, signs it for the store, and uploads it to App Store Connect. Submitting a build for review is a deliberate step, so nothing runs it automatically: run it by hand for each release that should reach the store.
+
+### How an App Store upload flows
+
+1. Once a release is published with its Developer ID build, run **Mac App Store** from the Actions tab on `main` and enter the tag, such as `v1.2.0`. The repository variable `APP_STORE_ENABLED` must be `true`.
+2. The job waits for approval in the `app-store` environment, the only place the Mac App Store secrets exist. On an `xcode-27` runner, with the same Xcode as the Developer ID build, it:
+   1. checks that the tag has a published release, not a draft;
+   2. checks out the release scripts at the running commit and the app's source at the tag;
+   3. imports the Apple Distribution and Mac Installer Distribution certificates into a temporary keychain and installs the Mac App Store profiles (`install-signing.sh app-store`), rejecting any profile of another kind;
+   4. archives the Release configuration (`archive.sh`), the same way as the Developer ID build;
+   5. exports the archive as `Lumen.pkg`, signed with the Mac Installer Distribution certificate, and verifies the package's signature, and in every bundle the Apple Distribution signature, the hardened runtime, the Enhanced Security entitlements, the absence of `get-task-allow`, the embedded profile, and the arm64e slice (`export.sh`);
+   6. exports it again, the same way, straight to App Store Connect with the API key, with the debug symbols (`upload.sh`);
+   7. deletes the keychain and the generated signing settings, even when an earlier step failed.
+3. App Store Connect processes the build, which then appears in TestFlight. Test it there, then add it to the version's page and submit it for review.
+
+The export keeps Lumen's own build number, the number of commits up to the tag (`manageAppVersionAndBuildNumber` is off in `Config/ExportOptions-AppStore.plist`), so the store's build matches the Developer ID build of the same release. App Store Connect accepts each build number once: a second upload of the same tag fails, so fix a rejected build with a new release. `Info.plist` declares that Lumen uses only exempt encryption, so uploads skip the export compliance question.
+
+`archive.sh` makes one archive and `export.sh` exports it for the channel that its export options name, so the Developer ID build (`build.sh`) and the App Store build share the same steps. To check a Mac App Store package locally without uploading it, run `just export-app-store`: it archives with your team from `Config/Signing.local.xcconfig`, lets Xcode pick or create your distribution certificates and profiles, and runs the same checks on `Lumen.pkg`.
+
+### One-time setup
+
+The App Store Connect record for `dev.ozeranskii.Lumen` must exist. Then, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
+
+1. **Certificates:** create an **Apple Distribution** certificate, which signs the app and its extensions, and a **Mac Installer Distribution** certificate, which signs the installer package that the store takes; Apple Distribution can't sign that package. Export each from Keychain Access as its own `.p12` file with a strong password. Separate files let each certificate be renewed on its own.
+2. **Identifiers:** the App IDs from the Developer ID setup serve both channels. Each needs the **Enhanced Security** capability, as described there.
+3. **Profiles:** for each App ID, create a **Mac App Store Connect** provisioning profile (macOS, Distribution) that uses the Apple Distribution certificate, with these names:
+
+   | Profile name | App ID |
+   |---|---|
+   | `Lumen Mac App Store` | `dev.ozeranskii.Lumen` |
+   | `Lumen Setup Extension Mac App Store` | `dev.ozeranskii.Lumen.Setup` |
+   | `Lumen Widgets Extension Mac App Store` | `dev.ozeranskii.Lumen.Widgets` |
+
+   `install-signing.sh` reads each profile's name and bundle identifier from the profile itself, so other names work too, but these keep the export options and the build logs readable. Name a profile for a later extension the same way.
+4. **API key:** uploading a build needs a **Team** key with the Developer role or higher; the notarization key qualifies. GitHub never shows a secret again, so store the key's `.p8` file in the new environment too, or create a new key if that file is gone.
+
+Create the `app-store` environment, and store the secrets there, never in the repository. As for `release`, it accepts deployments only from `main`, administrators can't bypass that rule, and **Required reviewers** makes every upload wait for the maintainer's approval. With the GitHub CLI:
+
+```sh
+gh api --method PUT "repos/{owner}/{repo}/environments/app-store" --input - <<JSON
+{"reviewers": [{"type": "User", "id": $(gh api user --jq .id)}], "can_admins_bypass": false,
+ "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api --method POST "repos/{owner}/{repo}/environments/app-store/deployment-branch-policies" -f name=main -f type=branch
+
+base64 -i AppleDistribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE_P12 --env app-store
+gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD --env app-store
+base64 -i MacInstallerDistribution.p12 | gh secret set MAC_INSTALLER_CERTIFICATE_P12 --env app-store
+gh secret set MAC_INSTALLER_CERTIFICATE_PASSWORD --env app-store
+ditto -c -k --sequesterRsrc profiles profiles.zip   # a folder with the Mac App Store .provisionprofile files
+base64 -i profiles.zip | gh secret set MAC_APP_STORE_PROFILES --env app-store
+base64 -i AuthKey_ABC123DEFG.p8 | gh secret set APP_STORE_CONNECT_API_KEY --env app-store
+gh secret set APP_STORE_CONNECT_API_KEY_ID --env app-store
+gh secret set APP_STORE_CONNECT_ISSUER_ID --env app-store
+gh variable set APPLE_TEAM_ID --env app-store
+gh variable set APP_STORE_ENABLED --body true
+```
+
+| Name | Kind | Where | Value |
+|---|---|---|---|
+| `APPLE_DISTRIBUTION_CERTIFICATE_P12` | secret | `app-store` environment | base64 of the Apple Distribution `.p12` |
+| `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD` | secret | `app-store` environment | its password |
+| `MAC_INSTALLER_CERTIFICATE_P12` | secret | `app-store` environment | base64 of the Mac Installer Distribution `.p12` |
+| `MAC_INSTALLER_CERTIFICATE_PASSWORD` | secret | `app-store` environment | its password |
+| `MAC_APP_STORE_PROFILES` | secret | `app-store` environment | base64 of a zip of every Mac App Store `.provisionprofile` |
+| `APP_STORE_CONNECT_API_KEY` | secret | `app-store` environment | base64 of `AuthKey_<ID>.p8` |
+| `APP_STORE_CONNECT_API_KEY_ID` | secret | `app-store` environment | the key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | secret | `app-store` environment | the issuer ID |
+| `APPLE_TEAM_ID` | variable | `app-store` environment | the team ID |
+| `LUMEN_BUNDLE_ID` | variable | `app-store` environment | optional; only for a fork with its own identifier |
+| `APP_STORE_ENABLED` | variable | repository | `true` turns the workflow on |
+
+Delete the local `.p12` files, `.p8`, and zip once they're stored.
+
+### Upkeep
+
+- **Certificates:** Apple Distribution and Mac Installer Distribution certificates expire after a year. Before one expires, create a new one and update its secret and password; after a new Apple Distribution certificate, regenerate the three profiles with it and update `MAC_APP_STORE_PROFILES`.
+- **Profiles:** regenerate them, and update `MAC_APP_STORE_PROFILES`, whenever an App ID's capabilities change or a profile expires; `install-signing.sh` installs whatever the zip holds.
+- **Xcode:** `app-store.yml` uses the same `runs-on` and `DEVELOPER_DIR` as `sign-release.yml`; update them together.
 
 ## Future steps
 

@@ -1,12 +1,14 @@
 [Dd]immable
 [Oo]zeranskii
 actionlint
+App Store
 Aqara
 CLI
 Codecov
 HomePod
 Lumen
 LumenKit
+Mac App Store
 Matter
 Multi-Admin
 oxipng

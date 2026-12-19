@@ -1,0 +1,120 @@
+name: Mac App Store
+
+# Builds a published release tag, signs it for the Mac App Store, and uploads it to App
+# Store Connect, where it's processed for TestFlight and can then be submitted for review.
+# It stays off until the repository variable APP_STORE_ENABLED is "true"; RELEASING.md
+# lists the secrets it needs.
+#
+# Submitting to the App Store is a deliberate step, so the Release workflow doesn't call
+# this one: run it by hand for each release that should reach the store, once the
+# release is published with its Developer ID build.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The published release tag to upload, such as v1.2.0.
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: The published release tag to upload, such as v1.2.0.
+        required: true
+        type: string
+    # Passed by name from the caller; the values come from the app-store environment.
+    secrets:
+      APPLE_DISTRIBUTION_CERTIFICATE_P12:
+        required: false
+      APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:
+        required: false
+      MAC_INSTALLER_CERTIFICATE_P12:
+        required: false
+      MAC_INSTALLER_CERTIFICATE_PASSWORD:
+        required: false
+      MAC_APP_STORE_PROFILES:
+        required: false
+      APP_STORE_CONNECT_API_KEY:
+        required: false
+      APP_STORE_CONNECT_API_KEY_ID:
+        required: false
+      APP_STORE_CONNECT_ISSUER_ID:
+        required: false
+
+permissions: {}
+
+jobs:
+  upload:
+    name: Build, sign and upload
+    if: vars.APP_STORE_ENABLED == 'true'
+    # The newest stable Xcode and SDK, as for the Developer ID build; App Store Connect
+    # also accepts uploads only from recent Xcode releases.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    # The Mac App Store certificates exist only in this environment, which requires
+    # approval and accepts deployments only from main.
+    environment: app-store
+    concurrency:
+      group: app-store-${{ inputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: read # check out the source and read the release
+    env:
+      # The same Xcode as sign-release.yml and CI's Release build job.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      TAG: ${{ inputs.tag }}
+      # The release scripts come from the commit this workflow runs at; the app's source
+      # comes from the tag, so a tag made before a script change still builds.
+      SOURCE_DIR: source
+    steps:
+      # Only a published release goes to the store: its Developer ID build has passed
+      # notarization, and its tag can no longer change. A draft isn't visible to this
+      # job's read-only token, so it fails here too.
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$TAG isn't a release tag." >&2; exit 1; }
+          draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)" ||
+            { echo "$TAG has no published release." >&2; exit 1; }
+          [ "$draft" = false ] || { echo "The $TAG release is still a draft." >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: source
+          fetch-depth: 0 # the build number counts the commits up to the tag
+          persist-credentials: false
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install the signing certificates and profiles
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          LUMEN_BUNDLE_ID: ${{ vars.LUMEN_BUNDLE_ID }}
+          APPLE_DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_P12 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          MAC_INSTALLER_CERTIFICATE_P12: ${{ secrets.MAC_INSTALLER_CERTIFICATE_P12 }}
+          MAC_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERTIFICATE_PASSWORD }}
+          MAC_APP_STORE_PROFILES: ${{ secrets.MAC_APP_STORE_PROFILES }}
+        run: scripts/release/install-signing.sh app-store
+      - name: Archive
+        run: scripts/release/archive.sh "$RUNNER_TEMP/build"
+      # Exports the installer package locally and verifies its signatures, entitlements
+      # and profiles before anything is sent to Apple.
+      - name: Export and verify
+        run: scripts/release/export.sh "$RUNNER_TEMP/build"
+      - name: Upload to App Store Connect
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: scripts/release/upload.sh "$RUNNER_TEMP/build"
+      - name: Remove the signing keychain and settings
+        if: always()
+        run: |
+          if [ -n "${RELEASE_KEYCHAIN:-}" ]; then security delete-keychain "$RELEASE_KEYCHAIN" || true; fi
+          rm -f "$SOURCE_DIR/Config/Signing.local.xcconfig"
