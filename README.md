@@ -11,6 +11,7 @@
 <p align="center"><strong>Your Matter lights, right from your Mac.</strong></p>
 
 <p align="center">
+  <a href="https://github.com/ozeranskii/Lumen/releases/latest"><img src="https://img.shields.io/github/v/release/ozeranskii/Lumen" alt="Latest release"></a>
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/ci.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/lint.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/lint.yml/badge.svg" alt="Lint"></a>
   <a href="https://github.com/ozeranskii/Lumen/actions/workflows/codeql.yml"><img src="https://github.com/ozeranskii/Lumen/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
