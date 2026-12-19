@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Attaches the release assets to an existing GitHub release and adds download and
-# verification instructions to its notes, once.
+# Writes SHA-256 checksums of the release assets, attaches the assets and the checksums to
+# an existing GitHub release, adds download and verification instructions to its notes,
+# once, and publishes the release.
 #
 # Usage: scripts/release/publish.sh <tag> <dist directory>
 # Environment: GH_TOKEN and GH_REPO for the GitHub CLI.
@@ -18,7 +19,13 @@ marker="## Verifying the download"
     { echo "$tag is already published; an immutable release can't take new assets. Release a new version instead." >&2; exit 1; }
 
 shopt -s nullglob
-assets=("$dist"/*.dmg "$dist"/*.zip "$dist"/SHA256SUMS)
+files=("$dist"/*.dmg "$dist"/*.zip)
+[ "${#files[@]}" -gt 0 ] || { echo "$dist holds no disk image or archive to publish." >&2; exit 1; }
+
+# The checksums are written here, from the files as they're uploaded: stapling the
+# notarization ticket changes the disk image after package.sh made it.
+(cd "$dist" && shasum --algorithm 256 -- "${files[@]##*/}" >SHA256SUMS && cat SHA256SUMS)
+assets=("${files[@]}" "$dist"/SHA256SUMS)
 # --clobber lets a rebuild replace the assets of the same release.
 gh release upload "$tag" "${assets[@]}" --clobber
 
