@@ -15,6 +15,15 @@ public enum CommissioningEvent: Sendable, Equatable {
     case succeeded
 }
 
+/// A commissioning attempt that Matter.framework runs, reporting to a delegate.
+@MainActor
+protocol CommissioningOperation: AnyObject {
+    func start(with controller: MTRDeviceController)
+    @discardableResult func stop() -> Bool
+}
+
+extension MTRCommissioningOperation: CommissioningOperation {}
+
 /// An object that runs one commissioning attempt as a single asynchronous call.
 ///
 /// Commissioning is over IP ("on-network"): the light is already on a Thread network and
@@ -30,9 +39,28 @@ final class Commissioner: NSObject {
     /// How long commissioning may take before Lumen abandons it.
     static let defaultTimeout: Duration = .seconds(180)
 
-    private var operation: MTRCommissioningOperation?
+    /// Makes the operation for a setup code, reporting to the commissioner, or returns
+    /// `nil` if the code isn't valid.
+    typealias MakeOperation = @MainActor (SetupCode, Commissioner) -> (any CommissioningOperation)?
+
+    private let makeOperation: MakeOperation
+    private var operation: (any CommissioningOperation)?
     private var continuation: CheckedContinuation<UInt64, any Error>?
     private var allowUnverifiedDevices = false
+
+    /// Creates a commissioner.
+    ///
+    /// - Parameter makeOperation: Makes each attempt's operation; by default, an
+    ///   `MTRCommissioningOperation` that calls back on the main queue. Tests play the
+    ///   device's side.
+    init(makeOperation: MakeOperation? = nil) {
+        self.makeOperation =
+            makeOperation ?? { setupCode, delegate in
+                MTRCommissioningOperation(
+                    parameters: MTRCommissioningParameters(), setupPayload: setupCode.payload, delegate: delegate,
+                    queue: .main)
+            }
+    }
 
     /// Commissions the device that a setup code describes onto the controller's fabric.
     ///
@@ -52,21 +80,17 @@ final class Commissioner: NSObject {
         timeout: Duration = defaultTimeout
     ) async throws -> UInt64 {
         guard operation == nil else { throw LumenError.commissioningInProgress }
-        guard
-            let operation = MTRCommissioningOperation(
-                parameters: MTRCommissioningParameters(),
-                setupPayload: setupCode.payload,
-                delegate: self,
-                queue: .main
-            )
-        else { throw LumenError.invalidSetupCode }
+        guard let operation = makeOperation(setupCode, self) else { throw LumenError.invalidSetupCode }
+        // Claim the attempt before the first suspension, so no other call starts one.
+        self.operation = operation
+        self.allowUnverifiedDevices = allowUnverifiedDevices
+        defer { self.operation = nil }
 
         return try await withTimeout(timeout, throwing: LumenError.commissioningTimedOut) { @MainActor in
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { continuation in
+                    guard !Task.isCancelled else { return continuation.resume(throwing: CancellationError()) }
                     self.continuation = continuation
-                    self.operation = operation
-                    self.allowUnverifiedDevices = allowUnverifiedDevices
                     self.onEvent?(.connecting)
                     operation.start(with: controller)
                 }
@@ -84,8 +108,36 @@ final class Commissioner: NSObject {
     private func finish(_ result: Result<UInt64, any Error>) {
         guard let continuation else { return }
         self.continuation = nil
-        operation = nil
         continuation.resume(with: result)
+    }
+
+    // MARK: - Progress
+
+    /// Handles the result of checking the device's attestation.
+    ///
+    /// - Returns: Whether commissioning goes on: when attestation succeeded, or failed and
+    ///   unverified devices are allowed.
+    func attestationCompleted(vendorID: UInt16, productID: UInt16, error: (any Error)?) -> Bool {
+        guard let error else {
+            onEvent?(.attestationVerified(vendorID: vendorID, productID: productID))
+            return true
+        }
+        onEvent?(.attestationFailed(vendorID: vendorID, productID: productID, reason: error.localizedDescription))
+        guard allowUnverifiedDevices else {
+            stop(with: LumenError.attestationFailed)
+            return false
+        }
+        onEvent?(.continuingUnverified)
+        return true
+    }
+
+    func failed(with error: any Error) {
+        finish(.failure(error))
+    }
+
+    func succeeded(nodeID: UInt64) {
+        onEvent?(.succeeded)
+        finish(.success(nodeID))
     }
 }
 
@@ -97,32 +149,21 @@ extension Commissioner: @MainActor MTRCommissioningDelegate {
         error: (any Error)?,
         completion: @escaping () -> Void
     ) {
-        let vendorID = info.basicInformationVendorID.uint16Value
-        let productID = info.basicInformationProductID.uint16Value
-        guard let error else {
-            onEvent?(.attestationVerified(vendorID: vendorID, productID: productID))
-            completion()
-            return
-        }
-        onEvent?(.attestationFailed(vendorID: vendorID, productID: productID, reason: error.localizedDescription))
-        guard allowUnverifiedDevices else {
-            stop(with: LumenError.attestationFailed)
-            return
-        }
-        onEvent?(.continuingUnverified)
-        completion()
+        let proceeds = attestationCompleted(
+            vendorID: info.basicInformationVendorID.uint16Value, productID: info.basicInformationProductID.uint16Value,
+            error: error)
+        if proceeds { completion() }
     }
 
     func commissioning(
         _ commissioning: MTRCommissioningOperation, failedWithError error: any Error, metrics: MTRMetrics
     ) {
-        finish(.failure(error))
+        failed(with: error)
     }
 
     func commissioning(
         _ commissioning: MTRCommissioningOperation, succeededForNodeID nodeID: NSNumber, metrics: MTRMetrics
     ) {
-        onEvent?(.succeeded)
-        finish(.success(nodeID.uint64Value))
+        succeeded(nodeID: nodeID.uint64Value)
     }
 }

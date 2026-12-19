@@ -76,55 +76,12 @@
             set([Path(endpoint: endpoint, cluster: cluster, attribute: attribute): value])
         }
 
-        /// Applies the command's effect on the endpoint's attributes, as the Matter
-        /// specification describes it for each cluster.
+        /// Sets the attribute values that the command is expected to set, as a device
+        /// reports them once it carries the command out.
         func send(_ command: LightCommand, to profile: EndpointProfile) async throws {
             try requireReachable()
-            let endpoint = profile.endpoint
-            func path(_ cluster: MTRClusterIDType, _ attribute: MTRAttributeIDType) -> Path {
-                Path(endpoint: endpoint, cluster: cluster, attribute: attribute)
-            }
-            let onOff = path(.onOffID, .clusterOnOffAttributeOnOffID)
-            let colorMode = path(.colorControlID, .clusterColorControlAttributeColorModeID)
-            switch command {
-            case .power(let on):
-                set([onOff: DataValue.boolean(on)])
-            case .brightness(let fraction):
-                guard profile.capabilities.contains(.brightness) else { return }
-                let level = LightMath.level(fromFraction: fraction, in: profile.levelRange)
-                set([
-                    path(.levelControlID, .clusterLevelControlAttributeCurrentLevelID): DataValue.unsigned(level),
-                    onOff: DataValue.boolean(true),
-                ])
-            case .kelvin(let kelvin):
-                guard profile.capabilities.contains(.colorTemperature) else { return }
-                let mireds = LightMath.mireds(fromKelvin: kelvin, clampedTo: profile.miredsRange)
-                set([
-                    path(.colorControlID, .clusterColorControlAttributeColorTemperatureMiredsID): DataValue.unsigned(
-                        mireds),
-                    colorMode: DataValue.unsigned(MTRColorControlColorMode.colorTemperatureMireds.rawValue),
-                ])
-            case .color(let color):
-                guard profile.capabilities.supportsColor else { return }
-                if profile.capabilities.contains(.hueSaturation) {
-                    set([
-                        path(.colorControlID, .clusterColorControlAttributeCurrentHueID):
-                            DataValue.unsigned(LightMath.hueSaturationValue(color.hue)),
-                        path(.colorControlID, .clusterColorControlAttributeCurrentSaturationID):
-                            DataValue.unsigned(LightMath.hueSaturationValue(color.saturation)),
-                        colorMode: DataValue.unsigned(MTRColorControlColorMode.currentHueAndCurrentSaturation.rawValue),
-                    ])
-                } else {
-                    let chromaticity = LightMath.chromaticity(of: color)
-                    set([
-                        path(.colorControlID, .clusterColorControlAttributeCurrentXID):
-                            DataValue.unsigned(LightMath.chromaticityValue(chromaticity.x)),
-                        path(.colorControlID, .clusterColorControlAttributeCurrentYID):
-                            DataValue.unsigned(LightMath.chromaticityValue(chromaticity.y)),
-                        colorMode: DataValue.unsigned(MTRColorControlColorMode.currentXAndCurrentY.rawValue),
-                    ])
-                }
-            }
+            guard let command = profile.command(for: command) else { return }
+            apply(command)
         }
 
         /// Counts `IdentifyTime` down to zero, as the Identify cluster does.
@@ -132,7 +89,7 @@
             try requireReachable()
             let identifyTime = Path(
                 endpoint: endpoint, cluster: .identifyID, attribute: .clusterIdentifyAttributeIdentifyTimeID)
-            set([identifyTime: DataValue.unsigned(seconds)])
+            apply(.identify(endpoint: endpoint, seconds: seconds))
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(Int(seconds)))
                 self?.set([identifyTime: DataValue.unsigned(0)])
@@ -152,6 +109,19 @@
                 path(.clusterBasicInformationAttributeSoftwareVersionID): DataValue.unsigned(version),
                 path(.clusterBasicInformationAttributeSoftwareVersionStringID): DataValue.utf8String(name),
             ])
+        }
+
+        private func apply(_ command: MatterCommand) {
+            var changes: [Path: [String: Any]] = [:]
+            for expected in command.expectedValues {
+                guard let path = expected[MTRAttributePathKey] as? MTRAttributePath,
+                    let cluster = MTRClusterIDType(rawValue: path.cluster.uint32Value),
+                    let attribute = MTRAttributeIDType(rawValue: path.attribute.uint32Value),
+                    let value = expected[MTRDataKey] as? [String: Any]
+                else { continue }
+                changes[Path(endpoint: path.endpoint.uint16Value, cluster: cluster, attribute: attribute)] = value
+            }
+            set(changes)
         }
 
         private func set(_ changes: [Path: [String: Any]]) {

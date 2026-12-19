@@ -15,6 +15,27 @@ enum DataValue {
         [MTRTypeKey: MTRUTF8StringValueType, MTRValueKey: value]
     }
 
+    /// An array of data values.
+    static func array(_ items: [[String: Any]]) -> [String: Any] {
+        [MTRTypeKey: MTRArrayValueType, MTRValueKey: items.map { [MTRDataKey: $0] }]
+    }
+
+    /// A structure whose fields have the given context tags, in the order of their tags.
+    static func structure(_ fields: [UInt8: [String: Any]]) -> [String: Any] {
+        [
+            MTRTypeKey: MTRStructureValueType,
+            MTRValueKey: fields.sorted { $0.key < $1.key }.map {
+                [MTRContextTagKey: NSNumber(value: $0.key), MTRDataKey: $0.value]
+            },
+        ]
+    }
+
+    /// Returns the field of a structure value that has the given context tag.
+    static func field(_ id: UInt64, of structure: [String: Any]?) -> [String: Any]? {
+        let fields = structure?[MTRValueKey] as? [[String: Any]] ?? []
+        return fields.first { ($0[MTRContextTagKey] as? NSNumber)?.uint64Value == id }?[MTRDataKey] as? [String: Any]
+    }
+
     static var null: [String: Any] {
         [MTRTypeKey: MTRNullValueType]
     }
