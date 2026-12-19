@@ -122,14 +122,17 @@ public enum MatterValue: Sendable, Hashable {
 extension MatterValue: CustomStringConvertible {
     /// A compact, single-line rendering, such as `[{0: 0x0100, 1: 3}]` for a device type list.
     ///
-    /// Integers show in decimal; byte strings in hexadecimal, shortened when long.
+    /// Integers show in decimal, and other numbers with a decimal point whatever the
+    /// locale; byte strings in hexadecimal, shortened when long.
     public var description: String {
         switch self {
         case .null: "null"
         case .boolean(let value): value ? "true" : "false"
         case .signed(let value): String(value)
         case .unsigned(let value): String(value)
-        case .floatingPoint(let value): value.formatted(.number.precision(.significantDigits(1...6)))
+        case .floatingPoint(let value):
+            // Always with a decimal point: a decimal comma would read as a field separator.
+            value.formatted(.number.precision(.significantDigits(1...6)).locale(Locale(identifier: "en_US_POSIX")))
         case .string(let value): "\"\(value)\""
         case .bytes(let data): Self.hex(data)
         case .structure(let fields): "{" + fields.map { "\($0.tag): \($0.value)" }.joined(separator: ", ") + "}"

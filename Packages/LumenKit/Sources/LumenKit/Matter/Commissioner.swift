@@ -115,9 +115,11 @@ final class Commissioner: NSObject {
 
     /// Handles the result of checking the device's attestation.
     ///
-    /// - Returns: Whether commissioning goes on: when attestation succeeded, or failed and
-    ///   unverified devices are allowed.
+    /// - Returns: Whether commissioning goes on: when the attempt is still under way and
+    ///   attestation succeeded, or failed and unverified devices are allowed.
     func attestationCompleted(vendorID: UInt16, productID: UInt16, error: (any Error)?) -> Bool {
+        // An attempt that already ended, by a timeout or cancellation, doesn't go on.
+        guard continuation != nil else { return false }
         guard let error else {
             onEvent?(.attestationVerified(vendorID: vendorID, productID: productID))
             return true
@@ -131,11 +133,15 @@ final class Commissioner: NSObject {
         return true
     }
 
+    /// Ends the attempt with the error Matter.framework reports.
     func failed(with error: any Error) {
         finish(.failure(error))
     }
 
+    /// Ends the attempt with the node ID the device received. A device that answers after
+    /// the attempt ended changes nothing: the person has been told it failed.
     func succeeded(nodeID: UInt64) {
+        guard continuation != nil else { return }
         onEvent?(.succeeded)
         finish(.success(nodeID))
     }
