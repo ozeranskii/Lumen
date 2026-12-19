@@ -99,14 +99,10 @@ public struct LightSnapshotStore: Sendable {
         self.key = key
     }
 
-    /// The store that widgets and controls show: the person's lights, or in a Debug build
-    /// the demo's made-up lights while `DemoWidgets` is active.
+    /// The store that widgets and controls show: the person's lights, or the sample lights
+    /// while ``DemoWidgets`` is active.
     public static var current: LightSnapshotStore {
-        #if DEBUG
-            DemoWidgets().activeStore() ?? LightSnapshotStore()
-        #else
-            LightSnapshotStore()
-        #endif
+        DemoWidgets().activeStore() ?? LightSnapshotStore()
     }
 
     private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard }

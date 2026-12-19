@@ -75,8 +75,14 @@ struct SettingsView: View {
                 Button("Reset Lumen…", role: .destructive) {
                     isConfirmingReset = true
                 }
+                // The sample lights have no fabric or keys, and reset never touches them.
+                .disabled(stack.isDemo)
             } footer: {
-                Text("Deletes Lumen’s own Matter fabric and all keys. Lights stay in other apps.")
+                if stack.isDemo {
+                    Text("Sample lights have no fabric or keys to reset.")
+                } else {
+                    Text("Deletes Lumen’s own Matter fabric and all keys. Lights stay in other apps.")
+                }
             }
         }
         .formStyle(.grouped)

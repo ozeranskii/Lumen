@@ -40,6 +40,7 @@ A native macOS app that controls Matter lights directly, from white and color bu
 - [Requirements](#requirements)
 - [Building from source](#building-from-source)
 - [Adding a light](#adding-a-light)
+- [Trying Lumen without lights](#trying-lumen-without-lights)
 - [Using Lumen](#using-lumen)
 - [Shortcuts and Siri](#shortcuts-and-siri)
 - [Localization](#localization)
@@ -71,11 +72,12 @@ A native macOS app that controls Matter lights directly, from white and color bu
 - **Setup help:** the first-run view and the setup-code sheet show whether the network has a Thread border router. The sheet also lists devices on the network whose pairing mode is on, shows which one matches the code, and explains what's wrong when the input isn't a Matter code.
 - **Widgets and controls:** a widget for a light and one for scenes on the desktop and in Notification Center, and Control Center and menu bar controls that turn a light on or off or apply a scene. They work while Lumen isn't running.
 - **Menu bar and Dock:** Lumen can hide its Dock icon and live in the menu bar; when it's in the Dock, its Dock menu turns all lights on or off and applies scenes.
+- **Sample lights:** try every feature without Matter lights or a Thread network. See [Trying Lumen without lights](#trying-lumen-without-lights).
 - **Localized** in English and Russian (String Catalogs).
 
 ## Screenshots
 
-The screenshots show Lumen's demo mode, with made-up lights, rather than anyone's home.
+The screenshots show Lumen's sample lights, which are made up, rather than anyone's home.
 
 <table>
   <tr>
@@ -140,7 +142,7 @@ Devices without Matter, such as Zigbee lights not exposed through a Matter bridg
 - **macOS 26.2 or later**, for `MTRCommissioningOperation`.
 - **Xcode 26.2 or later** and [XcodeGen](https://github.com/yonaskolb/XcodeGen), to build Lumen. There is no prebuilt app; see [Releases](#releases).
 - **An Apple ID for signing.** A free Apple ID (Personal Team) is enough; a paid Apple Developer Program membership isn't needed.
-- **A Thread border router** on the same network: HomePod mini, HomePod (2nd generation), Apple TV 4K with Ethernet, or another.
+- **A Thread border router** on the same network: HomePod mini, HomePod (2nd generation), Apple TV 4K with Ethernet, or another. You don't need one to try Lumen with its [sample lights](#trying-lumen-without-lights).
 - **Bluetooth**, to add new lights with the system setup flow. Lights already in another app only need a pairing code.
 
 ## Building from source
@@ -210,6 +212,12 @@ An unsigned build (`CODE_SIGNING_ALLOWED=NO`, as in CI) compiles, but it can't s
 **Which code to use.** A Matter setup code is 11 digits (`1234-567-8901`) or a QR code starting with `MT:`, printed next to the Matter logo on the light or on a card in the box. Barcodes with the model and serial number, such as `ZNLDP13LM/SN0123456789`, aren't setup codes. Lumen can't add a light without its code: the code proves you have the device, so no app can take over a light just because it can see it on the network.
 
 To factory-reset the T2, turn the power on and off 5–10 times in a row about one second apart; check the light's manual for the exact count.
+
+## Trying Lumen without lights
+
+To explore Lumen before you have a Matter light, click **Explore with Sample Lights** on the first-run view, or choose **Help → Explore with Sample Lights**. Lumen relaunches with six made-up lights in four rooms: one of each kind it supports, and one that doesn't respond. Everything works on them as on real lights: power, brightness, color temperature and color, scenes, rooms, names, the menu bar extra, widgets and controls, diagnostics, and a firmware update.
+
+The sample lights are simulated: Lumen starts no Matter controller, so it doesn't reach your network, your lights, its fabric, or its keys, and it doesn't ask the Matter registry for firmware. Their rooms and names start afresh each time, adding a light and **Reset Lumen…** are turned off, and your widgets show the sample lights from a store of their own. The sidebar shows **Sample Lights** while they're on. To go back to your own lights, click **Exit Sample Lights** in the sidebar or choose **Help → Exit Sample Lights**; quitting Lumen ends them too.
 
 ## Using Lumen
 

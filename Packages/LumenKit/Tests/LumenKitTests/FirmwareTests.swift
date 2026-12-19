@@ -282,231 +282,229 @@ struct FirmwareStatusTests {
     }
 }
 
-#if DEBUG
-    /// The updater with a made-up light whose product matches the test image: Lumen's real
-    /// catalog client, image download and OTA provider, with the device's side of the update
-    /// played through the provider's requests.
-    @Suite("Firmware updater")
-    @MainActor
-    final class FirmwareUpdaterTests {
-        /// "Hallway", the sample light whose vendor 0xFFF1 and product 0x8001 match the test image.
-        private let node = MatterNode(
-            nodeID: 42, connection: DemoHome.connection(for: DemoHome.lights[1], at: 1))
-        private let directory = URL.temporaryDirectory.appending(path: "LumenFirmware-\(UUID())")
+/// The updater with a made-up light whose product matches the test image: Lumen's real
+/// catalog client, image download and OTA provider, with the device's side of the update
+/// played through the provider's requests.
+@Suite("Firmware updater")
+@MainActor
+final class FirmwareUpdaterTests {
+    /// "Hallway", the sample light whose vendor 0xFFF1 and product 0x8001 match the test image.
+    private let node = MatterNode(
+        nodeID: 42, connection: DemoHome.connection(for: DemoHome.lights[1], at: 1))
+    private let directory = URL.temporaryDirectory.appending(path: "LumenFirmware-\(UUID())")
 
-        deinit {
-            try? FileManager.default.removeItem(at: directory)
-        }
+    deinit {
+        try? FileManager.default.removeItem(at: directory)
+    }
 
-        private func makeUpdater(
-            ledgerVersions: [UInt32] = [DemoFirmware.installed.version], timeout: Duration = .seconds(90)
-        ) -> FirmwareUpdater {
-            let node = node
-            let catalog = FirmwareCatalog { url in
-                let versions = ledgerVersions.map(String.init).joined(separator: ",")
-                switch url.path() {
-                case "/dcl/model/versions/65521/32769":
-                    return (Data(#"{"modelVersions":{"softwareVersions":[\#(versions)]}}"#.utf8), 200)
-                case "/dcl/model/versions/65521/32769/30000":
-                    let checksum = Data(repeating: 1, count: 32).base64EncodedString()
-                    return (
-                        Data(
-                            #"""
-                            {"modelVersion":{"vid":65521,"pid":32769,"softwareVersion":30000,
-                            "softwareVersionString":"3.0.0","softwareVersionValid":true,
-                            "otaUrl":"https://example.com/3.ota","otaChecksum":"\#(checksum)","otaChecksumType":1}}
-                            """#.utf8), 200
-                    )
-                default:
-                    return (Data(), 503)
-                }
-            }
-            return FirmwareUpdater(catalog: catalog, directory: directory, deviceQueryTimeout: timeout) {
-                $0 == node.nodeID ? node : nil
+    private func makeUpdater(
+        ledgerVersions: [UInt32] = [DemoFirmware.installed.version], timeout: Duration = .seconds(90)
+    ) -> FirmwareUpdater {
+        let node = node
+        let catalog = FirmwareCatalog { url in
+            let versions = ledgerVersions.map(String.init).joined(separator: ",")
+            switch url.path() {
+            case "/dcl/model/versions/65521/32769":
+                return (Data(#"{"modelVersions":{"softwareVersions":[\#(versions)]}}"#.utf8), 200)
+            case "/dcl/model/versions/65521/32769/30000":
+                let checksum = Data(repeating: 1, count: 32).base64EncodedString()
+                return (
+                    Data(
+                        #"""
+                        {"modelVersion":{"vid":65521,"pid":32769,"softwareVersion":30000,
+                        "softwareVersionString":"3.0.0","softwareVersionValid":true,
+                        "otaUrl":"https://example.com/3.ota","otaChecksum":"\#(checksum)","otaChecksumType":1}}
+                        """#.utf8), 200
+                )
+            default:
+                return (Data(), 503)
             }
         }
-
-        // MARK: Checking
-
-        @Test("A newer version in the ledger is available")
-        func findsAnUpdate() async {
-            let updater = makeUpdater(ledgerVersions: [DemoFirmware.installed.version, 30000])
-            await updater.check(node)
-            #expect(node.firmware.update?.softwareVersion == 30000)
-            #expect(node.firmware.update?.softwareVersionString == "3.0.0")
-            #expect(!node.firmware.isInProgress)
-        }
-
-        @Test("A light on the newest version is up to date")
-        func reportsUpToDate() async {
-            await makeUpdater().check(node)
-            #expect(node.firmware == .upToDate)
-        }
-
-        @Test("A ledger that can't be reached fails the check")
-        func failsWithoutTheLedger() async {
-            let updater = FirmwareUpdater(
-                catalog: FirmwareCatalog { _ in throw URLError(.notConnectedToInternet) }, directory: directory
-            ) { _ in nil }
-            await updater.check(node)
-            guard case .failed = node.firmware else {
-                Issue.record("Expected a failure, got \(node.firmware)")
-                return
-            }
-        }
-
-        @Test("A light that hasn't reported its version can't be checked")
-        func needsTheVersion() async {
-            let unknown = MatterNode(nodeID: 7, connection: SimulatedConnection(values: [:]))
-            await makeUpdater().check(unknown)
-            #expect(unknown.firmware == .failed(FirmwareError.versionUnknown.localizedDescription))
-        }
-
-        @Test("A check waits until an update under way ends")
-        func doesNotCheckDuringAnUpdate() async throws {
-            let update = try testUpdate()
-            node.firmware = .transferring(update, 0.5)
-            await makeUpdater().check(node)
-            #expect(node.firmware == .transferring(update, 0.5))
-        }
-
-        // MARK: Installing
-
-        @Test("The light downloads the image from Lumen, installs it and reports the new version")
-        func installsAnUpdate() async throws {
-            let updater = makeUpdater()
-            let update = try testUpdate()
-            await updater.install(update, on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            #expect(node.firmware == .waitingForDevice(update))
-
-            let provider = updater.provider
-            let offer = try #require(
-                provider.offer(nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true))
-            #expect(node.firmware == .waitingForDevice(update))
-            try provider.beginTransfer(nodeID: 42, designator: offer.designator, offset: 0)
-            let first = try #require(provider.block(nodeID: 42, blockSize: 1024, blockIndex: 0, bytesToSkip: 0))
-            #expect(!first.isEOF)
-            guard case .transferring(update, let fraction) = node.firmware else {
-                Issue.record("Expected a transfer, got \(node.firmware)")
-                return
-            }
-            #expect(fraction > 0 && fraction < 1)
-
-            provider.endTransfer(nodeID: 42, error: nil)
-            #expect(node.firmware == .transferring(update, 1))
-            #expect(provider.shouldApply(nodeID: 42, newVersion: 2))
-            #expect(node.firmware == .installing(update))
-            provider.updateApplied(nodeID: 42, softwareVersion: 2)
-            #expect(node.firmware == .updated(update))
-
-            // The image is no longer offered, and its file is gone.
-            #expect(
-                provider.offer(nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true)
-                    == nil)
-            #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "42").path()))
-        }
-
-        @Test("A light that declines the image fails the update")
-        func failsWhenDeclined() async throws {
-            let updater = makeUpdater()
-            await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            // The light already runs the image's version, so Lumen offers it nothing.
-            _ = updater.provider.offer(
-                nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 2, supportsBDX: true)
-            #expect(node.firmware == .failed(FirmwareError.deviceDeclined.localizedDescription))
-        }
-
-        @Test("A transfer that stops fails the update with its reason")
-        func failsWhenTheTransferStops() async throws {
-            let updater = makeUpdater()
-            await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            let error = CocoaError(.fileReadUnknown)
-            updater.provider.endTransfer(nodeID: 42, error: error)
-            #expect(
-                node.firmware
-                    == .failed(FirmwareError.transferFailed(error.localizedDescription).localizedDescription))
-        }
-
-        @Test("A light that restarts on an older version fails the update")
-        func failsOnAnOlderVersion() async throws {
-            let updater = makeUpdater()
-            await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            updater.provider.updateApplied(nodeID: 42, softwareVersion: 1)
-            #expect(node.firmware == .failed(FirmwareError.deviceDeclined.localizedDescription))
-        }
-
-        @Test("An image that doesn't match the ledger is never offered")
-        func refusesAMismatchedImage() async throws {
-            let updater = makeUpdater()
-            await updater.install(
-                try testUpdate(sha256: Data(count: 32)), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            #expect(node.firmware == .failed(FirmwareError.imageMismatch.localizedDescription))
-            #expect(
-                updater.provider.offer(
-                    nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
-        }
-
-        @Test("An unreachable light fails the update when Lumen announces it")
-        func failsForAnUnreachableLight() async throws {
-            let unreachable = MatterNode(
-                nodeID: 42, connection: DemoHome.connection(for: DemoHome.lights[5], at: 1))
-            let updater = FirmwareUpdater(directory: directory) { $0 == 42 ? unreachable : nil }
-            await updater.install(
-                try testUpdate(), on: unreachable, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            guard case .failed = unreachable.firmware else {
-                Issue.record("Expected a failure, got \(unreachable.firmware)")
-                return
-            }
-        }
-
-        @Test("A light that never asks for the image fails the update in time", .timeLimit(.minutes(1)))
-        func failsWhenTheLightNeverAsks() async throws {
-            let updater = makeUpdater(timeout: .milliseconds(50))
-            await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            while node.firmware.isInProgress { try await Task.sleep(for: .milliseconds(10)) }
-            #expect(node.firmware == .failed(FirmwareError.deviceDidNotAsk.localizedDescription))
-        }
-
-        @Test("A transfer under way outlasts the time to ask")
-        func keepsATransferPastTheTimeout() async throws {
-            let updater = makeUpdater(timeout: .milliseconds(50))
-            let update = try testUpdate()
-            await updater.install(update, on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            let provider = updater.provider
-            let offer = try #require(
-                provider.offer(nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true))
-            try provider.beginTransfer(nodeID: 42, designator: offer.designator, offset: 0)
-            _ = provider.block(nodeID: 42, blockSize: 1024, blockIndex: 0, bytesToSkip: 0)
-            try await Task.sleep(for: .milliseconds(200))
-            guard case .transferring(update, _) = node.firmware else {
-                Issue.record("Expected the transfer to go on, got \(node.firmware)")
-                return
-            }
-        }
-
-        @Test("Cancelling stops offering the image and removes it")
-        func cancels() async throws {
-            let updater = makeUpdater()
-            await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            #expect(FileManager.default.fileExists(atPath: directory.appending(path: "42").path()))
-            updater.cancel(nodeID: 42)
-            #expect(
-                updater.provider.offer(
-                    nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
-            #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "42").path()))
-        }
-
-        @Test("Images left from an earlier launch are removed")
-        func removesLeftoverImages() throws {
-            let leftover = directory.appending(path: "7/old.ota")
-            try FileManager.default.createDirectory(
-                at: leftover.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data([1]).write(to: leftover)
-            _ = makeUpdater()
-            #expect(!FileManager.default.fileExists(atPath: directory.path()))
+        return FirmwareUpdater(catalog: catalog, directory: directory, deviceQueryTimeout: timeout) {
+            $0 == node.nodeID ? node : nil
         }
     }
-#endif
+
+    // MARK: Checking
+
+    @Test("A newer version in the ledger is available")
+    func findsAnUpdate() async {
+        let updater = makeUpdater(ledgerVersions: [DemoFirmware.installed.version, 30000])
+        await updater.check(node)
+        #expect(node.firmware.update?.softwareVersion == 30000)
+        #expect(node.firmware.update?.softwareVersionString == "3.0.0")
+        #expect(!node.firmware.isInProgress)
+    }
+
+    @Test("A light on the newest version is up to date")
+    func reportsUpToDate() async {
+        await makeUpdater().check(node)
+        #expect(node.firmware == .upToDate)
+    }
+
+    @Test("A ledger that can't be reached fails the check")
+    func failsWithoutTheLedger() async {
+        let updater = FirmwareUpdater(
+            catalog: FirmwareCatalog { _ in throw URLError(.notConnectedToInternet) }, directory: directory
+        ) { _ in nil }
+        await updater.check(node)
+        guard case .failed = node.firmware else {
+            Issue.record("Expected a failure, got \(node.firmware)")
+            return
+        }
+    }
+
+    @Test("A light that hasn't reported its version can't be checked")
+    func needsTheVersion() async {
+        let unknown = MatterNode(nodeID: 7, connection: SimulatedConnection(values: [:]))
+        await makeUpdater().check(unknown)
+        #expect(unknown.firmware == .failed(FirmwareError.versionUnknown.localizedDescription))
+    }
+
+    @Test("A check waits until an update under way ends")
+    func doesNotCheckDuringAnUpdate() async throws {
+        let update = try testUpdate()
+        node.firmware = .transferring(update, 0.5)
+        await makeUpdater().check(node)
+        #expect(node.firmware == .transferring(update, 0.5))
+    }
+
+    // MARK: Installing
+
+    @Test("The light downloads the image from Lumen, installs it and reports the new version")
+    func installsAnUpdate() async throws {
+        let updater = makeUpdater()
+        let update = try testUpdate()
+        await updater.install(update, on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        #expect(node.firmware == .waitingForDevice(update))
+
+        let provider = updater.provider
+        let offer = try #require(
+            provider.offer(nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true))
+        #expect(node.firmware == .waitingForDevice(update))
+        try provider.beginTransfer(nodeID: 42, designator: offer.designator, offset: 0)
+        let first = try #require(provider.block(nodeID: 42, blockSize: 1024, blockIndex: 0, bytesToSkip: 0))
+        #expect(!first.isEOF)
+        guard case .transferring(update, let fraction) = node.firmware else {
+            Issue.record("Expected a transfer, got \(node.firmware)")
+            return
+        }
+        #expect(fraction > 0 && fraction < 1)
+
+        provider.endTransfer(nodeID: 42, error: nil)
+        #expect(node.firmware == .transferring(update, 1))
+        #expect(provider.shouldApply(nodeID: 42, newVersion: 2))
+        #expect(node.firmware == .installing(update))
+        provider.updateApplied(nodeID: 42, softwareVersion: 2)
+        #expect(node.firmware == .updated(update))
+
+        // The image is no longer offered, and its file is gone.
+        #expect(
+            provider.offer(nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true)
+                == nil)
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "42").path()))
+    }
+
+    @Test("A light that declines the image fails the update")
+    func failsWhenDeclined() async throws {
+        let updater = makeUpdater()
+        await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        // The light already runs the image's version, so Lumen offers it nothing.
+        _ = updater.provider.offer(
+            nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 2, supportsBDX: true)
+        #expect(node.firmware == .failed(FirmwareError.deviceDeclined.localizedDescription))
+    }
+
+    @Test("A transfer that stops fails the update with its reason")
+    func failsWhenTheTransferStops() async throws {
+        let updater = makeUpdater()
+        await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        let error = CocoaError(.fileReadUnknown)
+        updater.provider.endTransfer(nodeID: 42, error: error)
+        #expect(
+            node.firmware
+                == .failed(FirmwareError.transferFailed(error.localizedDescription).localizedDescription))
+    }
+
+    @Test("A light that restarts on an older version fails the update")
+    func failsOnAnOlderVersion() async throws {
+        let updater = makeUpdater()
+        await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        updater.provider.updateApplied(nodeID: 42, softwareVersion: 1)
+        #expect(node.firmware == .failed(FirmwareError.deviceDeclined.localizedDescription))
+    }
+
+    @Test("An image that doesn't match the ledger is never offered")
+    func refusesAMismatchedImage() async throws {
+        let updater = makeUpdater()
+        await updater.install(
+            try testUpdate(sha256: Data(count: 32)), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        #expect(node.firmware == .failed(FirmwareError.imageMismatch.localizedDescription))
+        #expect(
+            updater.provider.offer(
+                nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
+    }
+
+    @Test("An unreachable light fails the update when Lumen announces it")
+    func failsForAnUnreachableLight() async throws {
+        let unreachable = MatterNode(
+            nodeID: 42, connection: DemoHome.connection(for: DemoHome.lights[5], at: 1))
+        let updater = FirmwareUpdater(directory: directory) { $0 == 42 ? unreachable : nil }
+        await updater.install(
+            try testUpdate(), on: unreachable, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        guard case .failed = unreachable.firmware else {
+            Issue.record("Expected a failure, got \(unreachable.firmware)")
+            return
+        }
+    }
+
+    @Test("A light that never asks for the image fails the update in time", .timeLimit(.minutes(1)))
+    func failsWhenTheLightNeverAsks() async throws {
+        let updater = makeUpdater(timeout: .milliseconds(50))
+        await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        while node.firmware.isInProgress { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(node.firmware == .failed(FirmwareError.deviceDidNotAsk.localizedDescription))
+    }
+
+    @Test("A transfer under way outlasts the time to ask")
+    func keepsATransferPastTheTimeout() async throws {
+        let updater = makeUpdater(timeout: .milliseconds(50))
+        let update = try testUpdate()
+        await updater.install(update, on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        let provider = updater.provider
+        let offer = try #require(
+            provider.offer(nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true))
+        try provider.beginTransfer(nodeID: 42, designator: offer.designator, offset: 0)
+        _ = provider.block(nodeID: 42, blockSize: 1024, blockIndex: 0, bytesToSkip: 0)
+        try await Task.sleep(for: .milliseconds(200))
+        guard case .transferring(update, _) = node.firmware else {
+            Issue.record("Expected the transfer to go on, got \(node.firmware)")
+            return
+        }
+    }
+
+    @Test("Cancelling stops offering the image and removes it")
+    func cancels() async throws {
+        let updater = makeUpdater()
+        await updater.install(try testUpdate(), on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+        #expect(FileManager.default.fileExists(atPath: directory.appending(path: "42").path()))
+        updater.cancel(nodeID: 42)
+        #expect(
+            updater.provider.offer(
+                nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "42").path()))
+    }
+
+    @Test("Images left from an earlier launch are removed")
+    func removesLeftoverImages() throws {
+        let leftover = directory.appending(path: "7/old.ota")
+        try FileManager.default.createDirectory(
+            at: leftover.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1]).write(to: leftover)
+        _ = makeUpdater()
+        #expect(!FileManager.default.fileExists(atPath: directory.path()))
+    }
+}
 
 /// The OTA provider as Matter.framework calls it, with the requests that a light's OTA
 /// Requestor sends during an update.

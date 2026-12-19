@@ -90,7 +90,7 @@ build configuration="Debug" signed="false" strict="false": generate
         {{ if strict == "true" { "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES" } else { "" } }} \
         {{ if signed == "true" { "-allowProvisioningUpdates" } else { "CODE_SIGNING_ALLOWED=NO" } }} build
 
-# Build signed and open the app; --demo shows simulated lights (Debug only).
+# Build signed and open the app; --demo shows the sample lights instead of yours.
 [arg("demo", long, value="true", help="Start in demo mode with simulated lights")]
 [arg("language", long, short="l", pattern="([a-z]{2}(-[A-Za-z]+)?)?", help="App language, such as en or ru")]
 [group("build")]
@@ -314,7 +314,7 @@ localizations language="ru": generate
 [script]
 [working-directory("Packages/LumenKit")]
 docs site="":
-    # A Release build: the documentation describes what the app ships, without the demo.
+    # A Release build: the documentation describes what the app ships.
     xcodebuild docbuild -scheme LumenKit -configuration Release -destination 'generic/platform=macOS' \
         -derivedDataPath {{ quote(docs_data) }} -quiet OTHER_DOCC_FLAGS=--warnings-as-errors \
         DOCC_HOSTING_BASE_PATH={{ if site != "" { "Lumen" } else { "''" } }}

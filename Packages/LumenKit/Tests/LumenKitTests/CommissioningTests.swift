@@ -276,9 +276,7 @@ final class AddingLightTests {
     @Test("The system setup flow is offered where macOS supports it, but not in the demo")
     func offersSystemSetup() {
         #expect(stack.supportsSystemSetup == MatterAddDeviceRequest.isSupported)
-        #if DEBUG
-            #expect(!MatterStack.demo().supportsSystemSetup)
-        #endif
+        #expect(!MatterStack.demo().supportsSystemSetup)
     }
 }
 

@@ -135,85 +135,83 @@ struct LightMathEdgeTests {
 
 // MARK: - Lights
 
-#if DEBUG
-    @Suite("Lights at the edges")
-    @MainActor
-    struct LightEdgeTests {
-        private let connection = DemoHome.connection(for: DemoHome.lights[3], at: 3)
-        private let node: MatterNode
+@Suite("Lights at the edges")
+@MainActor
+struct LightEdgeTests {
+    private let connection = DemoHome.connection(for: DemoHome.lights[3], at: 3)
+    private let node: MatterNode
 
-        init() {
-            node = MatterNode(nodeID: 4, connection: connection)
-        }
+    init() {
+        node = MatterNode(nodeID: 4, connection: connection)
+    }
 
-        private var light: LightAccessory { node.lights[0] }
+    private var light: LightAccessory { node.lights[0] }
 
-        private func level(_ attribute: MTRAttributeIDType, _ value: UInt8) {
-            connection.write(DataValue.unsigned(value), endpoint: 1, cluster: .levelControlID, attribute: attribute)
-        }
+    private func level(_ attribute: MTRAttributeIDType, _ value: UInt8) {
+        connection.write(DataValue.unsigned(value), endpoint: 1, cluster: .levelControlID, attribute: attribute)
+    }
 
-        @Test("A device reporting a minimum level above its maximum gets the specification's range")
-        func ignoresAnInvertedLevelRange() {
-            level(.clusterLevelControlAttributeMinLevelID, 200)
-            level(.clusterLevelControlAttributeMaxLevelID, 100)
-            #expect(light.levelRange == LightMath.defaultLevelRange(lighting: true))
+    @Test("A device reporting a minimum level above its maximum gets the specification's range")
+    func ignoresAnInvertedLevelRange() {
+        level(.clusterLevelControlAttributeMinLevelID, 200)
+        level(.clusterLevelControlAttributeMaxLevelID, 100)
+        #expect(light.levelRange == LightMath.defaultLevelRange(lighting: true))
 
-            level(.clusterLevelControlAttributeMinLevelID, 10)
-            #expect(light.levelRange == 10...100)
-        }
+        level(.clusterLevelControlAttributeMinLevelID, 10)
+        #expect(light.levelRange == 10...100)
+    }
 
-        @Test("A blank custom name and a device without a name or product fall back to a generic name")
-        func fallsBackToAGenericName() {
-            light.customName = ""
-            #expect(light.name == "Floor Lamp")
+    @Test("A blank custom name and a device without a name or product fall back to a generic name")
+    func fallsBackToAGenericName() {
+        light.customName = ""
+        #expect(light.name == "Floor Lamp")
 
-            let unnamed = MatterNode(nodeID: 5, connection: SimulatedConnection(values: [:]))
-            #expect(unnamed.lights.isEmpty)
-            #expect(unnamed.nodeLabel == nil && unnamed.info.product == nil)
-        }
+        let unnamed = MatterNode(nodeID: 5, connection: SimulatedConnection(values: [:]))
+        #expect(unnamed.lights.isEmpty)
+        #expect(unnamed.nodeLabel == nil && unnamed.info.product == nil)
+    }
 
-        @Test("Identify and the power-on behavior do nothing on a light that lacks them")
-        func skipsWhatTheLightLacks() async throws {
-            let plug = MatterNode(nodeID: 6, connection: bridge())
-            let bulb = try #require(plug.lights.first { $0.endpoint == 3 })
-            #expect(!bulb.supportsIdentify)
-            await bulb.identify()
-            #expect(!bulb.isIdentifying)
+    @Test("Identify and the power-on behavior do nothing on a light that lacks them")
+    func skipsWhatTheLightLacks() async throws {
+        let plug = MatterNode(nodeID: 6, connection: bridge())
+        let bulb = try #require(plug.lights.first { $0.endpoint == 3 })
+        #expect(!bulb.supportsIdentify)
+        await bulb.identify()
+        #expect(!bulb.isIdentifying)
 
-            let strip = try #require(plug.lights.first { $0.endpoint == 2 })
-            #expect(!strip.supportsStartUpBehavior)
-            strip.setStartUpBehavior(.on)
-            #expect(strip.startUpBehavior == StartUpBehavior.previous)
-        }
+        let strip = try #require(plug.lights.first { $0.endpoint == 2 })
+        #expect(!strip.supportsStartUpBehavior)
+        strip.setStartUpBehavior(.on)
+        #expect(strip.startUpBehavior == StartUpBehavior.previous)
+    }
 
-        @Test("A light without Level Control is as bright as it goes")
-        func hasFullLevelWithoutLevelControl() throws {
-            let bridge = MatterNode(nodeID: 6, connection: bridge())
-            let bulb = try #require(bridge.lights.first { $0.endpoint == 3 })
-            #expect(bulb.level == bulb.levelRange.upperBound)
-        }
+    @Test("A light without Level Control is as bright as it goes")
+    func hasFullLevelWithoutLevelControl() throws {
+        let bridge = MatterNode(nodeID: 6, connection: bridge())
+        let bulb = try #require(bridge.lights.first { $0.endpoint == 3 })
+        #expect(bulb.level == bulb.levelRange.upperBound)
+    }
 
-        @Test("A device that reports a newer version than an available update is up to date")
-        func dropsAnUpdateTheDeviceAlreadyHas() throws {
-            let update = FirmwareUpdate(
-                vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 3, softwareVersionString: "3.0",
-                imageURL: URL(filePath: "/dev/null"), fileSize: nil, sha256: Data(count: 32), releaseNotesURL: nil)
-            node.firmware = .available(update)
-            connection.restart(on: 2, named: "2.0")
-            #expect(node.firmware == .available(update))
-            connection.restart(on: 4, named: "4.0")
-            #expect(node.firmware == .upToDate)
-        }
+    @Test("A device that reports a newer version than an available update is up to date")
+    func dropsAnUpdateTheDeviceAlreadyHas() throws {
+        let update = FirmwareUpdate(
+            vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 3, softwareVersionString: "3.0",
+            imageURL: URL(filePath: "/dev/null"), fileSize: nil, sha256: Data(count: 32), releaseNotesURL: nil)
+        node.firmware = .available(update)
+        connection.restart(on: 2, named: "2.0")
+        #expect(node.firmware == .available(update))
+        connection.restart(on: 4, named: "4.0")
+        #expect(node.firmware == .upToDate)
+    }
 
-        @Test("A node without an OTA Requestor can't be offered an update")
-        func needsAnOTARequestor() async {
-            let bridge = MatterNode(nodeID: 6, connection: bridge())
-            await #expect(throws: FirmwareError.deviceDidNotAsk) {
-                try await bridge.announceOTAProvider(providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-            }
+    @Test("A node without an OTA Requestor can't be offered an update")
+    func needsAnOTARequestor() async {
+        let bridge = MatterNode(nodeID: 6, connection: bridge())
+        await #expect(throws: FirmwareError.deviceDidNotAsk) {
+            try await bridge.announceOTAProvider(providerNodeID: 1, vendorID: FabricIdentity.vendorID)
         }
     }
-#endif
+}
 
 // MARK: - Firmware
 
@@ -264,27 +262,25 @@ struct FirmwareEdgeTests {
         #expect(try update(notes: "http://example.com/notes") != nil)
     }
 
-    #if DEBUG
-        @Test("An update under way isn't started again")
-        func doesntRestartAnUpdate() async throws {
-            let node = MatterNode(nodeID: 42, connection: DemoHome.connection(for: DemoHome.lights[1], at: 1))
-            let updater = FirmwareUpdater(directory: .temporaryDirectory.appending(path: "LumenKitTests-\(UUID())")) {
-                _ in node
-            }
-            let data = try Data(contentsOf: image)
-            let update = FirmwareUpdate(
-                vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 2, softwareVersionString: "2.0",
-                imageURL: image, fileSize: data.count, sha256: Data(SHA256.hash(data: data)), releaseNotesURL: nil)
-            node.firmware = .transferring(update, 0.5)
-
-            await updater.install(update, on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
-
-            #expect(node.firmware == .transferring(update, 0.5))
-            #expect(
-                updater.provider.offer(
-                    nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
+    @Test("An update under way isn't started again")
+    func doesntRestartAnUpdate() async throws {
+        let node = MatterNode(nodeID: 42, connection: DemoHome.connection(for: DemoHome.lights[1], at: 1))
+        let updater = FirmwareUpdater(directory: .temporaryDirectory.appending(path: "LumenKitTests-\(UUID())")) {
+            _ in node
         }
-    #endif
+        let data = try Data(contentsOf: image)
+        let update = FirmwareUpdate(
+            vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 2, softwareVersionString: "2.0",
+            imageURL: image, fileSize: data.count, sha256: Data(SHA256.hash(data: data)), releaseNotesURL: nil)
+        node.firmware = .transferring(update, 0.5)
+
+        await updater.install(update, on: node, providerNodeID: 1, vendorID: FabricIdentity.vendorID)
+
+        #expect(node.firmware == .transferring(update, 0.5))
+        #expect(
+            updater.provider.offer(
+                nodeID: 42, vendorID: 0xFFF1, productID: 0x8001, softwareVersion: 1, supportsBDX: true) == nil)
+    }
 }
 
 // MARK: - Commissioning
@@ -371,14 +367,12 @@ struct ResetTests {
         #expect(try state.storedFabric().fabricID != fabric)
     }
 
-    #if DEBUG
-        @Test("The demo has nothing to reset")
-        func keepsTheDemo() async {
-            let demo = MatterStack.demo()
-            await demo.resetEverything()
-            #expect(demo.lights.count == DemoHome.lights.count)
-        }
-    #endif
+    @Test("The demo has nothing to reset")
+    func keepsTheDemo() async {
+        let demo = MatterStack.demo()
+        await demo.resetEverything()
+        #expect(demo.lights.count == DemoHome.lights.count)
+    }
 
     /// A device that joins as soon as Lumen starts commissioning it.
     private final class ImmediateDevice: CommissioningOperation {

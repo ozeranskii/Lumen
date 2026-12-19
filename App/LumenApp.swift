@@ -25,7 +25,7 @@ struct LumenApp: App {
         .windowBackgroundDragBehavior(.enabled)
         .defaultSize(width: 1000, height: 660)
         .commands {
-            AppInfoCommands()
+            AppInfoCommands(isShowingSampleLights: appDelegate.stack.isDemo)
             SidebarCommands()
             LightCommands(stack: appDelegate.stack, appState: appDelegate.appState)
             LightSettingsCommands(appState: appDelegate.appState)
@@ -62,7 +62,7 @@ struct LumenApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let stack = DemoMode.isEnabled ? DemoMode.stack() : MatterStack()
+    let stack = DemoMode.stack()
     let appState = AppState()
 
     override init() {
@@ -84,12 +84,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         stack.start()
-        // The demo's made-up lights stay out of Siri's phrases and the person's snapshots.
+        // The sample lights stay out of Siri's phrases and the person's snapshots.
         guard !DemoMode.isEnabled else {
             Task { await DemoMode.showLightsInWidgets(of: stack) }
             return
         }
-        // A demo that didn't quit properly gives the widgets back.
+        // Sample lights that didn't quit properly give the widgets back.
         DemoMode.endWidgets()
         Task { await keepShortcutParametersCurrent() }
         Task { await WidgetSync.keepSnapshotsCurrent(of: stack) }

@@ -130,17 +130,15 @@ final class LightRemoteTests {
         #expect(nodes.commands.isEmpty)
     }
 
-    #if DEBUG
-        @Test("While the widget demo runs, commands change only its made-up lights")
-        func leavesLightsAloneInTheDemo() async throws {
-            let demo = context.demo.begin()
-            demo.store([lamp])
+    @Test("While the widget demo runs, commands change only its made-up lights")
+    func leavesLightsAloneInTheDemo() async throws {
+        let demo = context.demo.begin()
+        demo.store([lamp])
 
-            try await LightRemote.toggle(lamp.id, in: context)
+        try await LightRemote.toggle(lamp.id, in: context)
 
-            #expect(demo.snapshot(for: lamp.id)?.isOn == true)
-            #expect(try !snapshot(lamp.id).isOn)
-            #expect(nodes.commands.isEmpty)
-        }
-    #endif
+        #expect(demo.snapshot(for: lamp.id)?.isOn == true)
+        #expect(try !snapshot(lamp.id).isOn)
+        #expect(nodes.commands.isEmpty)
+    }
 }

@@ -2,8 +2,8 @@ import XCTest
 
 /// Runs the system accessibility audit on each of Lumen's main screens.
 ///
-/// The app starts in demo mode, so the audits see the same made-up lights every time and
-/// never touch a Matter fabric or real lights. Launch arguments set every preference the
+/// The app starts with its sample lights (demo mode), so the audits see the same made-up
+/// lights every time and never touch a Matter fabric or real lights. Launch arguments set every preference the
 /// tests depend on: they land in the argument domain, which isn't saved, so the tests
 /// leave the app's settings as they were.
 @MainActor
@@ -29,6 +29,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testAllLights() throws {
         launch()
+        // The sidebar says that the lights are samples and leads back to the person's own.
+        XCTAssertTrue(app.buttons["Exit Sample Lights"].waitForExistence(timeout: 5))
         try audit()
     }
 

@@ -1,54 +1,83 @@
+import AppKit
 import LumenKit
 import SwiftUI
 
-/// Lumen with made-up lights instead of the person's, for screenshots and demos.
+/// Lumen with sample lights instead of the person's, so anyone can try Lumen without
+/// Matter lights, and for screenshots and UI tests.
 ///
-/// Debug builds turn it on with the `-LumenDemo YES` launch argument, which lands in the
-/// user defaults' argument domain. Release builds don't contain it.
+/// The sample lights are made up and run on simulated connections (``DemoHome``): Lumen
+/// starts no Matter controller, so it doesn't reach the person's fabric, keychain items or
+/// lights, look up firmware in the Matter registry, or browse the network. Their order,
+/// rooms and settings live in a user defaults domain of their own, cleared at each launch.
+///
+/// Lumen picks its lights as it launches, so switching relaunches the app: Explore with
+/// Sample Lights opens a new instance with the `-LumenDemo YES` launch argument and quits
+/// this one, and Exit Sample Lights opens one without it. A launch argument lands in the
+/// user defaults' argument domain, which isn't saved, so sample lights end when Lumen quits
+/// and the next launch shows the person's lights again.
 enum DemoMode {
-    #if DEBUG
-        static let isEnabled = UserDefaults.standard.bool(forKey: "LumenDemo")
+    /// The launch argument, and user defaults key, that turns on the sample lights.
+    static let key = "LumenDemo"
 
+    /// A Boolean value that indicates whether this launch shows the sample lights.
+    static let isEnabled = UserDefaults.standard.bool(forKey: key)
+
+    #if DEBUG
         /// Whether demo mode also shows the menu bar panel in a window of its own, for
         /// screenshots: the `-LumenMenuBarPanel YES` launch argument. A crowded menu bar can
         /// hide the status item, and the system draws status items outside the app.
         static let showsMenuBarPanel = isEnabled && UserDefaults.standard.bool(forKey: "LumenMenuBarPanel")
-
-        @MainActor
-        static func stack() -> MatterStack { .demo() }
-
-        @MainActor
-        static func borderRouterBrowser() -> ThreadBorderRouterBrowser {
-            isEnabled ? .demo(networkName: DemoHome.threadNetworkName) : ThreadBorderRouterBrowser()
-        }
-
-        /// Shows the demo's lights in this build's widgets and controls, in a store of their
-        /// own, until the demo quits or ``DemoWidgets/duration`` passes.
-        @MainActor
-        static func showLightsInWidgets(of stack: MatterStack) async {
-            await WidgetSync.keepSnapshotsCurrent(of: stack, in: DemoWidgets().begin())
-        }
-
-        /// Ends a widget demo, so widgets and controls show the person's lights again.
-        @MainActor
-        static func endWidgets() {
-            if DemoWidgets().end() { WidgetSync.reload() }
-        }
-    #else
-        static let isEnabled = false
-
-        @MainActor
-        static func stack() -> MatterStack { MatterStack() }
-
-        @MainActor
-        static func borderRouterBrowser() -> ThreadBorderRouterBrowser { ThreadBorderRouterBrowser() }
-
-        @MainActor
-        static func showLightsInWidgets(of stack: MatterStack) async {}
-
-        @MainActor
-        static func endWidgets() {}
     #endif
+
+    @MainActor
+    static func stack() -> MatterStack { isEnabled ? .demo() : MatterStack() }
+
+    @MainActor
+    static func borderRouterBrowser() -> ThreadBorderRouterBrowser {
+        isEnabled ? .demo(networkName: DemoHome.threadNetworkName) : ThreadBorderRouterBrowser()
+    }
+
+    /// Shows the sample lights in widgets and controls, in a store of their own, for as
+    /// long as Lumen shows them; see ``DemoWidgets``.
+    @MainActor
+    static func showLightsInWidgets(of stack: MatterStack) async {
+        let demo = DemoWidgets()
+        let store = demo.begin()
+        await withDiscardingTaskGroup { group in
+            group.addTask { await demo.keepActive() }
+            group.addTask { await WidgetSync.keepSnapshotsCurrent(of: stack, in: store) }
+        }
+    }
+
+    /// Ends a widget demo, so widgets and controls show the person's lights again.
+    @MainActor
+    static func endWidgets() {
+        if DemoWidgets().end() { WidgetSync.reload() }
+    }
+
+    // MARK: - Switching
+
+    /// Relaunches Lumen with the sample lights, or with the person's lights when
+    /// `showingSampleLights` is `false`.
+    ///
+    /// The new instance starts before this one quits, which is safe: an instance with
+    /// sample lights runs no Matter controller, so the two never share the fabric. If the
+    /// new instance can't open, this one keeps running and reports the error.
+    @MainActor
+    static func relaunch(showingSampleLights: Bool) {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        configuration.arguments = showingSampleLights ? ["-\(key)", "YES"] : []
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            Task { @MainActor in
+                if let error {
+                    NSAlert(error: error).runModal()
+                } else {
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
 }
 
 #if DEBUG

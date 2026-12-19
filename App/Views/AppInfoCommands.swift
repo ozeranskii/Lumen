@@ -18,13 +18,16 @@ enum ProjectLinks {
     }
 }
 
-/// The About panel and the Help menu.
+/// The About panel and the Help menu, which also starts and ends the sample lights.
 ///
 /// The About panel is the standard one: macOS shows the name, icon, version, build and
 /// copyright from the Info.plist, and Lumen adds credits below them: where its source and
 /// license are, that it collects no data, the third-party material it includes, and that
 /// it isn't affiliated with the Connectivity Standards Alliance, whose trademark Matter is.
 struct AppInfoCommands: Commands {
+    /// Whether Lumen shows its sample lights instead of the person's.
+    let isShowingSampleLights: Bool
+
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Lumen") {
@@ -34,6 +37,12 @@ struct AppInfoCommands: Commands {
         CommandGroup(replacing: .help) {
             Button("Lumen Help") { NSWorkspace.shared.open(ProjectLinks.help) }
             Button("Release Notes") { NSWorkspace.shared.open(ProjectLinks.releaseNotes) }
+            Divider()
+            if isShowingSampleLights {
+                Button("Exit Sample Lights") { DemoMode.relaunch(showingSampleLights: false) }
+            } else {
+                Button("Explore with Sample Lights") { DemoMode.relaunch(showingSampleLights: true) }
+            }
             Divider()
             Button("Report an Issue…") { NSWorkspace.shared.open(ProjectLinks.newIssue) }
         }
