@@ -56,14 +56,21 @@ struct FirmwareCatalog: Sendable {
     }
 
     /// Fetches over an ephemeral session, which keeps no cookies or cache.
-    static let fetchFromNetwork: Fetch = { url in
-        var request = URLRequest(url: url, timeoutInterval: 20)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        do {
-            let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
-            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
-        } catch {
-            throw FirmwareError.registryUnavailable
+    static let fetchFromNetwork = fetch(with: URLSession(configuration: .ephemeral))
+
+    /// Returns a fetch that asks for JSON over the given session.
+    ///
+    /// - Throws: ``FirmwareError/registryUnavailable`` when the request fails.
+    static func fetch(with session: URLSession) -> Fetch {
+        { url in
+            var request = URLRequest(url: url, timeoutInterval: 20)
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            do {
+                let (data, response) = try await session.data(for: request)
+                return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+            } catch {
+                throw FirmwareError.registryUnavailable
+            }
         }
     }
 
