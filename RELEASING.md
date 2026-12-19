@@ -3,13 +3,15 @@
 <!-- "Developer ID Application" is the name of Apple's certificate type. -->
 <!-- vale Google.WordListCase["Application"] = NO -->
 
-Releases are cut by [release-please](https://github.com/googleapis/release-please): merging its pull request tags the version and publishes a GitHub release with the changelog. Without more setup, a release contains source code only.
+Releases are cut by [release-please](https://github.com/googleapis/release-please): merging its pull request tags the version and creates a GitHub release with the changelog. Without more setup, a release contains source code only.
+
+The repository's releases are [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): once published, a release's assets and tag can't change. So release-please creates each release as a **draft**, with its tag created right away (`draft` and `force-tag-creation` in `release-please-config.json`), and the release is published only after its assets are attached, as GitHub recommends.
 
 Once Developer ID signing is set up, the same release also carries a signed, notarized disk image built by GitHub Actions. This page is the one-time setup for that, the release flow, and the upkeep. It assumes a paid [Apple Developer Program](https://developer.apple.com/programs/) membership; a free Personal Team can't create Developer ID certificates.
 
 ## How a release flows
 
-1. Merging the release pull request runs the **Release** workflow (`.github/workflows/release.yml`). release-please tags `vX.Y.Z` and publishes the release.
+1. Merging the release pull request runs the **Release** workflow (`.github/workflows/release.yml`). release-please tags `vX.Y.Z` and creates the release as a draft.
 2. If the repository variable `DEVELOPER_ID_ENABLED` is `true`, the workflow's **Signed release** job calls `.github/workflows/sign-release.yml`. It's a job in the same workflow because a release that `GITHUB_TOKEN` publishes doesn't start other workflows ([GitHub docs](https://docs.github.com/en/actions/concepts/security/github_token)).
 3. That job runs in the `release` environment, the only place the signing secrets exist. On an `xcode-27` runner, with the newest stable Xcode, it:
    1. checks out the release scripts at the running commit and the app's source at the tag;
@@ -18,12 +20,12 @@ Once Developer ID signing is set up, the same release also carries a signed, not
    4. builds a signed `Lumen-X.Y.Z.dmg`, zips the debug symbols, and writes `SHA256SUMS` (`package.sh`);
    5. notarizes the disk image with an App Store Connect API key, staples the ticket, and checks it with Gatekeeper (`notarize.sh`);
    6. creates a [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for the disk image and the symbols;
-   7. uploads the assets and adds download and verification notes to the release (`publish.sh`);
+   7. uploads the assets, adds download and verification notes, and publishes the release (`publish.sh`);
    8. deletes the keychain and the generated signing settings, even when an earlier step failed.
 
-To rebuild an existing release, for example after renewing a certificate, run **Signed release** from the Actions tab on `main` and enter the tag. The assets are replaced.
+If the job fails, the release stays a draft that only maintainers see. Fix the cause, then run **Signed release** from the Actions tab on `main` and enter the tag; it replaces any assets on the draft and publishes it. A published release can't be rebuilt: release a new version instead.
 
-While `DEVELOPER_ID_ENABLED` isn't `true`, the signing job is skipped and the release notes explain how to build from source instead.
+While `DEVELOPER_ID_ENABLED` isn't `true`, the signing job is skipped, and the Release workflow adds notes on building from source and publishes the release itself.
 
 ## One-time setup
 
