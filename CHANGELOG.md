@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/ozeranskii/Lumen/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+
+### Features
+
+* show firmware updates in the demo ([#19](https://github.com/ozeranskii/Lumen/issues/19)) ([e2b9a6f](https://github.com/ozeranskii/Lumen/commit/e2b9a6fba379bb0694d24186df88158dbf48f903))
+
+
+### Bug Fixes
+
+* read numbers the same in every locale and ignore late commissioning answers ([#26](https://github.com/ozeranskii/Lumen/issues/26)) ([b5a551c](https://github.com/ozeranskii/Lumen/commit/b5a551c9ac321e5528231a4f3eb6182371fb648f))
+
 ## [1.1.0](https://github.com/ozeranskii/Lumen/compare/v1.0.0...v1.1.0) (2026-12-18)
 
 
