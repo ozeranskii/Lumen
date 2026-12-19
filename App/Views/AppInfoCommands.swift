@@ -7,7 +7,7 @@ enum ProjectLinks {
     static let help = repository.appending(path: "blob/main/README.md")
     static let license = repository.appending(path: "blob/main/LICENSE")
     static let thirdPartyNotices = repository.appending(path: "blob/main/THIRD_PARTY_NOTICES.md")
-    static let privacy = URL(string: "https://github.com/ozeranskii/Lumen#privacy-and-security")!
+    static let privacy = repository.appending(path: "blob/main/PRIVACY.md")
     static let newIssue = URL(string: "https://github.com/ozeranskii/Lumen/issues/new/choose")!
 
     /// The release notes of the running version.
