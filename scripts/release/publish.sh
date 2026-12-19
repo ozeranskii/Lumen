@@ -12,6 +12,11 @@ dist="${2:?usage: publish.sh <tag> <dist directory>}"
 version="${tag#v}"
 marker="## Verifying the download"
 
+# Releases are immutable once published, so the assets go onto the draft that
+# release-please creates, and the release is published only after they're all there.
+[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true ] ||
+    { echo "$tag is already published; an immutable release can't take new assets. Release a new version instead." >&2; exit 1; }
+
 shopt -s nullglob
 assets=("$dist"/*.dmg "$dist"/*.zip "$dist"/SHA256SUMS)
 # --clobber lets a rebuild replace the assets of the same release.
@@ -36,3 +41,6 @@ spctl --assess --type open --context context:primary-signature --verbose=2 Lumen
 NOTES
     gh release edit "$tag" --notes-file "$dist/notes.md"
 fi
+
+gh release edit "$tag" --draft=false
+echo "Published $tag."

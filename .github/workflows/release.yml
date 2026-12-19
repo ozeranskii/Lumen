@@ -29,7 +29,10 @@ jobs:
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: release
       # Until Developer ID signing is set up (RELEASING.md), releases carry source only.
-      - name: Add build instructions to the release notes
+      # release-please creates the release as a draft (release-please-config.json), because
+      # an immutable release takes no assets once published. Without signing there are no
+      # assets to add, so this publishes it right away.
+      - name: Add build instructions and publish the release
         if: steps.release.outputs.release_created == 'true' && vars.DEVELOPER_ID_ENABLED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,7 +49,7 @@ jobs:
           Lumen is distributed as source. Download the source code below, or check out this tag, and build it with Xcode, signed with your own Apple ID; a free Personal Team is enough. See [Building from source]($REPOSITORY_URL#building-from-source).
           NOTES
           } > notes.md
-          gh release edit "$TAG" --notes-file notes.md
+          gh release edit "$TAG" --notes-file notes.md --draft=false
 
   # Signs, notarizes and attaches the app once Developer ID signing is set up; skipped
   # until then. A dependent job, because a release that GITHUB_TOKEN publishes doesn't
