@@ -39,13 +39,17 @@ reviews:
     Lower risk: documentation, translations, the demo, and tests that only add coverage.
   security_risk_instructions: |
     Lumen is a macOS app with no server: it talks to lights on the local network over
-    Matter, which authenticates and encrypts every session. Its fabric's root and
-    operational keys live in the data protection keychain. The only internet requests
+    Matter, which authenticates and encrypts every session. Its fabric's keys live in
+    the Secure Enclave where the Mac has one, otherwise in the data protection keychain. The only internet requests
     are to the CSA Distributed Compliance Ledger, for firmware update metadata, and to
     the firmware image URL that the ledger lists; an image is installed only after its
-    SHA-256, and its size when listed, match the ledger's. Device attestation trusts only the PAA
-    certificates bundled in LumenKit. The app is sandboxed; changes that widen its
-    entitlements, its network requests or its trust store are high risk.
+    SHA-256, and its size when listed, match the ledger's. Device attestation trusts the PAA
+    certificates bundled in LumenKit, with two exceptions: debug builds launched for the
+    emulated devices also trust the development roots that the launch arguments name,
+    and Settings' Allow Unverified Devices, off by default, lets commissioning continue
+    after attestation fails, for every device. The app is sandboxed; changes
+    that widen its entitlements, its network requests, its trust store or these
+    exceptions are high risk.
 
   auto_review:
     enabled: true
