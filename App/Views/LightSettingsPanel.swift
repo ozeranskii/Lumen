@@ -9,7 +9,7 @@ struct LightSettingsPanel: View {
     let light: LightAccessory
 
     @State private var name = ""
-    @State private var showsDiagnostics = false
+    @State private var showsDiagnostics = DemoMode.opensDiagnostics
     @FocusState private var nameFocused: Bool
 
     var body: some View {

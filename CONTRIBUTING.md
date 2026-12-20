@@ -147,19 +147,18 @@ The menu bar panel's status item is drawn by the system, which can also hide it 
 
 To make the images again:
 
-1. Build the app in Debug and open it in demo mode, in English, with the menu bar panel window:
+1. Build the app in Debug and open it in demo mode with the menu bar panel window, on the screen to capture: in English, or `ru` for the App Store's Russian page. A screen opens the main window at 1320 × 860 points, so on a Retina display the overview fits without scrolling. `-LumenDemoScreen`, in Debug builds only, opens it:
 
    ```sh
-   just screenshots-app
+   just screenshots-app en light
    ```
 
-2. Resize the main window to 1320 × 860 points on a Retina display, so the overview fits without scrolling.
-3. Go to each screen and capture it. `just screenshot` keeps the system window shadow and saves the PNG file in the user's cache directory, or in `LUMEN_SCREENSHOTS` if that's set. The main window should be the active one, except for `menu-bar`:
+2. Capture it. `just screenshot` keeps the system window shadow and saves the PNG file in the user's cache directory, or in `LUMEN_SCREENSHOTS` if that's set. Quit the app before you open the next screen:
 
    | Name | Screen |
    | --- | --- |
    | `overview` | All Lights |
-   | `menu-bar` | The **Menu Bar Panel** window |
+   | `menu-bar` | The **Menu Bar Panel** window, open beside any screen |
    | `light` | Hallway, with Light Settings open |
    | `lamp` | Desk Lamp, with Light Settings closed |
    | `diagnostics` | Hallway's diagnostics |
@@ -169,7 +168,7 @@ To make the images again:
    | `widget-scenes` | The Scenes widget on the desktop |
 
    ```sh
-   just screenshot overview
+   just screenshot light
    ```
 
    The widget screenshots need the three widgets on the desktop: choose **Edit Widgets** from the desktop's shortcut menu and add Lumen's Light widget in both sizes and its Scenes widget. While the demo runs, any Lumen widget you already have shows the demo's lights, and the widget gallery offers them too; don't pick a demo light in a widget you keep, because it disappears when the demo ends.
@@ -180,7 +179,7 @@ To make the images again:
    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /path/to/Lumen.app
    ```
 
-4. Compose the README images in `docs/images`, with `widgets.png` once all three widget screenshots exist, and draw the app icon from the build, then check every image for anything that isn't demo data:
+3. Compose the README images in `docs/images`, with `widgets.png` once all three widget screenshots exist, and draw the app icon from the build, then check every image for anything that isn't demo data:
 
    ```sh
    just screenshots
@@ -188,7 +187,7 @@ To make the images again:
 
    The script behind it, `scripts/screenshots/screenshots.swift`, writes lossless PNG files with the sRGB profile and no other metadata, at the captures' Retina resolution, and oxipng then recompresses them without changing a pixel.
 
-The website's overview is a recording of demo mode instead: the window of all lights as scenes change them together. `-LumenDemoTour YES`, in Debug builds only, opens the window at a fixed size and applies five scenes to every light in turn, one every three seconds, so the lights repeat every 15 seconds. `just tour-video` builds the app, opens it that way, and records 15 seconds of its window with ScreenCaptureKit, without the pointer, so the video loops without a seam. ffmpeg then writes it to `site/assets` in AV1 and in H.264, with a poster of its first frame.
+The website's overview is a recording of demo mode instead: the window of all lights as scenes change them together. `-LumenDemoTour YES`, in Debug builds only, opens the window at a fixed size and applies five scenes to every light in turn, one every three seconds, so the lights repeat every 15 seconds. `just tour-video` builds the app, opens it that way, and records 15 seconds of its window with ScreenCaptureKit, without the pointer, so the video loops without a seam. ffmpeg then writes it to `site/assets` in AV1 and in H.264, with a poster of its first frame. `just tour-video ru` records the Russian page's video, in files named `tour-ru`.
 
 ## Commits and pull requests
 

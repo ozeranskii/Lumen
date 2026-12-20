@@ -96,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await DemoMode.showLightsInWidgets(of: stack) }
             #if DEBUG
                 if DemoMode.takesTour { Task { await DemoMode.takeTour(of: stack) } }
+                if let screen = DemoMode.screen { DemoMode.open(screen, in: appState, of: stack) }
             #endif
             return
         }

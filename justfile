@@ -379,11 +379,15 @@ site-preview:
     echo "Serving Lumen's website at http://127.0.0.1:8000; press Control-C to stop."
     python3 -m http.server 8000 --bind 127.0.0.1 --directory "$site"
 
-# Build and open the demo app for screenshots: English, with the menu bar panel in a window.
+# Build and open the demo app for screenshots, with the menu bar panel in a window and, if
+# given, a screen open in a window of the screenshots' size.
+[arg("language", pattern="en|ru", help="The app's language: en or ru")]
+[arg("screen", pattern="(overview|light|lamp|diagnostics|add-light)?", help="The screen to open, as `just screenshot` names it")]
 [group("docs")]
-screenshots-app: (build "Debug" "true")
-    open -n -a {{ quote(debug_app) }} --args \
-        -LumenDemo YES -LumenMenuBarPanel YES -AppleLanguages '(en)' -AppleLocale en_US
+screenshots-app language="en" screen="": (build "Debug" "true")
+    open -n -a {{ quote(debug_app) }} --args -LumenDemo YES -LumenMenuBarPanel YES \
+        -AppleLanguages '({{ language }})' -AppleLocale {{ if language == "ru" { "ru_RU" } else { "en_US" } }} \
+        {{ if screen == "" { "" } else { "-LumenDemoScreen " + screen + " -showsLightInspector " + if screen =~ "light|diagnostics" { "YES" } else { "NO" } } }}
 
 # Capture a window of the demo app, with its system shadow, or a desktop widget, for the README.
 [arg("name", pattern="overview|menu-bar|light|lamp|diagnostics|add-light|widget-light|widget-light-medium|widget-scenes", help="The screen or desktop widget to capture, as CONTRIBUTING lists them")]
@@ -407,12 +411,19 @@ screenshot name:
 # Record the website's video: the demo app's window as its lights go through the scenes
 # (-LumenDemoTour), encoded into site/assets as AV1 and H.264 with a poster of its first
 # frame. The tour repeats every 15 seconds, so a 15-second recording loops without a seam.
+[arg("language", pattern="en|ru", help="The app's language: en, or ru for site/ru's video, with -ru in its file names")]
 [group("docs")]
 [script]
-tour-video: (build "Debug" "true")
+tour-video language="en": (build "Debug" "true")
     binary={{ quote(debug_app / "Contents/MacOS/Lumen") }}
-    open -n -a {{ quote(debug_app) }} --args \
-        -LumenDemo YES -LumenDemoTour YES -AppleLanguages '(en)' -AppleLocale en_US
+    suffix={{ if language == "en" { "" } else { "-" + language } }}
+    # The recording finds the window by the newest process, so it must be the one this opens.
+    if pgrep -f "$binary" >/dev/null; then
+        echo "The demo app is already running; quit it first, so the video shows this language." >&2
+        exit 1
+    fi
+    open -n -a {{ quote(debug_app) }} --args -LumenDemo YES -LumenDemoTour YES \
+        -AppleLanguages '({{ language }})' -AppleLocale {{ if language == "ru" { "ru_RU" } else { "en_US" } }}
     for _ in $(seq 40); do
         pid="$(pgrep -nf "$binary")" && id="$(swift scripts/screenshots/screenshots.swift window "$pid" 2>/dev/null)" && break
         sleep 0.5
@@ -422,19 +433,19 @@ tour-video: (build "Debug" "true")
     # The first scene comes after 3 seconds; from then on, the lights repeat.
     sleep 5
     mkdir -p {{ quote(screenshots_dir) }}
-    raw={{ quote(screenshots_dir / "tour.mov") }}
+    raw={{ quote(screenshots_dir) }}/tour$suffix.mov
     # The video skips the recording's first second, while the window settles.
     swift scripts/screenshots/screenshots.swift record "$id" 16.5 "$raw"
     filters="trim=start=1:duration=15,setpts=PTS-STARTPTS,fps=30,scale=1600:-2:flags=lanczos,format=yuv420p"
     tags=(-color_primaries bt709 -color_trc bt709 -colorspace bt709 -an -movflags +faststart)
     {{ ffmpeg }} -loglevel error -y -i "$raw" -vf "$filters" -c:v libsvtav1 -crf 40 -preset 4 -g 300 \
-        "${tags[@]}" site/assets/tour-av1.mp4
+        "${tags[@]}" site/assets/tour$suffix-av1.mp4
     {{ ffmpeg }} -loglevel error -y -i "$raw" -vf "$filters" -c:v libx264 -crf 27 -preset veryslow \
-        -profile:v high "${tags[@]}" site/assets/tour-h264.mp4
+        -profile:v high "${tags[@]}" site/assets/tour$suffix-h264.mp4
     poster="$(mktemp -d)/poster.png"
-    {{ ffmpeg }} -loglevel error -y -i site/assets/tour-h264.mp4 -frames:v 1 "$poster"
-    sips -s format avif -s formatOptions 60 "$poster" --out site/assets/tour.avif >/dev/null
-    ls -l site/assets/tour-av1.mp4 site/assets/tour-h264.mp4 site/assets/tour.avif
+    {{ ffmpeg }} -loglevel error -y -i site/assets/tour$suffix-h264.mp4 -frames:v 1 "$poster"
+    sips -s format avif -s formatOptions 60 "$poster" --out site/assets/tour$suffix.avif >/dev/null
+    ls -l site/assets/tour$suffix-av1.mp4 site/assets/tour$suffix-h264.mp4 site/assets/tour$suffix.avif
 
 # Compose the README images in docs/images from the captures, draw the app icon, and
 # recompress them without changing a pixel.

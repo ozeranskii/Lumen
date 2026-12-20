@@ -40,6 +40,43 @@ enum DemoMode {
         /// How long the tour shows each scene.
         static let tourInterval = Duration.seconds(3)
 
+        /// A screen that demo mode opens at launch, for screenshots: the
+        /// `-LumenDemoScreen` launch argument, named as `just screenshot` names its captures.
+        enum Screen: String {
+            /// All lights.
+            case overview
+            /// The first color light that responds: Hallway.
+            case light
+            /// The first tunable white light: Desk Lamp.
+            case lamp
+            /// The color light's diagnostics, over its light settings.
+            case diagnostics
+            /// The add light sheet, over all lights.
+            case addLight = "add-light"
+        }
+
+        /// The screen this launch opens, if any.
+        static let screen =
+            isEnabled ? UserDefaults.standard.string(forKey: "LumenDemoScreen").flatMap(Screen.init) : nil
+
+        /// Opens ``screen``. The launch argument `-showsLightInspector` shows or hides the
+        /// light settings, without changing the setting.
+        @MainActor
+        static func open(_ screen: Screen, in appState: AppState, of stack: MatterStack) {
+            let light: LightAccessory? =
+                switch screen {
+                case .overview, .addLight: nil
+                case .light, .diagnostics:
+                    stack.lights.first { $0.isReachable && $0.capabilities.contains(.hueSaturation) }
+                case .lamp:
+                    stack.lights.first {
+                        $0.capabilities.contains(.colorTemperature) && !$0.capabilities.contains(.hueSaturation)
+                    }
+                }
+            if let light { appState.selection = .light(light.id) }
+            appState.isEnteringSetupCode = screen == .addLight
+        }
+
         /// Applies ``tourScenes`` to every light in turn until Lumen quits.
         @MainActor
         static func takeTour(of stack: MatterStack) async {
@@ -52,22 +89,33 @@ enum DemoMode {
         }
     #endif
 
-    /// Whether windows open where they were: not for the tour, so its window always opens
-    /// at ``windowSize``.
+    /// Whether windows open where they were: not for the tour or a screenshot, so their
+    /// window always opens at ``windowSize``.
     static var restoresWindows: Bool {
         #if DEBUG
-            if takesTour { return false }
+            if takesTour || screen != nil { return false }
         #endif
         return true
     }
 
     /// The main window's first size: larger for the tour, so its recording shows every
-    /// sample light.
+    /// sample light, and for screenshots, so the overview fits without scrolling.
     static var windowSize: CGSize {
         #if DEBUG
             if takesTour { return CGSize(width: 1180, height: 860) }
+            if screen != nil { return CGSize(width: 1320, height: 860) }
         #endif
         return CGSize(width: 1000, height: 660)
+    }
+
+    /// Whether a light's settings open with its diagnostics shown: for the
+    /// diagnostics screenshot only.
+    static var opensDiagnostics: Bool {
+        #if DEBUG
+            return screen == .diagnostics
+        #else
+            return false
+        #endif
     }
 
     @MainActor
