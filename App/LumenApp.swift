@@ -43,8 +43,9 @@ struct LumenApp: App {
         .menuBarExtraStyle(.window)
 
         #if DEBUG
-            // Demo mode's stand-in for the menu bar panel, for screenshots.
-            Window("Menu Bar Panel", id: WindowID.menuBarPanel) {
+            // Demo mode's stand-in for the menu bar panel, for screenshots. Its title isn't
+            // translated: `just screenshot` and the UI tests find the window by it.
+            Window(Text(verbatim: "Menu Bar Panel"), id: WindowID.menuBarPanel) {
                 MenuBarContent()
                     .environment(appDelegate.stack)
                     .environment(appDelegate.appState)
