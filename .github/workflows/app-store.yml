@@ -101,7 +101,10 @@ jobs:
           MAC_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERTIFICATE_PASSWORD }}
           MAC_APP_STORE_PROFILES: ${{ secrets.MAC_APP_STORE_PROFILES }}
         run: scripts/release/install-signing.sh app-store
+      # The Mac App Store variant, without Sparkle: the store updates the app.
       - name: Archive
+        env:
+          SCHEME: LumenAppStore
         run: scripts/release/archive.sh "$RUNNER_TEMP/build"
       # Exports the installer package locally and verifies its signatures, entitlements
       # and profiles before anything is sent to Apple.

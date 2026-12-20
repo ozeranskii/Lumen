@@ -131,7 +131,7 @@ The export keeps Lumen's own build number, the number of commits up to the tag (
 
 `archive.sh` makes one archive and `export.sh` exports it for the channel that its export options name, so the Developer ID build (`build.sh`) and the App Store build share the same steps. To check a Mac App Store package locally without uploading it, run `just export-app-store`: it archives with your team from `Config/Signing.local.xcconfig`, lets Xcode pick or create your distribution certificates and profiles, and runs the same checks on `Lumen.pkg`.
 
-Mac App Store apps get their updates from the store only ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#software-requirements) 2.4.5), so the store's build must leave out Sparkle, which the Developer ID build embeds. `export.sh` refuses a store package that includes it; a store build without Sparkle isn't set up yet.
+Mac App Store apps get their updates from the store only ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#software-requirements) 2.4.5), so the store's build leaves out Sparkle, which the Developer ID build embeds. `project.yml` defines both from one template: the `Lumen` target, with Sparkle, its Info.plist keys and its Mach service exception, and the `LumenAppStore` target, without any of them, whose code has no update controls (`#if canImport(Sparkle)` in `SoftwareUpdater.swift`). The workflow and `just export-app-store` archive `LumenAppStore` (`SCHEME` for `archive.sh`), CI builds it with every pull request (`just build --app-store`), and `export.sh` refuses a store package that includes Sparkle. A tag from before this split has no `LumenAppStore` scheme, so the store can take only releases after 2.3.0.
 
 ### One-time setup
 

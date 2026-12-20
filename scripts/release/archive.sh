@@ -7,6 +7,8 @@
 #   Extra build settings go to xcodebuild, such as CODE_SIGNING_ALLOWED=NO to check the
 #   archive step without a signing identity.
 # Environment:
+#   SCHEME          optional; Lumen, the Developer ID build, by default, or LumenAppStore,
+#                   the Mac App Store variant without Sparkle (project.yml)
 #   SOURCE_DIR      optional; the checkout to build, if not this script's own
 #   DERIVED_DATA    optional; xcodebuild's derived data directory, if not its default
 #   CODE_SIGN_STYLE optional; Manual by default. project.yml sets Automatic at the project
@@ -23,6 +25,7 @@ source_dir="${SOURCE_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 output="$(mkdir -p "$output" && cd "$output" && pwd)"
 archive="$output/Lumen.xcarchive"
 style="${CODE_SIGN_STYLE:-Manual}"
+scheme="${SCHEME:-Lumen}"
 
 options=()
 [ -n "${DERIVED_DATA:-}" ] && options+=(-derivedDataPath "$DERIVED_DATA")
@@ -39,7 +42,7 @@ rm -rf "$archive"
 # so that it reaches the LumenKit package too; see project.yml.
 xcodebuild archive \
     -project Lumen.xcodeproj \
-    -scheme Lumen \
+    -scheme "$scheme" \
     -configuration Release \
     -destination 'generic/platform=macOS' \
     -archivePath "$archive" \
@@ -49,4 +52,4 @@ xcodebuild archive \
     ENABLE_POINTER_AUTHENTICATION=YES \
     CODE_SIGN_STYLE="$style" \
     "$@"
-echo "Archived build $build_number to $archive."
+echo "Archived $scheme build $build_number to $archive."

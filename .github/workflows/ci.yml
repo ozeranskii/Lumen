@@ -107,6 +107,14 @@ jobs:
         run: |
           scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
           scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # Sparkle, which XcodeGen's preGenCommand (scripts/sparkle.sh) builds from source and
+      # rebuilds when its version or Xcode changes. The signing workflows don't cache it,
+      # so what they ship never comes from a cache.
+      - name: Cache Sparkle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Vendor/Sparkle
+          key: sparkle-${{ runner.os }}-${{ runner.arch }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('scripts/sparkle.sh') }}
       - name: Toolchain
         run: xcodebuild -version
       # CI has no signing identity; a free Personal Team can't sign on a server anyway.
@@ -115,6 +123,10 @@ jobs:
         env:
           LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
         run: just build --strict
+      - name: App unit tests
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just test-app
       - name: Install Periphery
         run: scripts/ci/install-periphery.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
       # Scans the index store of the build above (the recipe's build step is a no-op now),
@@ -125,7 +137,8 @@ jobs:
         run: just lint-unused
 
   # The Release configuration with the Xcode that signed releases ship with, so code that
-  # only Release compiles, outside #if DEBUG, is checked before a release is tagged.
+  # only Release compiles, outside #if DEBUG, is checked before a release is tagged, in
+  # both variants: the Developer ID build and the Mac App Store build without Sparkle.
   release-build:
     name: Release build
     needs: changes
@@ -142,12 +155,24 @@ jobs:
         run: |
           scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
           scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # Sparkle, which XcodeGen's preGenCommand (scripts/sparkle.sh) builds from source and
+      # rebuilds when its version or Xcode changes. The signing workflows don't cache it,
+      # so what they ship never comes from a cache.
+      - name: Cache Sparkle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Vendor/Sparkle
+          key: sparkle-${{ runner.os }}-${{ runner.arch }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('scripts/sparkle.sh') }}
       - name: Toolchain
         run: xcodebuild -version
       - name: Build Release
         env:
           LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
         run: just build --configuration Release --strict
+      - name: Build the Mac App Store variant
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just build --configuration Release --strict --app-store
 
   accessibility:
     name: Accessibility audits
@@ -167,6 +192,14 @@ jobs:
         run: |
           scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
           scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # Sparkle, which XcodeGen's preGenCommand (scripts/sparkle.sh) builds from source and
+      # rebuilds when its version or Xcode changes. The signing workflows don't cache it,
+      # so what they ship never comes from a cache.
+      - name: Cache Sparkle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Vendor/Sparkle
+          key: sparkle-${{ runner.os }}-${{ runner.arch }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('scripts/sparkle.sh') }}
       # The UI tests build Lumen ad hoc (Config/UITesting.xcconfig) and run it in demo
       # mode, so they need no signing identity and touch no Matter network.
       - name: Audit each screen

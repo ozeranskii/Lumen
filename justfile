@@ -10,7 +10,9 @@ set script-interpreter := ["bash", "-euo", "pipefail"]
 
 project := "Lumen.xcodeproj"
 scheme := "Lumen"
-swift_sources := "App Extension Widgets Shared Packages UITests"
+# The Mac App Store variant of the app (project.yml).
+app_store_scheme := "LumenAppStore"
+swift_sources := "App AppTests Extension Widgets Shared Packages UITests"
 
 # Build products stay out of the tree, in the user's cache directory, unless overridden.
 derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "DerivedData")
@@ -75,14 +77,16 @@ generate:
     {{ xcodegen }} generate --quiet
 
 # Build the app for this Mac, or universal with --configuration Release. Unsigned by
-# default; --signed uses Config/Signing.local.xcconfig.
+# default; --signed uses Config/Signing.local.xcconfig. --app-store builds the Mac App
+# Store variant, which has no Sparkle.
 [arg("signed", long, value="true", help="Sign with your team from Config/Signing.local.xcconfig")]
 [arg("strict", long, value="true", help="Fail on any compiler warning, as CI does")]
+[arg("app_store", long="app-store", value="true", help="Build the Mac App Store variant, without Sparkle")]
 [arg("configuration", long, short="c", pattern="Debug|Release", help="Build configuration")]
 [group("build")]
-build configuration="Debug" signed="false" strict="false": generate
+build configuration="Debug" signed="false" strict="false" app_store="false": generate
     @{{ if signed == "true" { if path_exists("Config/Signing.local.xcconfig") == "true" { "true" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } } else { "true" } }}
-    xcodebuild -project {{ project }} -scheme {{ scheme }} \
+    xcodebuild -project {{ project }} -scheme {{ if app_store == "true" { app_store_scheme } else { scheme } }} \
         -destination {{ if configuration == "Release" { "'generic/platform=macOS'" } else { "'platform=macOS,arch=" + host_arch + "'" } }} \
         -configuration {{ configuration }} -derivedDataPath {{ quote(derived_data) }} \
         CURRENT_PROJECT_VERSION={{ build_number }} -quiet \
@@ -136,7 +140,7 @@ export-app-store:
     plutil -replace signingStyle -string automatic "$options"
     plutil -remove signingCertificate "$options"
     plutil -remove installerSigningCertificate "$options"
-    DERIVED_DATA={{ quote(derived_data) }} CODE_SIGN_STYLE=Automatic scripts/release/archive.sh "$out"
+    DERIVED_DATA={{ quote(derived_data) }} CODE_SIGN_STYLE=Automatic SCHEME={{ app_store_scheme }} scripts/release/archive.sh "$out"
     EXPORT_OPTIONS="$options" scripts/release/export.sh "$out"
     echo "{{ style("green") }}$out/app-store/Lumen.pkg{{ NORMAL }}"
 
@@ -148,6 +152,13 @@ export-app-store:
 test filter="" coverage="false":
     swift test {{ if coverage == "true" { "--enable-code-coverage" } else { "" } }} \
         {{ if filter != "" { "--filter " + quote(filter) } else { "" } }}
+
+# Run the app's unit tests (AppTests), which need no app or signing identity.
+[group("test")]
+test-app: generate
+    xcodebuild test -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
+        -xcconfig Config/UITesting.xcconfig -derivedDataPath {{ quote(ui_test_data) }} \
+        -only-testing:LumenTests
 
 # Report LumenKit's line coverage, per file and in total, from `just test --coverage`.
 [arg("lcov", long, help="Also write the coverage of LumenKit's sources to this LCOV file, as for Codecov")]
