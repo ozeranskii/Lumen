@@ -36,7 +36,9 @@ if (demo) {
   const brightnessOutput = demo.querySelector('[data-output="brightness"]');
   const temperatureOutput = demo.querySelector('[data-output="temperature"]');
   const scenes = [...demo.querySelectorAll("[data-scene]")];
-  const number = new Intl.NumberFormat("en-US");
+  // Numbers follow the page's language: 2,700 K and 40% in English, 2 700 K and 40 % in Russian.
+  const number = new Intl.NumberFormat(root.lang);
+  const percent = new Intl.NumberFormat(root.lang, { style: "percent" });
 
   // The state of the light. A color scene sets a hue and saturation; moving the color
   // temperature slider goes back to white light, as in the app.
@@ -69,8 +71,9 @@ if (demo) {
     power.setAttribute("aria-pressed", String(light.on));
     brightness.value = light.level;
     brightness.style.setProperty("--fill", `${((light.level - 1) / 99) * 100}%`);
-    brightness.setAttribute("aria-valuetext", `${light.level}%`);
-    brightnessOutput.value = `${light.level}%`;
+    const levelText = percent.format(light.level / 100);
+    brightness.setAttribute("aria-valuetext", levelText);
+    brightnessOutput.value = levelText;
     temperature.value = light.kelvin;
     const kelvinText = `${number.format(light.kelvin)} K`;
     temperature.setAttribute("aria-valuetext", kelvinText);

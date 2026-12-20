@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Lumen: управление лампами Matter с Mac</title>
+<meta name="description" content="Lumen&nbsp;— бесплатное приложение для Mac с открытым кодом. Оно управляет лампами Matter напрямую по Thread или Wi‑Fi вместе с Apple Home, без приложения производителя, учётной записи и облака.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0c0f">
+<link rel="canonical" href="https://lumen.ozeranskii.dev/ru/">
+<link rel="alternate" hreflang="en" href="https://lumen.ozeranskii.dev/">
+<link rel="alternate" hreflang="ru" href="https://lumen.ozeranskii.dev/ru/">
+<link rel="alternate" hreflang="x-default" href="https://lumen.ozeranskii.dev/">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../assets/lumen.css">
+<script src="../assets/lumen.js" defer></script>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lumen.ozeranskii.dev/ru/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Lumen: управление лампами Matter с Mac">
+<meta property="og:description" content="Бесплатное приложение для Mac с открытым кодом для ламп Matter по Thread или Wi‑Fi, вместе с Apple Home.">
+<meta property="og:image" content="https://lumen.ozeranskii.dev/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Окно Lumen с шестью лампами по комнатам и панель Lumen в строке меню">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://lumen.ozeranskii.dev/ru/#page",
+      "url": "https://lumen.ozeranskii.dev/ru/",
+      "name": "Lumen: управление лампами Matter с Mac",
+      "inLanguage": "ru",
+      "isPartOf": { "@id": "https://lumen.ozeranskii.dev/#website" },
+      "about": { "@id": "https://lumen.ozeranskii.dev/ru/#app" }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://lumen.ozeranskii.dev/ru/#app",
+      "name": "Lumen",
+      "description": "Бесплатное приложение для Mac с открытым кодом. Управляет лампами Matter напрямую по Thread, Wi‑Fi или Ethernet вместе с Apple Home, без приложения производителя, учётной записи и облака.",
+      "url": "https://lumen.ozeranskii.dev/ru/",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Умный дом",
+      "operatingSystem": "macOS {{MACOS}} или новее",
+      "softwareVersion": "{{VERSION}}",
+      "downloadUrl": "{{DOWNLOAD_URL}}",
+      "inLanguage": ["en", "ru"],
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/license/mit",
+      "image": "https://lumen.ozeranskii.dev/assets/icon.png",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "Sergei Ozeranskii", "url": "https://github.com/ozeranskii" },
+      "sameAs": ["https://github.com/ozeranskii/Lumen"]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<a class="skip" href="#main">Перейти к содержимому</a>
+
+<header class="masthead">
+  <div class="wrap masthead__bar">
+    <a class="brand" href="./" aria-label="Lumen, на главную">
+      <img src="../assets/icon.png" alt="" width="28" height="28">
+      <span>Lumen</span>
+    </a>
+    <nav aria-label="Разделы сайта">
+      <ul class="nav">
+        <li><a href="#features">Возможности</a></li>
+        <li><a href="#devices">Устройства</a></li>
+        <li><a href="#privacy">Конфиденциальность</a></li>
+        <li><a href="https://github.com/ozeranskii/Lumen">GitHub</a></li>
+      </ul>
+      <a class="button button--primary button--small masthead__download" href="{{DOWNLOAD_URL}}">Скачать</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="stage" aria-hidden="true"></div>
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <h1 id="hero-title"><span>Ваш свет&nbsp;—</span> <span>прямо с Mac</span></h1>
+        <p class="lede">Lumen управляет лампами Matter напрямую по Thread или Wi‑Fi. Он работает вместе с Apple Home, и ему не нужны ни приложение производителя, ни учётная запись, ни облако.</p>
+        <div class="download">
+          <a class="button button--primary" href="{{DOWNLOAD_URL}}" data-download>Скачать для Mac</a>
+          <a class="button" href="https://github.com/ozeranskii/Lumen">Исходный код</a>
+        </div>
+        <p class="fineprint">Бесплатно, с открытым кодом. <span data-release>Версия {{VERSION}}, {{SIZE}}.</span> Нужна macOS {{MACOS}} или новее.</p>
+      </div>
+
+      <div class="demo" data-demo>
+        <h2 class="visually-hidden">Попробуйте лампу</h2>
+        <button class="lamp" type="button" aria-pressed="true" data-power>
+          <span class="visually-hidden">Лампа</span>
+          <span class="lamp__halo" aria-hidden="true"></span>
+          <span class="lamp__bulb" aria-hidden="true"></span>
+        </button>
+        <div class="panel" data-controls hidden>
+          <p class="panel__hint" id="demo-hint">Попробуйте: нажмите на лампу, чтобы включить или выключить её.</p>
+          <div class="control">
+            <label for="brightness">Яркость</label>
+            <output for="brightness" data-output="brightness">40&nbsp;%</output>
+            <input class="slider slider--fill" id="brightness" type="range" min="1" max="100" step="1" value="40">
+          </div>
+          <div class="control">
+            <label for="temperature">Цветовая температура</label>
+            <output for="temperature" data-output="temperature">2&nbsp;700&nbsp;K</output>
+            <input class="slider slider--kelvin" id="temperature" type="range" min="2000" max="6500" step="50" value="2700">
+          </div>
+          <fieldset class="scenes">
+            <legend>Сцены</legend>
+            <div class="scenes__list">
+              <button type="button" aria-pressed="false" data-scene="2700 40">Отдых</button>
+              <button type="button" aria-pressed="false" data-scene="4000 80">Чтение</button>
+              <button type="button" aria-pressed="false" data-scene="5000 100">Работа</button>
+              <button type="button" aria-pressed="false" data-scene="6500 100">Дневной свет</button>
+              <button type="button" aria-pressed="false" data-scene="2700 3">Ночник</button>
+              <button type="button" aria-pressed="false" data-scene="2200 60 25 85">Закат</button>
+              <button type="button" aria-pressed="false" data-scene="6500 70 202 80">Океан</button>
+              <button type="button" aria-pressed="false" data-scene="4000 60 119 70">Лес</button>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="overview" aria-labelledby="overview-title">
+    <div class="wrap">
+      <h2 id="overview-title">Все лампы в одном окне</h2>
+      <p class="lede lede--narrow">Комнаты, сцены и карточка для каждой лампы&nbsp;— только с теми настройками, которые у неё есть. Сцена меняет все лампы сразу, а панель в строке меню делает то же самое, не открывая окна.</p>
+    </div>
+    <div class="wrap wrap--wide">
+      <figure class="tour" data-tour>
+        <video width="1600" height="1166" muted loop playsinline preload="none" poster="../assets/tour.avif" aria-describedby="tour-caption">
+          <source src="../assets/tour-av1.mp4" type="video/mp4; codecs=av01.0.08M.08">
+          <source src="../assets/tour-h264.mp4" type="video/mp4; codecs=avc1.640033">
+        </video>
+        <figcaption id="tour-caption" class="visually-hidden">Окно Lumen с шестью демонстрационными лампами по комнатам. Каждые несколько секунд сцена для всех ламп меняет их вместе: тёплый белый, оранжевый закат, синий океан, зелёный лес и белый свет для чтения.</figcaption>
+        <button class="tour__toggle" type="button" data-labels='{"pause":"Пауза","play":"Смотреть"}' hidden>Пауза</button>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features" class="story" aria-labelledby="features-title" data-story>
+    <div class="wrap">
+      <h2 id="features-title" class="visually-hidden">Возможности</h2>
+      <div class="story__grid">
+        <div class="step" data-tint="warm">
+          <picture class="shot">
+            <source srcset="../assets/lamp.avif" type="image/avif">
+            <img src="../assets/lamp.png" width="1760" height="1200" loading="lazy" decoding="async" alt="Страница настольной лампы с тёплым белым светом на 60 % и 2 700 K: ползунки яркости и цветовой температуры, под ними сцены">
+          </picture>
+          <div class="step__copy">
+            <h3>Только то, что умеет лампа</h3>
+            <p>Lumen узнаёт, что поддерживает каждая лампа, и показывает только это: питание, яркость, цветовую температуру в диапазоне самой лампы и цвет. Восемь сцен настраивают одну лампу, комнату или все лампы сразу.</p>
+          </div>
+        </div>
+        <div class="step" data-tint="teal">
+          <picture class="shot">
+            <source srcset="../assets/light.avif" type="image/avif">
+            <img src="../assets/light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="Страница бирюзовой цветной лампы с ползунками яркости, цветовой температуры, цвета и насыщенности, а рядом её настройки: имя, комната, поведение после отключения питания и сведения, которые сообщает само устройство">
+          </picture>
+          <div class="step__copy">
+            <h3>Имя хранится в самой лампе</h3>
+            <p>Имя, которое вы даёте лампе, записывается в неё саму, поэтому его видит любое приложение Matter. Распределяйте лампы по комнатам, меняйте их порядок перетаскиванием и выбирайте, что делает каждая, когда снова появляется питание.</p>
+          </div>
+        </div>
+        <div class="step" data-tint="amber">
+          <picture class="shot">
+            <source srcset="../assets/add-light.avif" type="image/avif">
+            <img src="../assets/add-light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="Окно добавления лампы из другого приложения: оно сообщает, что сеть Thread найдена, объясняет, как получить код настройки, и содержит поле для кода">
+          </picture>
+          <div class="step__copy">
+            <h3>Рядом с Apple Home, а не вместо него</h3>
+            <p>Добавьте новую лампу через встроенную в Mac настройку Matter или подключите лампу из «Дома» или другого приложения по её коду. Lumen становится ещё одним контроллером, и лампа продолжает работать там, где работала.</p>
+          </div>
+        </div>
+        <div class="step" data-tint="cool">
+          <picture class="shot">
+            <source srcset="../assets/diagnostics.avif" type="image/avif">
+            <img src="../assets/diagnostics.png" width="1760" height="1200" loading="lazy" decoding="async" alt="Окно диагностики лампы со сведениями, которые сообщает устройство: производитель, ID производителя, модель, ID продукта, версии оборудования и прошивки, дата изготовления, версия Matter и серийный номер">
+          </picture>
+          <div class="step__copy">
+            <h3>Прошивка и диагностика через Matter</h3>
+            <p>Lumen находит новейшую прошивку лампы в реестре Matter, сверяет её с контрольной суммой производителя и устанавливает. Диагностика показывает сигнал Thread, время работы и все атрибуты, которые сообщает устройство,&nbsp;— их можно сразу скопировать в отчёт об ошибке.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="more" aria-labelledby="more-title">
+    <div class="wrap">
+      <h2 id="more-title">Везде на Mac</h2>
+      <dl class="facts">
+        <div><dt>Команды и Siri</dt><dd>Включайте и выключайте лампы и комнаты, меняйте яркость и цвет, применяйте сцены. Запускайте всё это по расписанию в приложении «Команды».</dd></div>
+        <div><dt>Виджеты и элементы управления</dt><dd>Виджет для лампы или для сцен и элементы управления для Пункта управления и строки меню. Они работают, даже когда Lumen закрыт.</dd></div>
+        <div><dt>Строка меню или Dock</dt><dd>Держите Lumen только в строке меню или в Dock с меню для всех ламп.</dd></div>
+        <div><dt>Демонстрационные лампы</dt><dd>Ещё нет ламп Matter? Попробуйте все возможности на шести вымышленных лампах, не затрагивая свою сеть.</dd></div>
+        <div><dt>Всё с клавиатуры</dt><dd>Сочетания клавиш для каждой команды лампы, полная навигация с клавиатуры и поддержка VoiceOver везде.</dd></div>
+        <div><dt>Обновления</dt><dd>Lumen раз в день проверяет, вышла ли новая версия, и устанавливает её, только если подпись действительна.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="devices" class="devices" aria-labelledby="devices-title">
+    <div class="wrap">
+      <div class="devices__head">
+        <h2 id="devices-title">Работает с любой лампой Matter</h2>
+        <p class="lede">Лампы, светодиодные ленты, розетки и настенные выключатели по Thread, Wi‑Fi или Ethernet, а также все лампы за мостом Matter&nbsp;— каждая как отдельная лампа. Проверено на Aqara LED Bulb T2.</p>
+      </div>
+      <div class="devices__grid">
+        <table class="spec">
+          <caption>Типы устройств Matter, которыми управляет Lumen, и что он показывает для каждого</caption>
+          <thead>
+            <tr><th scope="col">Тип устройства</th><th scope="col">ID в Matter</th><th scope="col">Что показывает Lumen</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row" lang="en">On/Off Light</th><td>0x0100</td><td><span class="swatch swatch--on" aria-hidden="true"></span>Питание</td></tr>
+            <tr><th scope="row" lang="en">Dimmable Light</th><td>0x0101</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Питание, яркость</td></tr>
+            <tr><th scope="row" lang="en">Color Temperature Light</th><td>0x010C</td><td><span class="swatch swatch--white" aria-hidden="true"></span>Питание, яркость, цветовая температура</td></tr>
+            <tr><th scope="row" lang="en">Extended Color Light</th><td>0x010D</td><td><span class="swatch swatch--color" aria-hidden="true"></span>Питание, яркость, цветовая температура, цвет</td></tr>
+            <tr><th scope="row" lang="en">Plug-in Unit</th><td>0x010A, 0x010B</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Питание и яркость, если устройство её регулирует</td></tr>
+            <tr><th scope="row" lang="en">Mounted Load Control</th><td>0x010F, 0x0110</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Питание и яркость, если устройство её регулирует</td></tr>
+          </tbody>
+        </table>
+        <div class="needs">
+          <h3>Что понадобится</h3>
+          <ul>
+            <li><strong>Mac с macOS {{MACOS}}</strong> или новее.</li>
+            <li><strong>Пограничный маршрутизатор Thread</strong> для ламп Thread, например HomePod mini или Apple TV 4K. Лампам Wi‑Fi и Ethernet он не нужен.</li>
+            <li><strong>Bluetooth</strong>, чтобы настроить новую лампу. Для лампы, которая уже есть в другом приложении, хватит её кода.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+    <div class="wrap privacy__grid">
+      <h2 id="privacy-title">Всё остаётся между вашим Mac и лампами</h2>
+      <div class="privacy__body">
+        <p>У Lumen нет сервера, учётной записи и аналитики. Он создаёт собственную сеть Matter с ключами в Secure Enclave на Mac и проверяет каждую лампу по сертификатам Connectivity Standards Alliance.</p>
+        <p>Кроме ваших ламп, он обращается только в два места: к реестру Matter, когда вы проверяете новую прошивку лампы, и к GitHub раз в день, чтобы узнать о новой версии Lumen. <a href="https://github.com/ozeranskii/Lumen/blob/main/PRIVACY.md" hreflang="en">Политика конфиденциальности</a> (на английском).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="questions" class="questions" aria-labelledby="questions-title">
+    <div class="wrap questions__grid">
+      <h2 id="questions-title">Вопросы и ответы</h2>
+      <div class="questions__list">
+        <div class="question">
+          <h3>Нужны ли Lumen приложение «Дом» или хаб?</h3>
+          <p>Не нужны ни «Дом», ни хаб производителя: Lumen сам общается с лампами. Лампы Thread связываются с Mac через пограничный маршрутизатор Thread, который во многих домах уже есть&nbsp;— это HomePod mini, HomePod (2-го поколения) или Apple TV 4K. Лампам Wi‑Fi и Ethernet больше ничего не нужно.</p>
+        </div>
+        <div class="question">
+          <h3>Будут ли лампы работать в Apple Home?</h3>
+          <p>Да. Matter позволяет лампе работать сразу в нескольких приложениях, и Lumen становится ещё одним из них. Если удалить лампу из Lumen, она пропадёт только из Lumen, а изменения в «Доме» сразу видны в Lumen.</p>
+        </div>
+        <div class="question">
+          <h3>Какие лампы работают с Lumen?</h3>
+          <p>Любые сертифицированные лампы, розетки и выключатели Matter, а также лампы за мостом Matter, например Philips Hue Bridge. Лампы без Matter, например лампы Zigbee, которые ни один мост не передаёт в Matter, не работают.</p>
+        </div>
+        <div class="question">
+          <h3>Можно ли попробовать Lumen без ламп Matter?</h3>
+          <p>Да. Выберите «Попробовать демонстрационные лампы», и Lumen откроется с шестью вымышленными лампами. Они умеют всё то же, что и настоящие, и не затрагивают вашу сеть.</p>
+        </div>
+        <div class="question">
+          <h3>Lumen бесплатный?</h3>
+          <p>Да. Он бесплатный и с открытым кодом под лицензией MIT, без покупок, подписок и учётной записи.</p>
+        </div>
+        <div class="question">
+          <h3>Отправляет ли Lumen куда-нибудь данные?</h3>
+          <p>Нет. У Lumen нет сервера и аналитики. Кроме ваших ламп, он обращается только к реестру Matter, когда вы проверяете прошивку, и к GitHub раз в день, чтобы узнать о своей новой версии.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="finale" aria-labelledby="finale-title">
+    <div class="wrap finale__inner">
+      <span class="lamp lamp--small" aria-hidden="true">
+        <span class="lamp__halo"></span>
+        <span class="lamp__bulb"></span>
+      </span>
+      <h2 id="finale-title">Включите Lumen</h2>
+      <p class="lede">Бесплатно и с открытым кодом под лицензией MIT. Каждый выпуск собирается в GitHub Actions из исходного кода с тегом, подписывается сертификатом Developer ID и проходит нотаризацию Apple.</p>
+      <div class="download">
+        <a class="button button--primary" href="{{DOWNLOAD_URL}}">Скачать для Mac</a>
+        <a class="button" href="../documentation/lumenkit/" hreflang="en">Документация на английском</a>
+      </div>
+      <p class="fineprint" data-release>Версия {{VERSION}}, {{SIZE}}, для macOS {{MACOS}} или новее. Чтобы проверить, откуда взялся файл, выполните <code>gh attestation verify Lumen-{{VERSION}}.dmg --repo ozeranskii/Lumen</code>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <p>Lumen создал Sergei Ozeranskii. Проект не связан с Connectivity Standards Alliance, Apple и Aqara.</p>
+    <ul class="footer__links">
+      <li><a href="https://github.com/ozeranskii/Lumen/releases">Выпуски</a></li>
+      <li><a href="https://github.com/ozeranskii/Lumen/blob/main/PRIVACY.md" hreflang="en">Конфиденциальность</a></li>
+      <li><a href="https://github.com/ozeranskii/Lumen/blob/main/SECURITY.md" hreflang="en">Безопасность</a></li>
+      <li><a href="https://github.com/ozeranskii/Lumen/blob/main/LICENSE" hreflang="en">Лицензия</a></li>
+      <li><a href="../" hreflang="en" lang="en">English</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

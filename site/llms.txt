@@ -11,6 +11,7 @@ Lumen keeps everything on the Mac: fabric keys in the Secure Enclave, no server,
 - [Download the latest release](https://github.com/ozeranskii/Lumen/releases/latest): the disk image, its checksums, and release notes
 - [Source code](https://github.com/ozeranskii/Lumen): the Swift and SwiftUI source, README, and build instructions
 - [README](https://github.com/ozeranskii/Lumen/blob/main/README.md): features, supported devices, setup, troubleshooting, and architecture
+- [Lumen's website in Russian](https://lumen.ozeranskii.dev/ru/): the same page, translated
 
 ## Policies
 

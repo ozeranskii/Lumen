@@ -70,6 +70,9 @@ if not version:
     text = re.sub(r"<(\w+)[^>]*\bdata-release\b[^>]*>.*?</\1>", "", text, flags=re.S)
     text = "".join(line for line in text.splitlines(keepends=True)
                    if "{{VERSION}}" not in line and "{{SIZE}}" not in line)
+# The Russian page writes the size the Russian way, as the app does: 8,9 МБ.
+if '<html lang="ru">' in text:
+    size = size.replace(".", ",").replace(" MB", "\u00a0МБ")
 values = {"DOWNLOAD_URL": download, "VERSION": version, "SIZE": size, "MACOS": macos,
           "DATE": date, "EXPIRES": expires}
 for key, value in values.items():
