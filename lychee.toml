@@ -22,4 +22,6 @@ exclude = [
   # Pages that need an Apple developer sign-in.
   '^https://developer\.apple\.com/account',
   '^https://appstoreconnect\.apple\.com/',
+  # Unsplash answers automated requests with 401 Unauthorized, even for pages that work.
+  '^https://unsplash\.com/',
 ]

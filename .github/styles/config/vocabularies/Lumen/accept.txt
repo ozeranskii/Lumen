@@ -18,8 +18,10 @@ oxipng
 reflashing
 ShellCheck
 Siri
+Sorenson
 technote
 Thread
 toolchain
+Unsplash
 Zigbee
 zizmor

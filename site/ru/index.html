@@ -137,6 +137,32 @@
     </div>
   </section>
 
+  <section class="room" aria-labelledby="room-title" data-room>
+    <div class="wrap wrap--wide">
+      <figure class="room__view">
+        <div class="room__frame">
+          <picture>
+            <source type="image/avif" srcset="../assets/room-1200.avif 1200w, ../assets/room.avif 2400w" sizes="(min-width: 84rem) 80rem, 100vw">
+            <img src="../assets/room.jpg" width="1600" height="1067" loading="lazy" decoding="async" alt="Вельветовый диван и торшер в полутёмной комнате, освещённой лампой, которую вы пробуете">
+          </picture>
+        </div>
+        <figcaption class="room__copy">
+          <h2 id="room-title">Одна сцена на всю комнату</h2>
+          <p>Сцена меняет все лампы в комнате сразу. Попробуйте здесь: в этой комнате та же лампа, что вверху страницы.</p>
+        </figcaption>
+      </figure>
+      <div class="scenes room__scenes" role="group" aria-labelledby="room-title" data-room-controls hidden>
+        <button class="room__power" type="button" aria-pressed="true" data-power>Лампа</button>
+        <button type="button" aria-pressed="false" data-scene="2700 40">Отдых</button>
+        <button type="button" aria-pressed="false" data-scene="4000 80">Чтение</button>
+        <button type="button" aria-pressed="false" data-scene="2700 3">Ночник</button>
+        <button type="button" aria-pressed="false" data-scene="2200 60 25 85">Закат</button>
+        <button type="button" aria-pressed="false" data-scene="6500 70 202 80">Океан</button>
+        <button type="button" aria-pressed="false" data-scene="4000 60 119 70">Лес</button>
+      </div>
+    </div>
+  </section>
+
   <section class="overview" aria-labelledby="overview-title">
     <div class="wrap">
       <h2 id="overview-title">Все лампы в одном окне</h2>
@@ -318,6 +344,7 @@
       <li><a href="https://github.com/ozeranskii/Lumen/blob/main/LICENSE" hreflang="en">Лицензия</a></li>
       <li><a href="../" hreflang="en" lang="en">English</a></li>
     </ul>
+    <p class="footer__credit">Фото комнаты: <a href="https://unsplash.com/@joshsorenson" hreflang="en">Josh Sorenson</a>, <a href="https://unsplash.com/photos/a-dimly-lit-sofa-with-a-floor-lamp-behind-it-8qCTSvYbonM" hreflang="en">Unsplash</a>.</p>
   </div>
 </footer>
 </body>

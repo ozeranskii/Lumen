@@ -155,6 +155,32 @@
     </div>
   </section>
 
+  <section class="room" aria-labelledby="room-title" data-room>
+    <div class="wrap wrap--wide">
+      <figure class="room__view">
+        <div class="room__frame">
+          <picture>
+            <source type="image/avif" srcset="assets/room-1200.avif 1200w, assets/room.avif 2400w" sizes="(min-width: 84rem) 80rem, 100vw">
+            <img src="assets/room.jpg" width="1600" height="1067" loading="lazy" decoding="async" alt="A corduroy sofa and a floor lamp in a dim room, lit by the light you're trying">
+          </picture>
+        </div>
+        <figcaption class="room__copy">
+          <h2 id="room-title">One scene, the whole room</h2>
+          <p>A scene sets every light in a room at once. Try one here: this room has the light from the top of the page.</p>
+        </figcaption>
+      </figure>
+      <div class="scenes room__scenes" role="group" aria-labelledby="room-title" data-room-controls hidden>
+        <button class="room__power" type="button" aria-pressed="true" data-power>Light</button>
+        <button type="button" aria-pressed="false" data-scene="2700 40">Relax</button>
+        <button type="button" aria-pressed="false" data-scene="4000 80">Reading</button>
+        <button type="button" aria-pressed="false" data-scene="2700 3">Night Light</button>
+        <button type="button" aria-pressed="false" data-scene="2200 60 25 85">Sunset</button>
+        <button type="button" aria-pressed="false" data-scene="6500 70 202 80">Ocean</button>
+        <button type="button" aria-pressed="false" data-scene="4000 60 119 70">Forest</button>
+      </div>
+    </div>
+  </section>
+
   <section class="overview" aria-labelledby="overview-title">
     <div class="wrap">
       <h2 id="overview-title">All your lights in one window</h2>
@@ -341,6 +367,7 @@
       <li><a href="https://github.com/ozeranskii/Lumen/blob/main/LICENSE">License</a></li>
       <li><a href="ru/" hreflang="ru" lang="ru">Русский</a></li>
     </ul>
+    <p class="footer__credit">Room photo by <a href="https://unsplash.com/@joshsorenson">Josh Sorenson</a> on <a href="https://unsplash.com/photos/a-dimly-lit-sofa-with-a-floor-lamp-behind-it-8qCTSvYbonM">Unsplash</a>.</p>
   </div>
 </footer>
 </body>
