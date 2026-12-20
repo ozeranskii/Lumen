@@ -123,13 +123,13 @@ Testing with real lights still matters for anything that talks to Matter, Thread
 
 ### Localization
 
-English is the source language. Every user-facing string goes through a String Catalog: `App/Localizable.xcstrings`, `App/InfoPlist.xcstrings`, `App/AppShortcuts.xcstrings`, `Extension/InfoPlist.xcstrings` or `Packages/LumenKit/Sources/LumenKit/Resources/Localizable.xcstrings`. Build the project so Xcode extracts new strings, then add the Russian translation, or leave it marked for review in the pull request if you can't. To sync every catalog and check that nothing is left untranslated, run:
+English is the source language. Every user-facing string goes through a String Catalog: `App/Localizable.xcstrings`, `App/InfoPlist.xcstrings`, `App/AppShortcuts.xcstrings`, `Extension/InfoPlist.xcstrings`, `Widgets/Localizable.xcstrings`, `Widgets/InfoPlist.xcstrings` or `Packages/LumenKit/Sources/LumenKit/Resources/Localizable.xcstrings`. Build the project so Xcode extracts new strings, then add the Russian translation. To sync every catalog and check that nothing is left untranslated, run the same check as CI:
 
 ```sh
 just localizations ru
 ```
 
-Run the **Lumen (Russian)** scheme to check the translation in the app.
+CI fails while a string is untranslated or marked for review; if you can't translate one, say so in the pull request. Run the **Lumen (Russian)** scheme to check the translation in the app.
 
 ### Manufacturer root certificates
 

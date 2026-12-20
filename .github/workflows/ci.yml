@@ -130,6 +130,12 @@ jobs:
         env:
           LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
         run: just test-app
+      # Exports the Russian localization, which builds every target that has strings, and
+      # fails on a string that's new, untranslated, or marked for review.
+      - name: Localizations
+        env:
+          LUMEN_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: just localizations ru
       - name: Install Periphery
         run: scripts/ci/install-periphery.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
       # Scans the index store of the build above (the recipe's build step is a no-op now),
