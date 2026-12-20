@@ -334,7 +334,7 @@ localizations language="ru": generate
     trap 'rm -rf "$out"' EXIT
     xcodebuild -exportLocalizations -project {{ project }} -scheme {{ scheme }} \
         -derivedDataPath {{ quote(derived_data) }} -localizationPath "$out" \
-        -exportLanguage {{ language }} >/dev/null
+        -exportLanguage {{ language }} -quiet CODE_SIGNING_ALLOWED=NO
     [[ -d "$out/{{ language }}.xcloc" ]] || { echo "No {{ language }} localization was exported." >&2; exit 1; }
     units="$(grep -rhoE '<trans-unit [^>]*>' "$out" | grep -vc 'translate="no"' || true)"
     translated="$(grep -rhoE 'state="(translated|final|signed-off)"' "$out" | wc -l)"
