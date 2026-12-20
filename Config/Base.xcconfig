@@ -12,6 +12,6 @@ LUMEN_BUNDLE_ID = dev.ozeranskii.Lumen
 // the latest release's copy. A fork that builds its own releases sets its own pair in
 // Signing.local.xcconfig, or clears both to turn updates off.
 LUMEN_UPDATE_FEED_URL = https:/$()/github.com/ozeranskii/Lumen/releases/latest/download/appcast.xml
-LUMEN_UPDATE_PUBLIC_KEY = 
+LUMEN_UPDATE_PUBLIC_KEY = ty8TDG7heGLPxLgmx5A/qkKIzYn7fkOUBoDdtdH/Oac=
 
 #include? "Signing.local.xcconfig"
