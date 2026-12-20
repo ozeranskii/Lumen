@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.4.0](https://github.com/ozeranskii/Lumen/compare/v2.3.0...v2.4.0) (2026-12-20)
+
+
+### Features
+
+* add Lumen's website at lumen.ozeranskii.dev ([#49](https://github.com/ozeranskii/Lumen/issues/49)) ([15b6328](https://github.com/ozeranskii/Lumen/commit/15b6328d8df3bb1384b7535723fbc877965f5a87))
+* build a Mac App Store variant without Sparkle ([#46](https://github.com/ozeranskii/Lumen/issues/46)) ([f84f388](https://github.com/ozeranskii/Lumen/commit/f84f3887ccc1f0a3369c05d0aff44fbd59dbad40))
+* show the app in Russian on the Russian App Store and website pages ([#50](https://github.com/ozeranskii/Lumen/issues/50)) ([655e842](https://github.com/ozeranskii/Lumen/commit/655e8421a76fd795f24b14cf0f6426499f85f1d0))
+* **site:** light a room with the demo light, and bring the screenshots on as they're read ([#55](https://github.com/ozeranskii/Lumen/issues/55)) ([797c3c2](https://github.com/ozeranskii/Lumen/commit/797c3c2e6be307cd15b2193b265f06b21fb3d4d9))
+
+
+### Bug Fixes
+
+* keep the menu bar panel window's title out of translation ([#53](https://github.com/ozeranskii/Lumen/issues/53)) ([8ad3c1c](https://github.com/ozeranskii/Lumen/commit/8ad3c1c8b5cf7332d4384ace3902408a7dd2307a))
+
 ## [2.3.0](https://github.com/ozeranskii/Lumen/compare/v2.2.1...v2.3.0) (2026-12-20)
 
 
