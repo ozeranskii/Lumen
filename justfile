@@ -339,7 +339,9 @@ localizations language="ru": generate
     units="$(grep -rhoE '<trans-unit [^>]*>' "$out" | grep -vc 'translate="no"' || true)"
     translated="$(grep -rhoE 'state="(translated|final|signed-off)"' "$out" | wc -l)"
     if ((units != translated)); then
-        echo "{{ language }}: $((units - translated)) of $((units)) strings need translation or review." >&2
+        echo "{{ language }}: $((units - translated)) of $((units)) strings need translation or review:" >&2
+        find "$out" -name '*.xliff' -exec xmllint --xpath '//*[local-name()="trans-unit"][not(@translate="no")][not(*[local-name()="target"][@state="translated" or @state="final" or @state="signed-off"])]/*[local-name()="source"]' {} \; >&2 2>/dev/null || true
+        echo >&2
         exit 1
     fi
     echo "{{ style("green") }}{{ language }}: every string is translated.{{ NORMAL }}"
