@@ -131,6 +131,11 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
         return true
     }
 
+    /// Lets quitting ask about firmware updates again if Sparkle stopped before it quit Lumen.
+    func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+        FirmwareQuitGuard.hasConfirmed = false
+    }
+
     /// Relaunches into the update once no firmware update is under way.
     private func relaunchAfterFirmwareUpdates() async {
         let updating = Observations { [stack] in !stack.devicesUpdatingFirmware.isEmpty }

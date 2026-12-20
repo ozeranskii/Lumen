@@ -115,8 +115,12 @@ targets:
         # installer service, not its downloader.
         SUEnableInstallerLauncherService: true
         # Every update is signed with the EdDSA key, and so is the feed: Sparkle checks the
-        # archive's signature before extracting it, and accepts only a signed feed that
-        # names this app's bundle identifier.
+        # archive's signature before extracting it, and requires a signed feed that names
+        # this app's bundle identifier. If the feed's signature has failed for 20 days
+        # (SUSignedFeedFailureExpirationInterval's default), Sparkle falls back to showing
+        # the feed's updates without release notes or automatic installation, which keeps
+        # Sparkle's key rotation possible; the update itself must still carry a valid
+        # signature.
         SUVerifyUpdateBeforeExtraction: true
         SURequireSignedFeed: true
         SURequireFeedBundleIdentifier: true

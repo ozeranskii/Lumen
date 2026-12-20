@@ -8,6 +8,10 @@
 # notes. Each release uploads its own appcast.xml, and the app reads the latest release's
 # copy, so the feed and the updates stay on GitHub with the release.
 #
+# A tag from before Lumen had Sparkle has no tools to build an item with; its release
+# carries the previous feed over unchanged, because installed copies read the latest
+# release's feed.
+#
 # Usage: scripts/release/appcast.sh <tag> <dist directory>
 # Environment:
 #   SPARKLE_PRIVATE_KEY the EdDSA private key that generate_keys -x exported (RELEASING.md)
@@ -18,15 +22,13 @@ set -euo pipefail
 
 tag="${1:?usage: appcast.sh <tag> <dist directory>}"
 dist="${2:?usage: appcast.sh <tag> <dist directory>}"
-: "${SPARKLE_PRIVATE_KEY:?}" "${GH_TOKEN:?}" "${GH_REPO:?}"
+: "${GH_TOKEN:?}" "${GH_REPO:?}"
 version="${tag#v}"
 source_dir="${SOURCE_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 tools="$source_dir/Vendor/Sparkle/bin"
 image="$dist/Lumen-$version.dmg"
 
 [ -f "$image" ] || { echo "$image doesn't exist." >&2; exit 1; }
-[ -x "$tools/generate_appcast" ] ||
-    { echo "$tools has no generate_appcast; the build runs scripts/sparkle.sh, which builds it." >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -43,6 +45,15 @@ else
     cat "$work/download.log" >&2
     exit 1
 fi
+
+if [ ! -f "$source_dir/scripts/sparkle.sh" ]; then
+    echo "$tag predates Sparkle, so its app doesn't update itself; its release keeps the previous feed."
+    [ ! -f "$feed/appcast.xml" ] || cp "$feed/appcast.xml" "$dist/appcast.xml"
+    exit 0
+fi
+: "${SPARKLE_PRIVATE_KEY:?}"
+[ -x "$tools/generate_appcast" ] ||
+    { echo "$tools has no generate_appcast; the build runs scripts/sparkle.sh, which builds it." >&2; exit 1; }
 
 cp "$image" "$feed/"
 # Sparkle shows these notes in its update window; it renders Markdown (2.9 and later).
