@@ -49,6 +49,7 @@ The `justfile` holds every development task. Run `just` to list them by group, a
 | Install a signed Release to `~/Applications` | `just install` |
 | Tests, optionally filtered | `just test`, `just test --filter Color` |
 | Test coverage of LumenKit | `just test --coverage`, then `just coverage` |
+| Unit tests of the app's own logic | `just test-app` |
 | Accessibility audits of each screen | `just test-ui`, `just test-ui --test testSettings` |
 | Format Swift | `just format` |
 | Every linter, in parallel | `just lint` |

@@ -47,8 +47,13 @@ packages:
   LumenKit:
     path: Packages/LumenKit
 
-targets:
-  Lumen:
+targetTemplates:
+  # What both builds of the app share. They differ only in how Lumen is updated: the
+  # Developer ID build, from GitHub releases, updates itself with Sparkle; the Mac App
+  # Store build, whose updates come from the App Store (App Review Guidelines 2.4.5),
+  # has no Sparkle, no update keys and no Mach service exception. SoftwareUpdater
+  # compiles its Sparkle code only where Sparkle can be imported.
+  LumenApp:
     type: application
     platform: macOS
     sources:
@@ -58,10 +63,7 @@ targets:
       - package: LumenKit
       - target: LumenSetup
       - target: LumenWidgets
-      - framework: Vendor/Sparkle/Sparkle.framework
-        embed: true
     entitlements:
-      path: App/Lumen.entitlements
       properties:
         com.apple.security.app-sandbox: true
         # Enhanced Security (ENABLE_ENHANCED_SECURITY): Lumen parses what the network sends,
@@ -82,13 +84,7 @@ targets:
           - $(AppIdentifierPrefix)$(LUMEN_BUNDLE_ID)
         com.apple.security.application-groups:
           - $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
-        # Sparkle installs updates through its Installer XPC service, which a sandboxed app
-        # reaches through these two Mach services (sparkle-project.org/documentation/sandboxing).
-        com.apple.security.temporary-exception.mach-lookup.global-name:
-          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
-          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
     info:
-      path: App/Info.plist
       properties:
         CFBundleDisplayName: Lumen
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -107,6 +103,33 @@ targets:
           - _matterc._udp
           - _matterd._udp
           - _meshcop._udp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID)
+        PRODUCT_NAME: Lumen
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+targets:
+  # The Developer ID build, which releases on GitHub ship.
+  Lumen:
+    templates:
+      - LumenApp
+    dependencies:
+      - framework: Vendor/Sparkle/Sparkle.framework
+        embed: true
+    entitlements:
+      path: App/Lumen.entitlements
+      properties:
+        # Sparkle installs updates through its Installer XPC service, which a sandboxed app
+        # reaches through these two Mach services (sparkle-project.org/documentation/sandboxing).
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
+    info:
+      path: App/Info.plist
+      properties:
         # Software updates with Sparkle (sparkle-project.org/documentation/customization).
         # The feed and the key come from Config/Base.xcconfig; a fork clears them there.
         SUFeedURL: $(LUMEN_UPDATE_FEED_URL)
@@ -126,17 +149,22 @@ targets:
         SURequireFeedBundleIdentifier: true
         # Lumen asks nothing about the Mac beyond the update check itself.
         SUEnableSystemProfiling: false
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID)
-        PRODUCT_NAME: Lumen
-        ENABLE_HARDENED_RUNTIME: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     scheme:
       testTargets:
         - package: LumenKit/LumenKitTests
+        - LumenTests
         - LumenUITests
+
+  # The Mac App Store build: the same app without Sparkle. Its Info.plist and
+  # entitlements live outside App/, so that the Developer ID build doesn't copy them.
+  LumenAppStore:
+    templates:
+      - LumenApp
+    entitlements:
+      path: AppStore/Lumen.entitlements
+    info:
+      path: AppStore/Info.plist
+    scheme: {}
 
   # MatterSupport extension: commissions lights added with the system setup flow.
   LumenSetup:
@@ -240,6 +268,19 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: Canvas
+
+  # Unit tests of the app's own decisions that need no app around them, such as when it
+  # shows an update; the target compiles the files it tests, so it runs without a host.
+  LumenTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppTests
+      - path: App/UpdatePolicy.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID).Tests
+        GENERATE_INFOPLIST_FILE: YES
 
   # UI tests: accessibility audits of the main screens, run against demo mode's lights.
   LumenUITests:

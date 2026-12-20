@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - "App/**"
+      - "AppStore/**"
+      - "AppTests/**"
       - "Extension/**"
       - "Widgets/**"
       - "Shared/**"
@@ -17,6 +19,7 @@ on:
       - "project.yml"
       - "justfile"
       - "scripts/ci/**"
+      - "scripts/sparkle.sh"
       - ".github/workflows/codeql.yml"
   # Picks up new queries for code that hasn't changed.
   schedule:
@@ -52,6 +55,14 @@ jobs:
         run: |
           scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
           scripts/ci/install-xcodegen.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # Sparkle, which XcodeGen's preGenCommand (scripts/sparkle.sh) builds from source and
+      # rebuilds when its version or Xcode changes. The signing workflows don't cache it,
+      # so what they ship never comes from a cache.
+      - name: Cache Sparkle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Vendor/Sparkle
+          key: sparkle-${{ runner.os }}-${{ runner.arch }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('scripts/sparkle.sh') }}
       - name: Toolchain
         run: xcodebuild -version
       - name: Initialize CodeQL
