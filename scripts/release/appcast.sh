@@ -37,7 +37,7 @@ mkdir "$feed"
 # Sparkle starts a new one. generate_appcast keeps the three newest.
 if gh release download --pattern appcast.xml --dir "$feed" 2>"$work/download.log"; then
     echo "Adding $tag to the feed of $(gh release view --json tagName --jq .tagName)."
-elif grep -qiE "no assets match the file pattern|release not found" "$work/download.log"; then
+elif grep -qiE "no assets to download|no assets match the file pattern|release not found" "$work/download.log"; then
     echo "No earlier release has a feed; starting one."
 else
     cat "$work/download.log" >&2

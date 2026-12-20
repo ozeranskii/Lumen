@@ -146,12 +146,13 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
 extension SoftwareUpdater: SPUStandardUserDriverDelegate {
     var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    /// Lets Sparkle show an update it found on its own only when it would come forward
-    /// anyway; otherwise the update waits as a reminder.
+    /// Lets Sparkle show an update it found on its own only while the person is using
+    /// Lumen; otherwise the update waits as a reminder. Sparkle would also bring a
+    /// background app forward right after launch, such as at login, which Lumen avoids.
     func standardUserDriverShouldHandleShowingScheduledUpdate(
         _ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool
     ) -> Bool {
-        immediateFocus
+        immediateFocus && NSApp.isActive
     }
 
     func standardUserDriverWillHandleShowingUpdate(

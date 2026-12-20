@@ -154,7 +154,7 @@ To build Lumen yourself, you also need Xcode 26.2 or later, [XcodeGen](https://g
 
 The disk image is signed with Developer ID and notarized by Apple, so macOS opens it without a warning.
 
-Lumen keeps itself up to date: once a day it checks the latest release on GitHub and offers the new version with its release notes, and **Lumen → Check for Updates…** checks right away. The update is the release's disk image, which Lumen installs only if it carries the release's EdDSA signature and the same developer's code signature. **Lumen → Settings… → Software Update** turns the daily check off or lets Lumen install updates by itself when it quits. Your lights, rooms, and keys are kept. Version 2.2.1 and earlier don't update themselves; install the next version from its disk image once.
+Lumen keeps itself up to date: once a day it checks the latest release on GitHub and offers the new version with its release notes, and **Lumen → Check for Updates…** checks right away. The update is the release's disk image, which Lumen installs only if it carries the EdDSA signature of Lumen's releases and a valid code signature. **Lumen → Settings… → Software Update** turns the daily check off or lets Lumen install updates by itself when it quits. Your lights, rooms, and keys are kept. Version 2.2.1 and earlier don't update themselves; install the next version from its disk image once.
 
 To check that a download is the one this repository built, compare it with the release's checksums and its build attestation, made by GitHub Actions:
 
