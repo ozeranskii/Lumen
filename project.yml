@@ -164,6 +164,11 @@ targets:
       path: AppStore/Lumen.entitlements
     info:
       path: AppStore/Info.plist
+    settings:
+      base:
+        # Its strings are the Developer ID build's, and exporting both would build two
+        # Lumen.app in the same place.
+        LOCALIZATION_EXPORT_SUPPORTED: NO
     scheme: {}
 
   # MatterSupport extension: commissions lights added with the system setup flow.
