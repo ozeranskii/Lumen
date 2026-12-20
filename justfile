@@ -16,6 +16,10 @@ swift_sources := "App AppTests Extension Widgets Shared Packages UITests"
 
 # Build products stay out of the tree, in the user's cache directory, unless overridden.
 derived_data := env("LUMEN_DERIVED_DATA", cache_directory() / "Lumen" / "DerivedData")
+# The Mac App Store variant builds the same sources into a Lumen.app of its own, so it gets
+# derived data of its own: sharing one index store would show Periphery two copies of every
+# file and report code as unused.
+app_store_data := derived_data + "-AppStore"
 # The build number (CFBundleVersion): the number of commits, which grows with every commit
 # on main's linear history. Release builds compute it the same way (scripts/release/archive.sh).
 build_number := `git rev-list --count HEAD 2>/dev/null || echo 1`
@@ -89,7 +93,7 @@ build configuration="Debug" signed="false" strict="false" app_store="false": gen
     @{{ if signed == "true" { if path_exists("Config/Signing.local.xcconfig") == "true" { "true" } else { error("Copy Config/Signing.local.xcconfig.example to Config/Signing.local.xcconfig and set your team.") } } else { "true" } }}
     xcodebuild -project {{ project }} -scheme {{ if app_store == "true" { app_store_scheme } else { scheme } }} \
         -destination {{ if configuration == "Release" { "'generic/platform=macOS'" } else { "'platform=macOS,arch=" + host_arch + "'" } }} \
-        -configuration {{ configuration }} -derivedDataPath {{ quote(derived_data) }} \
+        -configuration {{ configuration }} -derivedDataPath {{ quote(if app_store == "true" { app_store_data } else { derived_data }) }} \
         CURRENT_PROJECT_VERSION={{ build_number }} -quiet \
         {{ if configuration == "Release" { "ENABLE_POINTER_AUTHENTICATION=YES" } else { "" } }} \
         {{ if strict == "true" { "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES" } else { "" } }} \
@@ -141,7 +145,7 @@ export-app-store:
     plutil -replace signingStyle -string automatic "$options"
     plutil -remove signingCertificate "$options"
     plutil -remove installerSigningCertificate "$options"
-    DERIVED_DATA={{ quote(derived_data) }} CODE_SIGN_STYLE=Automatic SCHEME={{ app_store_scheme }} scripts/release/archive.sh "$out"
+    DERIVED_DATA={{ quote(app_store_data) }} CODE_SIGN_STYLE=Automatic SCHEME={{ app_store_scheme }} scripts/release/archive.sh "$out"
     EXPORT_OPTIONS="$options" scripts/release/export.sh "$out"
     echo "{{ style("green") }}$out/app-store/Lumen.pkg{{ NORMAL }}"
 
