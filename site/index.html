@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Lumen: control Matter lights from your Mac</title>
 <meta name="description" content="Lumen is a free, open source Mac app that controls Matter lights directly over Thread or Wi‑Fi, side by side with Apple Home, without a vendor app, an account, or a cloud.">
@@ -94,6 +94,7 @@
         <li><a href="#privacy">Privacy</a></li>
         <li><a href="https://github.com/ozeranskii/Lumen">GitHub</a></li>
       </ul>
+      <a class="button button--primary button--small masthead__download" href="{{DOWNLOAD_URL}}">Download</a>
     </nav>
   </div>
 </header>
@@ -106,7 +107,7 @@
         <h1 id="hero-title"><span>Your lights,</span> <span>from your Mac</span></h1>
         <p class="lede">Lumen controls Matter lights directly over Thread or Wi‑Fi. It works side by side with Apple Home, and needs no vendor app, no account, and no cloud.</p>
         <div class="download">
-          <a class="button button--primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
+          <a class="button button--primary" href="{{DOWNLOAD_URL}}" data-download>Download for Mac</a>
           <a class="button" href="https://github.com/ozeranskii/Lumen">View source</a>
         </div>
         <p class="fineprint">Free and open source. <span data-release>Version {{VERSION}}, {{SIZE}}.</span> Requires macOS {{MACOS}} or later.</p>
@@ -151,14 +152,18 @@
 
   <section class="overview" aria-labelledby="overview-title">
     <div class="wrap">
-      <h2 id="overview-title">All your lights in one window and the menu bar</h2>
-      <p class="lede lede--narrow">Rooms, scenes, and a page for each light, with only the controls that light has. The menu bar panel turns them on, dims them, and changes their color without opening the window.</p>
+      <h2 id="overview-title">All your lights in one window</h2>
+      <p class="lede lede--narrow">Rooms, scenes, and a card for each light, with only the controls that light has. A scene changes every light at once, and the menu bar panel does the same without opening the window.</p>
     </div>
     <div class="wrap wrap--wide">
-      <picture class="shot shot--hero">
-        <source srcset="assets/hero.avif" type="image/avif">
-        <img src="assets/hero.png" width="3600" height="2088" loading="lazy" decoding="async" alt="Lumen's overview of six lights grouped by room, with scenes and a card for each light, and beside it the menu bar panel with the same lights and their brightness, color temperature, and color sliders">
-      </picture>
+      <figure class="tour" data-tour>
+        <video width="1600" height="1166" muted loop playsinline preload="none" poster="assets/tour.avif" aria-describedby="tour-caption">
+          <source src="assets/tour-av1.mp4" type="video/mp4; codecs=av01.0.08M.08">
+          <source src="assets/tour-h264.mp4" type="video/mp4; codecs=avc1.640033">
+        </video>
+        <figcaption id="tour-caption" class="visually-hidden">Lumen's window with six sample lights grouped by room. Every few seconds a scene for all lights changes them together, from warm white to sunset orange, ocean blue, forest green, and reading white.</figcaption>
+        <button class="tour__toggle" type="button" data-labels='{"pause":"Pause","play":"Play"}' hidden>Pause</button>
+      </figure>
     </div>
   </section>
 

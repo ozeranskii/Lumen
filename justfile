@@ -50,6 +50,7 @@ typos := require("typos")
 oxipng := require("oxipng")
 periphery := require("periphery")
 lychee := require("lychee")
+ffmpeg := require("ffmpeg")
 
 alias b := build
 alias t := test
@@ -402,6 +403,38 @@ screenshot name:
     mkdir -p {{ quote(screenshots_dir) }}
     {{ screencapture }} -l "$id" {{ quote(screenshots_dir / name + ".png") }}
     echo "{{ style("green") }}{{ screenshots_dir / name + ".png" }}{{ NORMAL }}"
+
+# Record the website's video: the demo app's window as its lights go through the scenes
+# (-LumenDemoTour), encoded into site/assets as AV1 and H.264 with a poster of its first
+# frame. The tour repeats every 15 seconds, so a 15-second recording loops without a seam.
+[group("docs")]
+[script]
+tour-video: (build "Debug" "true")
+    binary={{ quote(debug_app / "Contents/MacOS/Lumen") }}
+    open -n -a {{ quote(debug_app) }} --args \
+        -LumenDemo YES -LumenDemoTour YES -AppleLanguages '(en)' -AppleLocale en_US
+    for _ in $(seq 40); do
+        pid="$(pgrep -nf "$binary")" && id="$(swift scripts/screenshots/screenshots.swift window "$pid" 2>/dev/null)" && break
+        sleep 0.5
+    done
+    [[ -n "${id:-}" ]] || { echo "The demo app's window didn't appear." >&2; exit 1; }
+    trap 'kill "$pid" 2>/dev/null || true' EXIT
+    # The first scene comes after 3 seconds; from then on, the lights repeat.
+    sleep 5
+    mkdir -p {{ quote(screenshots_dir) }}
+    raw={{ quote(screenshots_dir / "tour.mov") }}
+    # The video skips the recording's first second, while the window settles.
+    swift scripts/screenshots/screenshots.swift record "$id" 16.5 "$raw"
+    filters="trim=start=1:duration=15,setpts=PTS-STARTPTS,fps=30,scale=1600:-2:flags=lanczos,format=yuv420p"
+    tags=(-color_primaries bt709 -color_trc bt709 -colorspace bt709 -an -movflags +faststart)
+    {{ ffmpeg }} -loglevel error -y -i "$raw" -vf "$filters" -c:v libsvtav1 -crf 40 -preset 4 -g 300 \
+        "${tags[@]}" site/assets/tour-av1.mp4
+    {{ ffmpeg }} -loglevel error -y -i "$raw" -vf "$filters" -c:v libx264 -crf 27 -preset veryslow \
+        -profile:v high "${tags[@]}" site/assets/tour-h264.mp4
+    poster="$(mktemp -d)/poster.png"
+    {{ ffmpeg }} -loglevel error -y -i site/assets/tour-h264.mp4 -frames:v 1 "$poster"
+    sips -s format avif -s formatOptions 60 "$poster" --out site/assets/tour.avif >/dev/null
+    ls -l site/assets/tour-av1.mp4 site/assets/tour-h264.mp4 site/assets/tour.avif
 
 # Compose the README images in docs/images from the captures, draw the app icon, and
 # recompress them without changing a pixel.

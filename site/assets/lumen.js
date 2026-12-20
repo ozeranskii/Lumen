@@ -1,4 +1,5 @@
-// Lumen's website: the light to try, and the features' stage.
+// Lumen's website: the masthead, the light to try, the overview's recording, and the
+// features' stage.
 //
 // The light is the bulb of Lumen's icon. It turns on and off, with the app's brightness and
 // color temperature sliders and its scenes, and its color lights the page through the
@@ -7,6 +8,24 @@
 
 const root = document.documentElement;
 root.classList.add("js");
+
+// The masthead turns to glass once the page scrolls, and offers the download once the
+// hero's own button is out of sight.
+const masthead = document.querySelector(".masthead");
+const heroDownload = document.querySelector("[data-download]");
+
+if (masthead) {
+  const markScrolled = () => masthead.classList.toggle("is-scrolled", scrollY > 8);
+  addEventListener("scroll", markScrolled, { passive: true });
+  markScrolled();
+}
+
+if (masthead && heroDownload) {
+  new IntersectionObserver(([entry]) => {
+    const above = entry.boundingClientRect.bottom < 0;
+    masthead.classList.toggle("is-past-download", !entry.isIntersecting && above);
+  }).observe(heroDownload);
+}
 
 const demo = document.querySelector("[data-demo]");
 
@@ -136,4 +155,35 @@ if (story && "IntersectionObserver" in window) {
   presence.observe(story);
 
   activate(steps[0]);
+}
+
+// The overview's recording plays while it's on screen, unless the person prefers less
+// motion or pauses it; its button stops it at any time.
+const tour = document.querySelector("[data-tour]");
+
+if (tour) {
+  const video = tour.querySelector("video");
+  const toggle = tour.querySelector("button");
+  const labels = JSON.parse(toggle.dataset.labels ?? '{"pause":"Pause","play":"Play"}');
+  let stopped = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let visible = false;
+
+  const update = () => {
+    if (visible && !stopped) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+    toggle.textContent = stopped ? labels.play : labels.pause;
+  };
+
+  toggle.addEventListener("click", () => {
+    stopped = !stopped;
+    update();
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    update();
+  }).observe(video);
+  toggle.hidden = false;
 }

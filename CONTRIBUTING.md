@@ -30,7 +30,7 @@ Matter.framework writes its own messages to the same log; leave the predicate ou
 
 ## Development setup
 
-You need macOS 26.2 or later and Xcode 26.2 or later. The other tools, [just](https://just.systems), [XcodeGen](https://github.com/yonaskolb/XcodeGen), Vale, actionlint, zizmor, ShellCheck, typos, Periphery, lychee, and oxipng, are listed in the `Brewfile`. See [Building from source](README.md#building-from-source) for the full steps, including signing with a free Personal Team.
+You need macOS 26.2 or later and Xcode 26.2 or later. The other tools, [just](https://just.systems), [XcodeGen](https://github.com/yonaskolb/XcodeGen), Vale, actionlint, zizmor, ShellCheck, typos, Periphery, lychee, oxipng, and ffmpeg, are listed in the `Brewfile`. See [Building from source](README.md#building-from-source) for the full steps, including signing with a free Personal Team.
 
 ```sh
 brew install just
@@ -187,6 +187,8 @@ To make the images again:
    ```
 
    The script behind it, `scripts/screenshots/screenshots.swift`, writes lossless PNG files with the sRGB profile and no other metadata, at the captures' Retina resolution, and oxipng then recompresses them without changing a pixel.
+
+The website's overview is a recording of demo mode instead: the window of all lights as scenes change them together. `-LumenDemoTour YES`, in Debug builds only, opens the window at a fixed size and applies five scenes to every light in turn, one every three seconds, so the lights repeat every 15 seconds. `just tour-video` builds the app, opens it that way, and records 15 seconds of its window with ScreenCaptureKit, without the pointer, so the video loops without a seam. ffmpeg then writes it to `site/assets` in AV1 and in H.264, with a poster of its first frame.
 
 ## Commits and pull requests
 

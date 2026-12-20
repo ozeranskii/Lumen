@@ -23,7 +23,8 @@ struct LumenApp: App {
         // window's background drags it.
         .windowToolbarStyle(.unified)
         .windowBackgroundDragBehavior(.enabled)
-        .defaultSize(width: 1000, height: 660)
+        .defaultSize(DemoMode.windowSize)
+        .restorationBehavior(DemoMode.restoresWindows ? .automatic : .disabled)
         .commands {
             AppInfoCommands(stack: appDelegate.stack, updater: appDelegate.updater)
             SidebarCommands()
@@ -93,6 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The sample lights stay out of Siri's phrases and the person's snapshots.
         guard !DemoMode.isEnabled else {
             Task { await DemoMode.showLightsInWidgets(of: stack) }
+            #if DEBUG
+                if DemoMode.takesTour { Task { await DemoMode.takeTour(of: stack) } }
+            #endif
             return
         }
         // Sample lights that didn't quit properly give the widgets back.

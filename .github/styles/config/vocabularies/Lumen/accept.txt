@@ -5,6 +5,7 @@ Aqara
 CLI
 Codecov
 [Dd]immable
+ffmpeg
 HomePod
 Lumen
 LumenKit
