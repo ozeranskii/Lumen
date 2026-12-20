@@ -236,6 +236,8 @@
           <thead>
             <tr><th scope="col">Device type</th><th scope="col">Matter ID</th><th scope="col">Lumen shows</th></tr>
           </thead>
+          <!-- Device types are the Matter Device Library's names. -->
+          <!-- vale Google.TableHeadings = NO -->
           <tbody>
             <tr><th scope="row">On/Off Light</th><td>0x0100</td><td><span class="swatch swatch--on" aria-hidden="true"></span>Power</td></tr>
             <tr><th scope="row">Dimmable Light</th><td>0x0101</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Power, brightness</td></tr>
@@ -244,6 +246,7 @@
             <tr><th scope="row">Plug-in Unit</th><td>0x010A, 0x010B</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Power, and brightness if it dims</td></tr>
             <tr><th scope="row">Mounted Load Control</th><td>0x010F, 0x0110</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Power, and brightness if it dims</td></tr>
           </tbody>
+          <!-- vale Google.TableHeadings = YES -->
         </table>
         <div class="needs">
         <h3>What you need</h3>
