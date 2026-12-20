@@ -15,4 +15,4 @@ paths:
       - 'unexpected key "cache-mode"'
   .github/workflows/release.yml:
     ignore:
-      - 'reusable workflow call "\$/\.github/workflows/sign-release\.yml"'
+      - 'reusable workflow call "\$/\.github/workflows/(sign-release|website)\.yml"'

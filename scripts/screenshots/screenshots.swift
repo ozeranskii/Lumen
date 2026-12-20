@@ -11,19 +11,26 @@
 //   swift scripts/screenshots/screenshots.swift icon <app> <output>
 //       Writes the app's icon, as the system draws it, to <output>/icon.png.
 //
+//   swift scripts/screenshots/screenshots.swift record <window ID> <seconds> <output.mov>
+//       Records the window, without the pointer, for the website's video. The recording
+//       has that window only, so other windows in front of it don't appear.
+//
 //   swift scripts/screenshots/screenshots.swift compose <shots> <output>
 //       Reads overview.png, menu-bar.png, light.png, lamp.png, diagnostics.png and
 //       add-light.png from <shots> and writes hero.png and one PNG per gallery screenshot to <output>;
 //       with widget-light.png, widget-light-medium.png and widget-scenes.png there, also
 //       widgets.png.
 //
-// Uses only AppKit, CoreGraphics and ImageIO, and keeps no metadata but the color profile.
+// Uses only AppKit, CoreGraphics, ImageIO and ScreenCaptureKit, and keeps no metadata but
+// the color profile.
 // See CONTRIBUTING.md.
 
 import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
+import ScreenCaptureKit
+import Synchronization
 import UniformTypeIdentifiers
 
 let gallery = ["light", "lamp", "diagnostics", "add-light"]
@@ -258,6 +265,85 @@ func writeIcon(of app: URL, to url: URL) {
     writePNG(context.makeImage()!, to: url)
 }
 
+/// Reports the end of a recording, once its file is complete.
+///
+/// The delegate can report the end before anyone waits for it, and can report it once
+/// only, so the outcome is kept until ``wait()`` asks for it.
+final class RecordingFinish: NSObject, SCRecordingOutputDelegate, Sendable {
+    private struct State {
+        var outcome: Result<Void, any Error>?
+        var continuation: CheckedContinuation<Void, any Error>?
+    }
+
+    private let state = Mutex(State())
+
+    func wait() async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            let outcome = state.withLock { state in
+                if state.outcome == nil { state.continuation = continuation }
+                return state.outcome
+            }
+            if let outcome { continuation.resume(with: outcome) }
+        }
+    }
+
+    private func finish(with outcome: Result<Void, any Error>) {
+        let continuation = state.withLock { state -> CheckedContinuation<Void, any Error>? in
+            guard state.outcome == nil else { return nil }
+            state.outcome = outcome
+            defer { state.continuation = nil }
+            return state.continuation
+        }
+        continuation?.resume(with: outcome)
+    }
+
+    func recordingOutputDidFinishRecording(_ recordingOutput: SCRecordingOutput) {
+        finish(with: .success(()))
+    }
+
+    func recordingOutput(_ recordingOutput: SCRecordingOutput, didFailWithError error: any Error) {
+        finish(with: .failure(error))
+    }
+}
+
+/// Records a window at its full pixel size and 60 frames a second, without the pointer.
+func record(window id: CGWindowID, seconds: Double, to url: URL) async throws {
+    // ScreenCaptureKit needs the process's connection to the window server, which a
+    // command-line tool makes by starting an application object. That one mustn't become
+    // active, so the recorded window stays the active one.
+    _ = await MainActor.run { NSApplication.shared.setActivationPolicy(.prohibited) }
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
+    guard let window = content.windows.first(where: { $0.windowID == id }),
+        let display = content.displays.first(where: { $0.frame.contains(window.frame.origin) })
+    else { fail("no window \(id) on a display") }
+    // The part of the display under the window, with only that app in it. A capture of
+    // the window itself would show the system's sharing indicator in its title bar.
+    let others = content.applications.filter { $0.processID != window.owningApplication?.processID }
+    let filter = SCContentFilter(display: display, excludingApplications: others, exceptingWindows: [])
+    let configuration = SCStreamConfiguration()
+    let scale = CGFloat(filter.pointPixelScale)
+    configuration.sourceRect = window.frame.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+    configuration.width = Int(window.frame.width * scale)
+    configuration.height = Int(window.frame.height * scale)
+    configuration.minimumFrameInterval = CMTime(value: 1, timescale: 60)
+    configuration.showsCursor = false
+
+    let output = SCRecordingOutputConfiguration()
+    output.outputURL = url
+    output.outputFileType = .mov
+    output.videoCodecType = .hevc
+    let finish = RecordingFinish()
+    let recording = SCRecordingOutput(configuration: output, delegate: finish)
+
+    try? FileManager.default.removeItem(at: url)
+    let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
+    try stream.addRecordingOutput(recording)
+    try await stream.startCapture()
+    try await Task.sleep(for: .seconds(seconds))
+    try await stream.stopCapture()
+    try await finish.wait()
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 switch (arguments.first, arguments.count) {
 case ("window", 2), ("window", 3):
@@ -272,8 +358,16 @@ case ("widget", 3):
 case ("icon", 3):
     let output = URL(fileURLWithPath: arguments[2], isDirectory: true)
     try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-    MainActor.assumeIsolated {
+    await MainActor.run {
         writeIcon(of: URL(fileURLWithPath: arguments[1]), to: output.appending(path: "icon.png"))
+    }
+case ("record", 4):
+    guard let id = CGWindowID(arguments[1]), let seconds = Double(arguments[2]), seconds > 0
+    else { fail("usage: screenshots.swift record <window ID> <seconds> <output.mov>") }
+    do {
+        try await record(window: id, seconds: seconds, to: URL(fileURLWithPath: arguments[3]))
+    } catch {
+        fail("couldn't record the window: \(error.localizedDescription)")
     }
 case ("compose", 3):
     let shots = URL(fileURLWithPath: arguments[1], isDirectory: true)
@@ -293,5 +387,5 @@ case ("compose", 3):
 default:
     fail(
         "usage: screenshots.swift window <pid> [title] | widget <kind> <small|medium> | icon <app> <output>"
-            + " | compose <shots> <output>")
+            + " | record <window ID> <seconds> <output.mov> | compose <shots> <output>")
 }

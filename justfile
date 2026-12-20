@@ -50,6 +50,7 @@ typos := require("typos")
 oxipng := require("oxipng")
 periphery := require("periphery")
 lychee := require("lychee")
+ffmpeg := require("ffmpeg")
 
 alias b := build
 alias t := test
@@ -343,17 +344,17 @@ localizations language="ru": generate
     fi
     echo "{{ style("green") }}{{ language }}: every string is translated.{{ NORMAL }}"
 
-# Build LumenKit's documentation with DocC and open it in Xcode, or write it as the static
-# website that GitHub Pages serves. Warnings, such as a broken symbol link, fail the build.
-[arg("site", long, help="Write the website for https://ozeranskii.github.io/Lumen/ to this directory")]
+# Build LumenKit's documentation with DocC and open it in Xcode, or write Lumen's website,
+# the page in site/ with the documentation under documentation/, as GitHub Pages serves it.
+# Warnings, such as a broken symbol link, fail the build.
+[arg("site", long, help="Write the website for https://lumen.ozeranskii.dev to this directory")]
 [group("docs")]
 [script]
 [working-directory("Packages/LumenKit")]
 docs site="":
     # A Release build: the documentation describes what the app ships.
     xcodebuild docbuild -scheme LumenKit -configuration Release -destination 'generic/platform=macOS' \
-        -derivedDataPath {{ quote(docs_data) }} -quiet OTHER_DOCC_FLAGS=--warnings-as-errors \
-        DOCC_HOSTING_BASE_PATH={{ if site != "" { "Lumen" } else { "''" } }}
+        -derivedDataPath {{ quote(docs_data) }} -quiet OTHER_DOCC_FLAGS=--warnings-as-errors
     archive={{ quote(docs_data / "Build/Products/Release/LumenKit.doccarchive") }}
     if [[ -z {{ quote(site) }} ]]; then
         open "$archive"
@@ -363,19 +364,20 @@ docs site="":
     [[ "$site" == /* ]] || site={{ quote(invocation_directory()) }}/"$site"
     rm -rf "$site"
     ditto "$archive" "$site"
-    # DocC serves pages under documentation/; send the site's root to LumenKit's page.
-    cat > "$site/index.html" <<'HTML'
-    <!doctype html>
-    <html lang="en">
-    <head>
-    <meta charset="utf-8">
-    <title>LumenKit documentation</title>
-    <meta http-equiv="refresh" content="0; url=documentation/lumenkit/">
-    <link rel="canonical" href="documentation/lumenkit/">
-    </head>
-    <body><p><a href="documentation/lumenkit/">LumenKit documentation</a></p></body>
-    </html>
-    HTML
+    # The page replaces DocC's own index.html at the root; DocC serves its pages under
+    # documentation/.
+    {{ quote(justfile_directory() / "scripts/site.sh") }} "$site"
+
+# Build the website's page without the documentation and serve it at http://127.0.0.1:8000
+# to preview it. Its links to the documentation lead nowhere.
+[group("docs")]
+[script]
+site-preview:
+    site=$(mktemp -d)
+    trap 'rm -rf "$site"' EXIT
+    scripts/site.sh "$site"
+    echo "Serving Lumen's website at http://127.0.0.1:8000; press Control-C to stop."
+    python3 -m http.server 8000 --bind 127.0.0.1 --directory "$site"
 
 # Build and open the demo app for screenshots: English, with the menu bar panel in a window.
 [group("docs")]
@@ -401,6 +403,38 @@ screenshot name:
     mkdir -p {{ quote(screenshots_dir) }}
     {{ screencapture }} -l "$id" {{ quote(screenshots_dir / name + ".png") }}
     echo "{{ style("green") }}{{ screenshots_dir / name + ".png" }}{{ NORMAL }}"
+
+# Record the website's video: the demo app's window as its lights go through the scenes
+# (-LumenDemoTour), encoded into site/assets as AV1 and H.264 with a poster of its first
+# frame. The tour repeats every 15 seconds, so a 15-second recording loops without a seam.
+[group("docs")]
+[script]
+tour-video: (build "Debug" "true")
+    binary={{ quote(debug_app / "Contents/MacOS/Lumen") }}
+    open -n -a {{ quote(debug_app) }} --args \
+        -LumenDemo YES -LumenDemoTour YES -AppleLanguages '(en)' -AppleLocale en_US
+    for _ in $(seq 40); do
+        pid="$(pgrep -nf "$binary")" && id="$(swift scripts/screenshots/screenshots.swift window "$pid" 2>/dev/null)" && break
+        sleep 0.5
+    done
+    [[ -n "${id:-}" ]] || { echo "The demo app's window didn't appear." >&2; exit 1; }
+    trap 'kill "$pid" 2>/dev/null || true' EXIT
+    # The first scene comes after 3 seconds; from then on, the lights repeat.
+    sleep 5
+    mkdir -p {{ quote(screenshots_dir) }}
+    raw={{ quote(screenshots_dir / "tour.mov") }}
+    # The video skips the recording's first second, while the window settles.
+    swift scripts/screenshots/screenshots.swift record "$id" 16.5 "$raw"
+    filters="trim=start=1:duration=15,setpts=PTS-STARTPTS,fps=30,scale=1600:-2:flags=lanczos,format=yuv420p"
+    tags=(-color_primaries bt709 -color_trc bt709 -colorspace bt709 -an -movflags +faststart)
+    {{ ffmpeg }} -loglevel error -y -i "$raw" -vf "$filters" -c:v libsvtav1 -crf 40 -preset 4 -g 300 \
+        "${tags[@]}" site/assets/tour-av1.mp4
+    {{ ffmpeg }} -loglevel error -y -i "$raw" -vf "$filters" -c:v libx264 -crf 27 -preset veryslow \
+        -profile:v high "${tags[@]}" site/assets/tour-h264.mp4
+    poster="$(mktemp -d)/poster.png"
+    {{ ffmpeg }} -loglevel error -y -i site/assets/tour-h264.mp4 -frames:v 1 "$poster"
+    sips -s format avif -s formatOptions 60 "$poster" --out site/assets/tour.avif >/dev/null
+    ls -l site/assets/tour-av1.mp4 site/assets/tour-h264.mp4 site/assets/tour.avif
 
 # Compose the README images in docs/images from the captures, draw the app icon, and
 # recompress them without changing a pixel.

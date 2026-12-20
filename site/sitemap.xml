@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://lumen.ozeranskii.dev/</loc>
+    <lastmod>{{DATE}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumen.ozeranskii.dev/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumen.ozeranskii.dev/ru/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumen.ozeranskii.dev/"/>
+  </url>
+  <url>
+    <loc>https://lumen.ozeranskii.dev/ru/</loc>
+    <lastmod>{{DATE}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumen.ozeranskii.dev/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumen.ozeranskii.dev/ru/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumen.ozeranskii.dev/"/>
+  </url>
+  <url>
+    <loc>https://lumen.ozeranskii.dev/documentation/lumenkit/</loc>
+    <lastmod>{{DATE}}</lastmod>
+  </url>
+</urlset>

@@ -30,7 +30,7 @@ Matter.framework writes its own messages to the same log; leave the predicate ou
 
 ## Development setup
 
-You need macOS 26.2 or later and Xcode 26.2 or later. The other tools, [just](https://just.systems), [XcodeGen](https://github.com/yonaskolb/XcodeGen), Vale, actionlint, zizmor, ShellCheck, typos, Periphery, lychee, and oxipng, are listed in the `Brewfile`. See [Building from source](README.md#building-from-source) for the full steps, including signing with a free Personal Team.
+You need macOS 26.2 or later and Xcode 26.2 or later. The other tools, [just](https://just.systems), [XcodeGen](https://github.com/yonaskolb/XcodeGen), Vale, actionlint, zizmor, ShellCheck, typos, Periphery, lychee, oxipng, and ffmpeg, are listed in the `Brewfile`. See [Building from source](README.md#building-from-source) for the full steps, including signing with a free Personal Team.
 
 ```sh
 brew install just
@@ -81,7 +81,8 @@ just check    # every linter, LumenKit's tests, an unsigned build, and the unuse
 - **typos** checks the spelling of identifiers, comments, and strings. Add a real word it doesn't know to `_typos.toml`.
 - **Periphery** (`just lint-unused`) scans the build's index store for unused declarations and fails on any. Remove what's unused. If code must stay, for example because only a framework reads it, prefer a narrow option in `.periphery.yml`, or else a `// periphery:ignore - <reason>` comment on the declaration.
 - **Coverage:** CI writes LumenKit's line coverage, per file and in total, to the test job's summary, and sends it to [Codecov](https://about.codecov.io), as `.github/codecov.yml` configures it. On a pull request, Codecov comments with the coverage of the changed lines and files. Neither fails the build.
-- **Documentation:** `just docs` builds LumenKit's documentation from its DocC comments and the `LumenKit.docc` catalog, and fails on any DocC warning, such as a link to a symbol that doesn't exist. Only public declarations appear, so link to an internal one with code font, not a symbol link. Add a new public type to a topic group on the catalog's `LumenKit.md` page. CI builds the documentation for pull requests that change LumenKit and publishes it to [GitHub Pages](https://ozeranskii.github.io/Lumen/documentation/lumenkit/) from `main`.
+- **Documentation:** `just docs` builds LumenKit's documentation from its DocC comments and the `LumenKit.docc` catalog, and fails on any DocC warning, such as a link to a symbol that doesn't exist. Only public declarations appear, so link to an internal one with code font, not a symbol link. Add a new public type to a topic group on the catalog's `LumenKit.md` page. CI builds the documentation for pull requests that change LumenKit and publishes it to [GitHub Pages](https://lumen.ozeranskii.dev/documentation/lumenkit/) from `main`.
+- **Website:** [Lumen's website](https://lumen.ozeranskii.dev) is the page in `site/` with LumenKit's documentation under `documentation/`. `scripts/site.sh` adds the README's screenshots from `docs/images` as AVIF and the latest release's download, so the page needs no copies of either. `just site-preview` serves the page alone at `http://127.0.0.1:8000`, and `just docs --site <directory>` writes the whole website. `site/ru/index.html` is the same page in Russian, with the app's Russian names for its scenes and commands. Keep the page's facts in step with the README and both languages in step with each other, the English text in the README's style, and the light demo usable with the keyboard and VoiceOver.
 - **lychee** (`just lint-links`) checks the links in the Markdown files. It needs the network, so it isn't part of `just lint`; CI runs it when Markdown changes and every week, and the weekly run opens an issue when a link breaks. Exclude a link only in `lychee.toml`, with the reason.
 
 CI also runs CodeQL's security queries on the Swift sources; findings appear in the repository's **Security** tab and on pull requests, and new high-severity ones block the merge. Dependency review blocks a pull request that adds a dependency, such as a GitHub Action, with a known vulnerability. Every pull request runs every check, and the build jobs skip themselves when nothing they use has changed, so the checks can be required for merging into `main`. CodeQL can't analyze builds with Xcode 27 or Swift 6.4 yet, so its workflow stays on macOS 26 and Xcode 26.2.
@@ -186,6 +187,8 @@ To make the images again:
    ```
 
    The script behind it, `scripts/screenshots/screenshots.swift`, writes lossless PNG files with the sRGB profile and no other metadata, at the captures' Retina resolution, and oxipng then recompresses them without changing a pixel.
+
+The website's overview is a recording of demo mode instead: the window of all lights as scenes change them together. `-LumenDemoTour YES`, in Debug builds only, opens the window at a fixed size and applies five scenes to every light in turn, one every three seconds, so the lights repeat every 15 seconds. `just tour-video` builds the app, opens it that way, and records 15 seconds of its window with ScreenCaptureKit, without the pointer, so the video loops without a seam. ffmpeg then writes it to `site/assets` in AV1 and in H.264, with a poster of its first frame.
 
 ## Commits and pull requests
 

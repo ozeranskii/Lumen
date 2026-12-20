@@ -27,7 +27,48 @@ enum DemoMode {
         /// screenshots: the `-LumenMenuBarPanel YES` launch argument. A crowded menu bar can
         /// hide the status item, and the system draws status items outside the app.
         static let showsMenuBarPanel = isEnabled && UserDefaults.standard.bool(forKey: "LumenMenuBarPanel")
+
+        /// Whether demo mode applies its scenes to every light in turn, for the website's
+        /// recording: the `-LumenDemoTour YES` launch argument.
+        static let takesTour = isEnabled && UserDefaults.standard.bool(forKey: "LumenDemoTour")
+
+        /// The scenes the tour applies, one every ``tourInterval``. Once the first one is
+        /// applied, the lights repeat every `tourScenes.count × tourInterval`, so a
+        /// recording of exactly that length loops without a seam wherever it starts.
+        static let tourScenes: [LightScene.Preset] = [.relax, .sunset, .ocean, .forest, .read]
+
+        /// How long the tour shows each scene.
+        static let tourInterval = Duration.seconds(3)
+
+        /// Applies ``tourScenes`` to every light in turn until Lumen quits.
+        @MainActor
+        static func takeTour(of stack: MatterStack) async {
+            while !Task.isCancelled {
+                for preset in tourScenes {
+                    try? await Task.sleep(for: tourInterval)
+                    await stack.applyToAll(LightScene(preset))
+                }
+            }
+        }
     #endif
+
+    /// Whether windows open where they were: not for the tour, so its window always opens
+    /// at ``windowSize``.
+    static var restoresWindows: Bool {
+        #if DEBUG
+            if takesTour { return false }
+        #endif
+        return true
+    }
+
+    /// The main window's first size: larger for the tour, so its recording shows every
+    /// sample light.
+    static var windowSize: CGSize {
+        #if DEBUG
+            if takesTour { return CGSize(width: 1180, height: 860) }
+        #endif
+        return CGSize(width: 1000, height: 660)
+    }
 
     @MainActor
     static func stack() -> MatterStack { isEnabled ? .demo() : MatterStack() }
