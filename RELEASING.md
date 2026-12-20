@@ -24,6 +24,8 @@ Once Developer ID signing is set up, the same release also carries a signed, not
    8. writes `SHA256SUMS` from the final files, since stapling changes the disk image, uploads the assets and the feed, adds download and verification notes, and publishes the release (`publish.sh`);
    9. deletes the keychain and the generated signing settings, even when an earlier step failed.
 
+4. The workflow's **Website** job then publishes [Lumen's website](https://lumen.ozeranskii.dev) again (`.github/workflows/website.yml`), so its download is the new disk image.
+
 If the job fails, the release stays a draft that only maintainers see. Fix the cause, then run **Signed release** from the Actions tab on `main` and enter the tag; it replaces any assets on the draft and publishes it. A published release can't be rebuilt: release a new version instead.
 
 While `DEVELOPER_ID_ENABLED` isn't `true`, the signing job is skipped, and the Release workflow adds notes on building from source and publishes the release itself.

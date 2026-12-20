@@ -1,24 +1,36 @@
-name: Documentation
+name: Website
 
-# Builds LumenKit's DocC documentation on pull requests that change it, and publishes it
-# to GitHub Pages from main: https://ozeranskii.github.io/Lumen/
+# Builds Lumen's website, https://lumen.ozeranskii.dev: the page in site/ and LumenKit's
+# DocC documentation under documentation/. Pull requests that change it build it, and main
+# publishes it to GitHub Pages. The Release workflow calls this one after each release, so
+# the page's download is the new disk image.
 on:
   pull_request:
     paths:
+      - "site/**"
+      - "docs/images/**"
+      - "scripts/site.sh"
+      - "project.yml"
       - "Packages/LumenKit/**"
       - "justfile"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/website.yml"
   push:
     branches: [main]
     paths:
+      - "site/**"
+      - "docs/images/**"
+      - "scripts/site.sh"
+      - "project.yml"
       - "Packages/LumenKit/**"
       - "justfile"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/website.yml"
+  workflow_call:
   workflow_dispatch:
 
-# Cancel superseded pull request builds, but let a deployment from main finish.
+# Cancel superseded pull request builds, but let a deployment from main finish. A fixed
+# name, so a run that the Release workflow calls queues with one from a push.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: website-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -30,7 +42,7 @@ env:
 
 jobs:
   build:
-    name: Build documentation
+    name: Build the website
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -39,14 +51,19 @@ jobs:
           persist-credentials: false
       - name: Install just
         run: scripts/ci/install-just.sh "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      # Fails on any DocC warning, such as a link to a symbol that doesn't exist.
+      # Fails on any DocC warning, such as a link to a symbol that doesn't exist. Reads
+      # the latest release for the page's download.
       - name: Build the website
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: just docs --site "$RUNNER_TEMP/site"
       - name: Keep the website for deployment
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
+          # The site's .well-known/security.txt is a hidden directory.
+          include-hidden-files: true
 
   deploy:
     name: Deploy to GitHub Pages

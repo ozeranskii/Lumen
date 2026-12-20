@@ -1,0 +1,5 @@
+# Lumen's website: everything may be crawled, by search engines and AI assistants.
+User-agent: *
+Allow: /
+
+Sitemap: https://lumen.ozeranskii.dev/sitemap.xml

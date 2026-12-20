@@ -343,17 +343,17 @@ localizations language="ru": generate
     fi
     echo "{{ style("green") }}{{ language }}: every string is translated.{{ NORMAL }}"
 
-# Build LumenKit's documentation with DocC and open it in Xcode, or write it as the static
-# website that GitHub Pages serves. Warnings, such as a broken symbol link, fail the build.
-[arg("site", long, help="Write the website for https://ozeranskii.github.io/Lumen/ to this directory")]
+# Build LumenKit's documentation with DocC and open it in Xcode, or write Lumen's website,
+# the page in site/ with the documentation under documentation/, as GitHub Pages serves it.
+# Warnings, such as a broken symbol link, fail the build.
+[arg("site", long, help="Write the website for https://lumen.ozeranskii.dev to this directory")]
 [group("docs")]
 [script]
 [working-directory("Packages/LumenKit")]
 docs site="":
     # A Release build: the documentation describes what the app ships.
     xcodebuild docbuild -scheme LumenKit -configuration Release -destination 'generic/platform=macOS' \
-        -derivedDataPath {{ quote(docs_data) }} -quiet OTHER_DOCC_FLAGS=--warnings-as-errors \
-        DOCC_HOSTING_BASE_PATH={{ if site != "" { "Lumen" } else { "''" } }}
+        -derivedDataPath {{ quote(docs_data) }} -quiet OTHER_DOCC_FLAGS=--warnings-as-errors
     archive={{ quote(docs_data / "Build/Products/Release/LumenKit.doccarchive") }}
     if [[ -z {{ quote(site) }} ]]; then
         open "$archive"
@@ -363,19 +363,20 @@ docs site="":
     [[ "$site" == /* ]] || site={{ quote(invocation_directory()) }}/"$site"
     rm -rf "$site"
     ditto "$archive" "$site"
-    # DocC serves pages under documentation/; send the site's root to LumenKit's page.
-    cat > "$site/index.html" <<'HTML'
-    <!doctype html>
-    <html lang="en">
-    <head>
-    <meta charset="utf-8">
-    <title>LumenKit documentation</title>
-    <meta http-equiv="refresh" content="0; url=documentation/lumenkit/">
-    <link rel="canonical" href="documentation/lumenkit/">
-    </head>
-    <body><p><a href="documentation/lumenkit/">LumenKit documentation</a></p></body>
-    </html>
-    HTML
+    # The page replaces DocC's own index.html at the root; DocC serves its pages under
+    # documentation/.
+    {{ quote(justfile_directory() / "scripts/site.sh") }} "$site"
+
+# Build the website's page without the documentation and serve it at http://127.0.0.1:8000
+# to preview it. Its links to the documentation lead nowhere.
+[group("docs")]
+[script]
+site-preview:
+    site=$(mktemp -d)
+    trap 'rm -rf "$site"' EXIT
+    scripts/site.sh "$site"
+    echo "Serving Lumen's website at http://127.0.0.1:8000; press Control-C to stop."
+    python3 -m http.server 8000 --bind 127.0.0.1 --directory "$site"
 
 # Build and open the demo app for screenshots: English, with the menu bar panel in a window.
 [group("docs")]

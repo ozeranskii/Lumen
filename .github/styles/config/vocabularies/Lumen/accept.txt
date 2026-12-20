@@ -1,16 +1,18 @@
-[Dd]immable
-[Oo]zeranskii
 actionlint
 App Store
+Apple Home
 Aqara
 CLI
 Codecov
+[Dd]immable
 HomePod
 Lumen
 LumenKit
+Mac
 Mac App Store
 Matter
 Multi-Admin
+[Oo]zeranskii
 oxipng
 reflashing
 ShellCheck

@@ -78,3 +78,13 @@ jobs:
       APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+
+  # Publishes the website again, so its download is the new release's disk image.
+  website:
+    name: Website
+    needs: signed-release
+    permissions:
+      contents: read # read the release for the download
+      pages: write # publish the website
+      id-token: write # prove that the deployment comes from this workflow
+    uses: $/.github/workflows/website.yml

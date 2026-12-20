@@ -1,0 +1,954 @@
+/*
+  Lumen's website. It takes the app's own design: a dark stage whose only color comes from
+  the light, the app's color tokens (App/Assets.xcassets), and Apple's system typefaces,
+  with SF Pro Rounded for headings where the browser offers it. No web fonts and no
+  third-party requests.
+*/
+
+/* Tokens ------------------------------------------------------------------------------ */
+
+:root {
+  color-scheme: dark;
+
+  /* The app's colors: Canvas, Recess, Surface, SurfaceRaised, Hairline, text, accent. */
+  --canvas: #0c0c0f;
+  --recess: #09090b;
+  --surface: #16161a;
+  --surface-raised: #222228;
+  --hairline: rgb(255 255 255 / 0.09);
+  --text: #f5f3ef;
+  --text-2: #b8b5ae;
+  --text-3: #8d8a84;
+  --accent: #ffb547;
+  --on-accent: #1a1206;
+
+  /* The app's glows for white light, from warm to cool (Display P3, dark variants). */
+  --glow-warm: color(display-p3 1 0.7 0.36);
+  --glow-neutral: color(display-p3 1 0.93 0.82);
+  --glow-cool: color(display-p3 0.72 0.84 1);
+
+  /* The light on the page. lumen.js sets them as the light changes. */
+  --glow: var(--glow-warm);
+  --level: 0.55;
+  --power: 1;
+
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", var(--font-text);
+  --font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* A major-third scale from a 17 px body, the size of Apple's body text. */
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3125rem;
+  --step-2: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);
+  --step-3: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
+  --step-4: clamp(2.75rem, 1.5rem + 4.2vw, 4.75rem);
+
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --section: clamp(5rem, 10vw, 9rem);
+  --radius-control: 999px;
+  --radius-panel: 28px;
+  --radius-shot: 14px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --change: 400ms var(--ease-out);
+}
+
+/* Base -------------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 100%;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  hanging-punctuation: first;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  margin: 0;
+  font-size: var(--step-0);
+  letter-spacing: -0.011em;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-4);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: var(--step-3);
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+}
+
+h3 {
+  font-size: var(--step-1);
+  line-height: 1.25;
+  letter-spacing: -0.016em;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: var(--accent);
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgb(255 181 71 / 0.35);
+  color: var(--text);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.wrap {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.wrap--wide {
+  width: min(100%, 84rem);
+}
+
+.lede {
+  max-width: 34em;
+  font-size: var(--step-1);
+  line-height: 1.45;
+  letter-spacing: -0.016em;
+  color: var(--text-2);
+}
+
+.lede--narrow {
+  max-width: 38em;
+  font-size: var(--step-0);
+  line-height: 1.55;
+  letter-spacing: -0.011em;
+}
+
+/* Buttons ----------------------------------------------------------------------------- */
+
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.011em;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.button:hover {
+  border-color: rgb(255 255 255 / 0.2);
+  background: #2c2c33;
+}
+
+.button--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button--primary:hover {
+  border-color: transparent;
+  background: #ffc36b;
+}
+
+/* Masthead ---------------------------------------------------------------------------- */
+
+.masthead {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+}
+
+.masthead__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+}
+
+.nav {
+  display: flex;
+  gap: clamp(1rem, 3vw, 2rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+
+.nav a {
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--text);
+}
+
+@media (max-width: 40rem) {
+  .nav li:not(:last-child) {
+    display: none;
+  }
+}
+
+/* Hero: the light and its stage -------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(7.5rem, 14vw, 11rem) var(--section);
+}
+
+/* The pool of light the lamp casts on the page, as in the app's stage. */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      60rem 44rem at var(--light-x, 67%) var(--light-y, 30%),
+      color-mix(in oklch, var(--glow) calc((16% + 30% * var(--level)) * var(--power)), transparent),
+      color-mix(in oklch, var(--glow) calc((5% + 12% * var(--level)) * var(--power)), transparent) 45%,
+      transparent 75%
+    );
+  transition: background var(--change);
+}
+
+@media (max-width: 56rem) {
+  .stage::before {
+    --light-x: 50%;
+    --light-y: 62%;
+  }
+}
+
+.hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(3rem, 6vw, 6rem);
+}
+
+.hero__copy {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.hero__copy h1 span {
+  display: block;
+}
+
+.fineprint {
+  font-size: var(--step--1);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 56rem) {
+  .hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The demo light: an orb you can switch, with the app's sliders and scenes. */
+.demo {
+  display: grid;
+  justify-items: center;
+  gap: clamp(2rem, 4vw, 3rem);
+}
+
+.orb {
+  --size: clamp(9rem, 20vw, 13.5rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 42% 36%,
+    color-mix(in oklch, var(--glow), white 65%),
+    var(--glow) 62%,
+    color-mix(in oklch, var(--glow), black 15%)
+  );
+  box-shadow:
+    0 0 calc(var(--size) * 0.28) color-mix(in oklch, var(--glow) calc(35% + 40% * var(--level)), transparent),
+    0 0 calc(var(--size) * 0.9) color-mix(in oklch, var(--glow) calc(10% + 25% * var(--level)), transparent);
+  color: rgb(0 0 0 / 0.62);
+  cursor: pointer;
+  transition:
+    background var(--change),
+    box-shadow var(--change),
+    color var(--change);
+  animation: switch-on 1.4s var(--ease-out) 0.25s both;
+}
+
+.orb[aria-pressed="false"] {
+  background: radial-gradient(circle at 40% 30%, var(--surface-raised), var(--surface) 60%);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--text-3);
+}
+
+.orb__bulb {
+  width: 42%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The page's one moment of motion: the light switches on as the page opens. */
+@keyframes switch-on {
+  from {
+    background: radial-gradient(circle at 40% 30%, var(--surface-raised), var(--surface) 60%);
+    box-shadow: none;
+    color: var(--text-3);
+  }
+}
+
+.panel {
+  display: grid;
+  gap: 1.5rem;
+  width: min(100%, 27rem);
+  padding: 1.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  background: color-mix(in oklch, var(--surface), transparent 8%);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panel__hint {
+  font-size: var(--step--1);
+  color: var(--text-3);
+}
+
+.control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 0.625rem;
+}
+
+.control label,
+.scenes legend {
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.control output {
+  font-family: var(--font-display);
+  font-size: var(--step--1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* The app's capsule sliders: a track that fills with the light, or the colors of white light. */
+.slider {
+  --fill: 40%;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 2.5rem;
+  margin: 0;
+  border-radius: var(--radius-control);
+  background: var(--recess);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.slider--fill {
+  background:
+    linear-gradient(to right, var(--glow) var(--fill), transparent var(--fill)) no-repeat,
+    var(--recess);
+}
+
+.slider--kelvin {
+  background: linear-gradient(to right, var(--glow-warm), var(--glow-neutral), var(--glow-cool));
+}
+
+.slider::-webkit-slider-thumb {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+/* The fill slider's knob is a filament at the end of the light, as in the app. */
+.slider--fill::-webkit-slider-thumb {
+  width: 0.25rem;
+  height: 1.25rem;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: none;
+  translate: -0.5rem 0;
+}
+
+.slider--fill::-moz-range-thumb {
+  width: 0.25rem;
+  height: 1.25rem;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: none;
+  translate: -0.5rem 0;
+}
+
+.slider:focus-visible {
+  outline-offset: 4px;
+}
+
+.scenes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.scenes legend {
+  padding: 0;
+  margin-bottom: 0.75rem;
+}
+
+.scenes__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.scenes button {
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.scenes button:hover {
+  color: var(--text);
+  border-color: rgb(255 255 255 / 0.2);
+}
+
+.scenes button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--canvas);
+}
+
+/* Sections ---------------------------------------------------------------------------- */
+
+.overview,
+.more,
+.devices,
+.questions,
+.source {
+  padding-block: calc(var(--section) / 2);
+}
+
+.overview {
+  padding-top: 0;
+}
+
+.overview .wrap:first-child {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.overview h2 {
+  max-width: 14em;
+}
+
+.shot img {
+  width: 100%;
+  border-radius: var(--radius-shot);
+}
+
+/* The overview's own glow, from the lights in the screenshot. */
+.shot--hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.shot--hero::before {
+  content: "";
+  position: absolute;
+  inset: 10% 5% -5%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--glow-warm) 14%, transparent), transparent);
+  filter: blur(40px);
+}
+
+/* Features: a screenshot and a few lines, lit by the light in the screenshot. */
+.feature {
+  --tint: var(--glow-warm);
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.feature[data-glow="teal"] {
+  --tint: color(display-p3 0.3 0.85 0.8);
+}
+
+.feature[data-glow="amber"] {
+  --tint: var(--accent);
+}
+
+.feature[data-glow="neutral"] {
+  --tint: var(--glow-cool);
+}
+
+.feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* closest-side keeps the pool inside the section, so no edge shows between sections. */
+  background: radial-gradient(
+    closest-side at var(--pool-x, 32%) 50%,
+    color-mix(in oklch, var(--tint) 11%, transparent),
+    transparent
+  );
+}
+
+.feature--flip::before {
+  --pool-x: 68%;
+}
+
+.feature__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.feature--flip .shot {
+  order: 2;
+}
+
+.feature__copy {
+  display: grid;
+  gap: 1rem;
+  max-width: 26rem;
+}
+
+.feature__copy h3 {
+  font-size: var(--step-2);
+  line-height: 1.12;
+  letter-spacing: -0.024em;
+}
+
+.feature__copy p {
+  color: var(--text-2);
+}
+
+@media (max-width: 56rem) {
+  .feature__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feature--flip .shot {
+    order: 0;
+  }
+}
+
+/* More: short facts in columns, under a hairline. */
+.more h2 {
+  margin-bottom: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 2.5rem clamp(2rem, 4vw, 3.5rem);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.facts dt {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.016em;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* Devices and requirements. */
+.devices__grid,
+.source__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2.5rem, 6vw, 6rem);
+}
+
+.devices__grid > div:first-child,
+.source__grid > div:first-child {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.needs {
+  padding: 1.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.needs h3 {
+  margin-bottom: 1rem;
+}
+
+.needs ul {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+}
+
+.needs strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Privacy: the page goes dark, like a room with the lights out. */
+.privacy {
+  margin-block: calc(var(--section) / 2);
+  padding-block: calc(var(--section) * 0.75);
+  background: var(--recess);
+  border-block: 1px solid var(--hairline);
+}
+
+.privacy__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.privacy__body {
+  display: grid;
+  gap: 1.25rem;
+  color: var(--text-2);
+}
+
+.privacy__body a {
+  color: var(--text);
+}
+
+@media (max-width: 56rem) {
+  .devices__grid,
+  .source__grid,
+  .privacy__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Source: the light set at the top of the page lights its end too. */
+.source {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: var(--section);
+}
+
+.source::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side at 25% 60%,
+    color-mix(in oklch, var(--glow) calc((8% + 16% * var(--level)) * var(--power)), transparent),
+    transparent
+  );
+  transition: background var(--change);
+}
+
+.terminal {
+  margin: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background: var(--recess);
+  overflow: hidden;
+}
+
+.terminal figcaption {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.terminal pre {
+  margin: 0;
+  padding: 1.25rem;
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+/* Footer. */
+.footer {
+  padding-block: 3rem;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--step--1);
+  color: var(--text-3);
+}
+
+.footer__grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer a {
+  color: var(--text-2);
+}
+
+/* Accessibility settings --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Increase Contrast: solid borders, brighter secondary text, dimmer glows, as in the app. */
+@media (prefers-contrast: more) {
+  :root {
+    --hairline: rgb(255 255 255 / 0.38);
+    --text-2: #d6d3cd;
+    --text-3: #bdbab4;
+    --canvas: #000;
+    --recess: #000;
+  }
+
+  .stage::before,
+  .source::before,
+  .feature::before,
+  .shot--hero::before {
+    opacity: 0.4;
+  }
+}
+
+@media (forced-colors: active) {
+  .orb,
+  .slider,
+  .scenes button,
+  .button {
+    border: 1px solid CanvasText;
+  }
+
+  .scenes button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Questions: a question and its answer, side by side with the heading. */
+.questions__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.questions__list {
+  display: grid;
+  gap: 2.25rem;
+}
+
+.question {
+  display: grid;
+  gap: 0.625rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.question p {
+  max-width: 36em;
+  color: var(--text-2);
+}
+
+@media (max-width: 56rem) {
+  .questions__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The page for an address that doesn't exist. */
+.missing {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+}
+
+.missing .wrap {
+  display: grid;
+  gap: 1.75rem;
+}

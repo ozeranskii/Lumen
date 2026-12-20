@@ -1,0 +1,23 @@
+# Lumen
+
+> Lumen is a free, open source (MIT) macOS app that controls Matter smart lights directly over Thread, Wi‑Fi, or Ethernet, using Apple's Matter framework. It runs its own Matter fabric on the Mac, works side by side with Apple Home (Matter Multi-Admin), and needs no vendor app, account, or cloud. It requires macOS {{MACOS}} or later; Thread lights also need a Thread border router such as HomePod mini or Apple TV 4K.
+
+Lumen supports any certified Matter device with these device types: On/Off Light, Dimmable Light, Color Temperature Light, Extended Color Light, On/Off and Dimmable Plug-in Units, and Mounted On/Off and Dimmable Load Controls, including every light behind a Matter bridge. It shows only the controls each light supports: power, brightness, color temperature, and color. It has scenes, rooms, a menu bar panel, widgets and Control Center controls, Shortcuts and Siri actions, Matter firmware updates (OTA) from the CSA Distributed Compliance Ledger, and diagnostics. It's tested with the Aqara LED Bulb T2. It's localized in English and Russian.
+
+Lumen keeps everything on the Mac: fabric keys in the Secure Enclave, no server, and no analytics. It connects only to the lights, to the CSA ledger when checking for firmware, and to GitHub once a day for its own updates. Releases are signed with Developer ID, notarized by Apple, and carry a GitHub build attestation. Lumen isn't affiliated with the Connectivity Standards Alliance, Apple, or Aqara.
+
+## Download and source
+
+- [Download the latest release](https://github.com/ozeranskii/Lumen/releases/latest): the disk image, its checksums, and release notes
+- [Source code](https://github.com/ozeranskii/Lumen): the Swift and SwiftUI source, README, and build instructions
+- [README](https://github.com/ozeranskii/Lumen/blob/main/README.md): features, supported devices, setup, troubleshooting, and architecture
+
+## Policies
+
+- [Privacy policy](https://github.com/ozeranskii/Lumen/blob/main/PRIVACY.md): what Lumen keeps on the Mac and which connections it makes
+- [Security policy](https://github.com/ozeranskii/Lumen/blob/main/SECURITY.md): how to report a vulnerability
+
+## Optional
+
+- [LumenKit documentation](https://lumen.ozeranskii.dev/documentation/lumenkit/): the public types of Lumen's Matter and light logic, built with DocC
+- [Changelog](https://github.com/ozeranskii/Lumen/blob/main/CHANGELOG.md): every release

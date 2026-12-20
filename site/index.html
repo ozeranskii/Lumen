@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Lumen: control Matter lights from your Mac</title>
+<meta name="description" content="Lumen is a free, open source Mac app that controls Matter lights directly over Thread or Wi‑Fi, side by side with Apple Home, without a vendor app, an account, or a cloud.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0c0f">
+<link rel="canonical" href="https://lumen.ozeranskii.dev/">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="stylesheet" href="assets/lumen.css">
+<script src="assets/lumen.js" defer></script>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lumen.ozeranskii.dev/">
+<meta property="og:title" content="Lumen: control Matter lights from your Mac">
+<meta property="og:description" content="A free, open source Mac app for Matter lights over Thread or Wi‑Fi, side by side with Apple Home.">
+<meta property="og:image" content="https://lumen.ozeranskii.dev/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lumen's window with six lights grouped by room, and its menu bar panel">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://lumen.ozeranskii.dev/#website",
+      "url": "https://lumen.ozeranskii.dev/",
+      "name": "Lumen",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://lumen.ozeranskii.dev/#app",
+      "name": "Lumen",
+      "description": "A free, open source Mac app that controls Matter lights directly over Thread, Wi‑Fi, or Ethernet, side by side with Apple Home, without a vendor app, an account, or a cloud.",
+      "url": "https://lumen.ozeranskii.dev/",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Smart home",
+      "operatingSystem": "macOS {{MACOS}} or later",
+      "softwareVersion": "{{VERSION}}",
+      "fileSize": "{{SIZE}}",
+      "downloadUrl": "{{DOWNLOAD_URL}}",
+      "softwareRequirements": "macOS {{MACOS}} or later; a Thread border router for Thread lights",
+      "featureList": [
+        "Controls Matter lights over Thread, Wi‑Fi and Ethernet",
+        "Brightness, color temperature, and color, as each light supports",
+        "Scenes and rooms",
+        "Menu bar panel, widgets and Control Center controls",
+        "Shortcuts and Siri actions",
+        "Matter firmware updates and diagnostics",
+        "Works side by side with Apple Home"
+      ],
+      "inLanguage": ["en", "ru"],
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/license/mit",
+      "image": "https://lumen.ozeranskii.dev/assets/icon.png",
+      "screenshot": "https://lumen.ozeranskii.dev/assets/hero.png",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "Sergei Ozeranskii", "url": "https://github.com/ozeranskii" },
+      "sameAs": ["https://github.com/ozeranskii/Lumen"]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Lumen",
+      "codeRepository": "https://github.com/ozeranskii/Lumen",
+      "programmingLanguage": "Swift",
+      "license": "https://opensource.org/license/mit",
+      "targetProduct": { "@id": "https://lumen.ozeranskii.dev/#app" }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="wrap masthead__bar">
+    <a class="brand" href="./" aria-label="Lumen, home">
+      <img src="assets/icon.png" alt="" width="28" height="28">
+      <span>Lumen</span>
+    </a>
+    <nav aria-label="Site">
+      <ul class="nav">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#devices">Devices</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="https://github.com/ozeranskii/Lumen">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="stage" aria-hidden="true"></div>
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <h1 id="hero-title"><span>Your lights,</span> <span>from your Mac</span></h1>
+        <p class="lede">Lumen controls Matter lights directly over Thread or Wi‑Fi. It works side by side with Apple Home, and needs no vendor app, no account, and no cloud.</p>
+        <div class="download">
+          <a class="button button--primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
+          <a class="button" href="https://github.com/ozeranskii/Lumen">View source</a>
+        </div>
+        <p class="fineprint">Free and open source. <span data-release>Version {{VERSION}}, {{SIZE}}.</span> Requires macOS {{MACOS}} or later.</p>
+      </div>
+
+      <div class="demo" data-demo>
+        <h2 class="visually-hidden">Try a light</h2>
+        <button class="orb" type="button" aria-pressed="true" data-power>
+          <span class="visually-hidden">Light</span>
+          <svg class="orb__bulb" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6M10 17.5h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.5h5V16c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z"/></svg>
+        </button>
+        <div class="panel" data-controls hidden>
+          <p class="panel__hint" id="demo-hint">A light to try. Click it to turn it on or off.</p>
+          <div class="control">
+            <label for="brightness">Brightness</label>
+            <output for="brightness" data-output="brightness">40%</output>
+            <input class="slider slider--fill" id="brightness" type="range" min="1" max="100" step="1" value="40">
+          </div>
+          <div class="control">
+            <label for="temperature">Color temperature</label>
+            <output for="temperature" data-output="temperature">2,700 K</output>
+            <input class="slider slider--kelvin" id="temperature" type="range" min="2000" max="6500" step="50" value="2700">
+          </div>
+          <fieldset class="scenes">
+            <legend>Scenes</legend>
+            <div class="scenes__list">
+              <button type="button" aria-pressed="false" data-scene="2700 40">Relax</button>
+              <button type="button" aria-pressed="false" data-scene="4000 80">Reading</button>
+              <button type="button" aria-pressed="false" data-scene="5000 100">Focus</button>
+              <button type="button" aria-pressed="false" data-scene="6500 100">Daylight</button>
+              <button type="button" aria-pressed="false" data-scene="2700 3">Night Light</button>
+              <button type="button" aria-pressed="false" data-scene="2200 60 25 85">Sunset</button>
+              <button type="button" aria-pressed="false" data-scene="6500 70 202 80">Ocean</button>
+              <button type="button" aria-pressed="false" data-scene="4000 60 119 70">Forest</button>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="overview" aria-labelledby="overview-title">
+    <div class="wrap">
+      <h2 id="overview-title">All your lights in one window and the menu bar</h2>
+      <p class="lede lede--narrow">Rooms, scenes, and a page for each light, with only the controls that light has. The menu bar panel turns them on, dims them, and changes their color without opening the window.</p>
+    </div>
+    <div class="wrap wrap--wide">
+      <picture class="shot shot--hero">
+        <source srcset="assets/hero.avif" type="image/avif">
+        <img src="assets/hero.png" width="3600" height="2088" loading="lazy" decoding="async" alt="Lumen's overview of six lights grouped by room, with scenes and a card for each light, and beside it the menu bar panel with the same lights and their brightness, color temperature, and color sliders">
+      </picture>
+    </div>
+  </section>
+
+  <section id="features" class="features" aria-labelledby="features-title">
+    <h2 id="features-title" class="visually-hidden">Features</h2>
+
+    <article class="feature" data-glow="warm">
+      <div class="wrap feature__grid">
+        <picture class="shot">
+          <source srcset="assets/lamp.avif" type="image/avif">
+          <img src="assets/lamp.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The page of a warm white desk lamp at 60 percent and 2,700 K, with brightness and color temperature sliders and the scenes below them">
+        </picture>
+        <div class="feature__copy">
+          <h3>Only what the light can do</h3>
+          <p>Lumen reads what each light supports and shows just that: power, brightness, color temperature across the light's own range, and color. Eight scenes set one light, a room, or every light at once.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="feature feature--flip" data-glow="teal">
+      <div class="wrap feature__grid">
+        <picture class="shot">
+          <source srcset="assets/light.avif" type="image/avif">
+          <img src="assets/light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The page of a teal color light, with brightness, color temperature, color, and saturation sliders, and its settings beside them: name, room, behavior after power loss, and what the device reports about itself">
+        </picture>
+        <div class="feature__copy">
+          <h3>Names that stay with the light</h3>
+          <p>A name you give a light is stored on the light, so every Matter app sees it. Put lights in rooms, drag them into order, and choose what each does when the power comes back.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="feature" data-glow="amber">
+      <div class="wrap feature__grid">
+        <picture class="shot">
+          <source srcset="assets/add-light.avif" type="image/avif">
+          <img src="assets/add-light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The sheet for adding a light from another app, which confirms a Thread network was found, explains how to get a setup code, and has a field for the code">
+        </picture>
+        <div class="feature__copy">
+          <h3>Next to Apple Home, not instead of it</h3>
+          <p>Add a new light with the Mac's own Matter setup, or bring one from Home or another app with its pairing code. Lumen joins as one more controller, so the light keeps working where it was.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="feature feature--flip" data-glow="neutral">
+      <div class="wrap feature__grid">
+        <picture class="shot">
+          <source srcset="assets/diagnostics.avif" type="image/avif">
+          <img src="assets/diagnostics.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The diagnostics sheet for a light, listing the manufacturer, vendor ID, model, product ID, hardware and firmware versions, manufacturing date, Matter version, and serial number the device reports">
+        </picture>
+        <div class="feature__copy">
+          <h3>Firmware and diagnostics over Matter</h3>
+          <p>Lumen finds a light's newest firmware in the Matter registry, checks it against the manufacturer's checksum and installs it. Diagnostics show the Thread signal, uptime, and every attribute the device reports, ready to copy into a bug report.</p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="more" aria-labelledby="more-title">
+    <div class="wrap">
+      <h2 id="more-title">Around the Mac</h2>
+      <dl class="facts">
+        <div><dt>Shortcuts and Siri</dt><dd>Turn lights and rooms on or off, set brightness or color, and apply scenes. Schedule them with the Shortcuts app.</dd></div>
+        <div><dt>Widgets and controls</dt><dd>A widget for a light or for scenes, and controls for Control Center and the menu bar. They work while Lumen is closed.</dd></div>
+        <div><dt>Menu bar or Dock</dt><dd>Keep Lumen in the menu bar alone, or in the Dock with a menu for all your lights.</dd></div>
+        <div><dt>Sample lights</dt><dd>No Matter lights yet? Explore every feature with six made-up lights, without touching your network.</dd></div>
+        <div><dt>Keyboard first</dt><dd>Shortcuts for every light command, full keyboard navigation, and VoiceOver throughout.</dd></div>
+        <div><dt>Updates</dt><dd>Lumen checks for a new version once a day and installs it only with a valid signature.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="devices" class="devices" aria-labelledby="devices-title">
+    <div class="wrap devices__grid">
+      <div>
+        <h2 id="devices-title">Works with any Matter light</h2>
+        <p class="lede">Bulbs, light strips, plugs, and wall switches, over Thread, Wi‑Fi, or Ethernet, and every light behind a Matter bridge, each as its own light. Tested with the Aqara LED Bulb T2.</p>
+      </div>
+      <div class="needs">
+        <h3>What you need</h3>
+        <ul>
+          <li><strong>A Mac with macOS {{MACOS}}</strong> or later.</li>
+          <li><strong>A Thread border router</strong> for Thread lights, such as HomePod mini or Apple TV 4K. Wi‑Fi and Ethernet lights don't need one.</li>
+          <li><strong>Bluetooth</strong> to set up a new light. A light already in another app only needs its pairing code.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+    <div class="wrap privacy__grid">
+      <h2 id="privacy-title">It stays between your Mac and your lights</h2>
+      <div class="privacy__body">
+        <p>Lumen has no server, no account, and no analytics. It runs its own Matter fabric with keys in the Mac's Secure Enclave, and checks every light against the Connectivity Standards Alliance's certificates.</p>
+        <p>Apart from your lights, it connects to two places: the Matter registry, when you check a light for new firmware, and GitHub, once a day, for a new version of Lumen. <a href="https://github.com/ozeranskii/Lumen/blob/main/PRIVACY.md">Read the privacy policy</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="questions" class="questions" aria-labelledby="questions-title">
+    <div class="wrap questions__grid">
+      <h2 id="questions-title">Questions and answers</h2>
+      <div class="questions__list">
+        <div class="question">
+          <h3>Does Lumen need Apple Home or a hub?</h3>
+          <!-- vale Google.Ordinal = NO -->
+          <p>No Home app and no vendor hub. Lumen talks to the lights itself. Thread lights reach the Mac through a Thread border router, which many homes already have in a HomePod mini, a HomePod (2nd generation) or an Apple TV 4K. Wi‑Fi and Ethernet lights need nothing more.</p>
+          <!-- vale Google.Ordinal = YES -->
+        </div>
+        <div class="question">
+          <h3>Do lights keep working in Apple Home?</h3>
+          <p>Yes. Matter lets a light belong to several apps at once, and Lumen joins as one more of them. Removing a light from Lumen removes only Lumen, and changes made in Home show up in Lumen right away.</p>
+        </div>
+        <div class="question">
+          <h3>Which lights work with Lumen?</h3>
+          <p>Any certified Matter light, plug or wall switch, and the lights behind a Matter bridge such as the Philips Hue Bridge. Lights without Matter, such as Zigbee lights that no bridge shares over Matter, don't work.</p>
+        </div>
+        <div class="question">
+          <h3>Is there a way to try Lumen without Matter lights?</h3>
+          <p>Yes. Choose Explore with Sample Lights, and Lumen opens with six made-up lights that do everything real ones do, without touching your network.</p>
+        </div>
+        <div class="question">
+          <h3>Is Lumen free?</h3>
+          <p>Yes. It's free and open source under the MIT License, with no purchases, subscriptions, or account.</p>
+        </div>
+        <div class="question">
+          <h3>Does Lumen send data anywhere?</h3>
+          <p>No. Lumen has no server and no analytics. Besides your lights, it reaches only the Matter registry when you check for firmware, and GitHub once a day to check for a new version of itself.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="source" aria-labelledby="source-title">
+    <div class="wrap source__grid">
+      <div>
+        <h2 id="source-title">Open source, signed, and notarized</h2>
+        <p class="lede">Lumen is MIT licensed. Each release is built by GitHub Actions from the tagged source, signed with Developer ID, and notarized by Apple, with an attestation you can check.</p>
+        <div class="download">
+          <a class="button button--primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
+          <a class="button" href="documentation/lumenkit/">Read the documentation</a>
+        </div>
+      </div>
+      <figure class="terminal">
+        <figcaption>Check a download</figcaption>
+        <pre><code>gh attestation verify Lumen-<span data-release>{{VERSION}}</span>.dmg \
+  --repo ozeranskii/Lumen</code></pre>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <p>Lumen by Sergei Ozeranskii. Not affiliated with the Connectivity Standards Alliance, Apple, or Aqara.</p>
+    <ul class="footer__links">
+      <li><a href="https://github.com/ozeranskii/Lumen/releases">Releases</a></li>
+      <li><a href="https://github.com/ozeranskii/Lumen/blob/main/PRIVACY.md">Privacy</a></li>
+      <li><a href="https://github.com/ozeranskii/Lumen/blob/main/SECURITY.md">Security</a></li>
+      <li><a href="https://github.com/ozeranskii/Lumen/blob/main/LICENSE">License</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
