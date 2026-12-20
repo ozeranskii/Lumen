@@ -1,12 +1,16 @@
-// The light on Lumen's website: an orb that turns on and off, with the app's brightness
-// and color temperature sliders and its scenes. Its color lights the page through the
+// Lumen's website: the light to try, and the features' stage.
+//
+// The light is the bulb of Lumen's icon. It turns on and off, with the app's brightness and
+// color temperature sliders and its scenes, and its color lights the page through the
 // --glow, --level and --power custom properties. Without this script, the page shows the
-// light on and leaves the controls hidden.
+// light on, leaves its controls hidden, and lists the features one after another.
+
+const root = document.documentElement;
+root.classList.add("js");
 
 const demo = document.querySelector("[data-demo]");
 
 if (demo) {
-  const root = document.documentElement;
   const power = demo.querySelector("[data-power]");
   const brightness = demo.querySelector("#brightness");
   const temperature = demo.querySelector("#temperature");
@@ -98,4 +102,38 @@ if (demo) {
 
   demo.querySelector("[data-controls]").hidden = false;
   render();
+}
+
+// The features' stage: the step whose text is in the middle of the window shows its
+// screenshot, and the room takes the color of the light in it.
+const story = document.querySelector("[data-story]");
+
+if (story && "IntersectionObserver" in window) {
+  const steps = [...story.querySelectorAll(".step")];
+  let active = null;
+
+  const activate = (step) => {
+    active = step;
+    for (const each of steps) each.classList.toggle("is-active", each === step);
+    root.style.setProperty("--tint", `var(--tint-${step.dataset.tint})`);
+  };
+
+  const reading = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) activate(entry.target.closest(".step"));
+      }
+    },
+    { rootMargin: "-45% 0px -45% 0px" },
+  );
+  for (const step of steps) reading.observe(step.querySelector(".step__copy"));
+
+  // The room's light goes out when the features leave the window.
+  const presence = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) root.style.setProperty("--tint", "transparent");
+    else if (active) activate(active);
+  });
+  presence.observe(story);
+
+  activate(steps[0]);
 }

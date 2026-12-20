@@ -78,6 +78,7 @@
 </script>
 </head>
 <body>
+<div class="ambient" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="masthead">
@@ -113,9 +114,10 @@
 
       <div class="demo" data-demo>
         <h2 class="visually-hidden">Try a light</h2>
-        <button class="orb" type="button" aria-pressed="true" data-power>
+        <button class="lamp" type="button" aria-pressed="true" data-power>
           <span class="visually-hidden">Light</span>
-          <svg class="orb__bulb" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6M10 17.5h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.5h5V16c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z"/></svg>
+          <span class="lamp__halo" aria-hidden="true"></span>
+          <span class="lamp__bulb" aria-hidden="true"></span>
         </button>
         <div class="panel" data-controls hidden>
           <p class="panel__hint" id="demo-hint">A light to try. Click it to turn it on or off.</p>
@@ -160,60 +162,52 @@
     </div>
   </section>
 
-  <section id="features" class="features" aria-labelledby="features-title">
-    <h2 id="features-title" class="visually-hidden">Features</h2>
-
-    <article class="feature" data-glow="warm">
-      <div class="wrap feature__grid">
-        <picture class="shot">
-          <source srcset="assets/lamp.avif" type="image/avif">
-          <img src="assets/lamp.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The page of a warm white desk lamp at 60 percent and 2,700 K, with brightness and color temperature sliders and the scenes below them">
+  <section id="features" class="story" aria-labelledby="features-title" data-story>
+    <div class="wrap">
+      <h2 id="features-title" class="visually-hidden">Features</h2>
+      <div class="story__grid">
+        <div class="step" data-tint="warm">
+          <picture class="shot">
+            <source srcset="assets/lamp.avif" type="image/avif">
+            <img src="assets/lamp.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The page of a warm white desk lamp at 60 percent and 2,700 K, with brightness and color temperature sliders and the scenes below them">
         </picture>
-        <div class="feature__copy">
-          <h3>Only what the light can do</h3>
-          <p>Lumen reads what each light supports and shows just that: power, brightness, color temperature across the light's own range, and color. Eight scenes set one light, a room, or every light at once.</p>
+          <div class="step__copy">
+            <h3>Only what the light can do</h3>
+            <p>Lumen reads what each light supports and shows just that: power, brightness, color temperature across the light's own range, and color. Eight scenes set one light, a room, or every light at once.</p>
+          </div>
+        </div>
+        <div class="step" data-tint="teal">
+          <picture class="shot">
+            <source srcset="assets/light.avif" type="image/avif">
+            <img src="assets/light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The page of a teal color light, with brightness, color temperature, color, and saturation sliders, and its settings beside them: name, room, behavior after power loss, and what the device reports about itself">
+        </picture>
+          <div class="step__copy">
+            <h3>Names that stay with the light</h3>
+            <p>A name you give a light is stored on the light, so every Matter app sees it. Put lights in rooms, drag them into order, and choose what each does when the power comes back.</p>
+          </div>
+        </div>
+        <div class="step" data-tint="amber">
+          <picture class="shot">
+            <source srcset="assets/add-light.avif" type="image/avif">
+            <img src="assets/add-light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The sheet for adding a light from another app, which confirms a Thread network was found, explains how to get a setup code, and has a field for the code">
+        </picture>
+          <div class="step__copy">
+            <h3>Next to Apple Home, not instead of it</h3>
+            <p>Add a new light with the Mac's own Matter setup, or bring one from Home or another app with its pairing code. Lumen joins as one more controller, so the light keeps working where it was.</p>
+          </div>
+        </div>
+        <div class="step" data-tint="cool">
+          <picture class="shot">
+            <source srcset="assets/diagnostics.avif" type="image/avif">
+            <img src="assets/diagnostics.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The diagnostics sheet for a light, listing the manufacturer, vendor ID, model, product ID, hardware and firmware versions, manufacturing date, Matter version, and serial number the device reports">
+        </picture>
+          <div class="step__copy">
+            <h3>Firmware and diagnostics over Matter</h3>
+            <p>Lumen finds a light's newest firmware in the Matter registry, checks it against the manufacturer's checksum and installs it. Diagnostics show the Thread signal, uptime, and every attribute the device reports, ready to copy into a bug report.</p>
+          </div>
         </div>
       </div>
-    </article>
-
-    <article class="feature feature--flip" data-glow="teal">
-      <div class="wrap feature__grid">
-        <picture class="shot">
-          <source srcset="assets/light.avif" type="image/avif">
-          <img src="assets/light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The page of a teal color light, with brightness, color temperature, color, and saturation sliders, and its settings beside them: name, room, behavior after power loss, and what the device reports about itself">
-        </picture>
-        <div class="feature__copy">
-          <h3>Names that stay with the light</h3>
-          <p>A name you give a light is stored on the light, so every Matter app sees it. Put lights in rooms, drag them into order, and choose what each does when the power comes back.</p>
-        </div>
-      </div>
-    </article>
-
-    <article class="feature" data-glow="amber">
-      <div class="wrap feature__grid">
-        <picture class="shot">
-          <source srcset="assets/add-light.avif" type="image/avif">
-          <img src="assets/add-light.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The sheet for adding a light from another app, which confirms a Thread network was found, explains how to get a setup code, and has a field for the code">
-        </picture>
-        <div class="feature__copy">
-          <h3>Next to Apple Home, not instead of it</h3>
-          <p>Add a new light with the Mac's own Matter setup, or bring one from Home or another app with its pairing code. Lumen joins as one more controller, so the light keeps working where it was.</p>
-        </div>
-      </div>
-    </article>
-
-    <article class="feature feature--flip" data-glow="neutral">
-      <div class="wrap feature__grid">
-        <picture class="shot">
-          <source srcset="assets/diagnostics.avif" type="image/avif">
-          <img src="assets/diagnostics.png" width="1760" height="1200" loading="lazy" decoding="async" alt="The diagnostics sheet for a light, listing the manufacturer, vendor ID, model, product ID, hardware and firmware versions, manufacturing date, Matter version, and serial number the device reports">
-        </picture>
-        <div class="feature__copy">
-          <h3>Firmware and diagnostics over Matter</h3>
-          <p>Lumen finds a light's newest firmware in the Matter registry, checks it against the manufacturer's checksum and installs it. Diagnostics show the Thread signal, uptime, and every attribute the device reports, ready to copy into a bug report.</p>
-        </div>
-      </div>
-    </article>
+    </div>
   </section>
 
   <section class="more" aria-labelledby="more-title">
@@ -231,18 +225,34 @@
   </section>
 
   <section id="devices" class="devices" aria-labelledby="devices-title">
-    <div class="wrap devices__grid">
-      <div>
+    <div class="wrap">
+      <div class="devices__head">
         <h2 id="devices-title">Works with any Matter light</h2>
         <p class="lede">Bulbs, light strips, plugs, and wall switches, over Thread, Wi‑Fi, or Ethernet, and every light behind a Matter bridge, each as its own light. Tested with the Aqara LED Bulb T2.</p>
       </div>
-      <div class="needs">
+      <div class="devices__grid">
+        <table class="spec">
+          <caption>The Matter device types Lumen controls, and the controls it shows for each</caption>
+          <thead>
+            <tr><th scope="col">Device type</th><th scope="col">Matter ID</th><th scope="col">Lumen shows</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">On/Off Light</th><td>0x0100</td><td><span class="swatch swatch--on" aria-hidden="true"></span>Power</td></tr>
+            <tr><th scope="row">Dimmable Light</th><td>0x0101</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Power, brightness</td></tr>
+            <tr><th scope="row">Color Temperature Light</th><td>0x010C</td><td><span class="swatch swatch--white" aria-hidden="true"></span>Power, brightness, color temperature</td></tr>
+            <tr><th scope="row">Extended Color Light</th><td>0x010D</td><td><span class="swatch swatch--color" aria-hidden="true"></span>Power, brightness, color temperature, color</td></tr>
+            <tr><th scope="row">Plug-in Unit</th><td>0x010A, 0x010B</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Power, and brightness if it dims</td></tr>
+            <tr><th scope="row">Mounted Load Control</th><td>0x010F, 0x0110</td><td><span class="swatch swatch--dim" aria-hidden="true"></span>Power, and brightness if it dims</td></tr>
+          </tbody>
+        </table>
+        <div class="needs">
         <h3>What you need</h3>
         <ul>
           <li><strong>A Mac with macOS {{MACOS}}</strong> or later.</li>
           <li><strong>A Thread border router</strong> for Thread lights, such as HomePod mini or Apple TV 4K. Wi‑Fi and Ethernet lights don't need one.</li>
           <li><strong>Bluetooth</strong> to set up a new light. A light already in another app only needs its pairing code.</li>
         </ul>
+      </div>
       </div>
     </div>
   </section>
@@ -291,21 +301,19 @@
     </div>
   </section>
 
-  <section class="source" aria-labelledby="source-title">
-    <div class="wrap source__grid">
-      <div>
-        <h2 id="source-title">Open source, signed, and notarized</h2>
-        <p class="lede">Lumen is MIT licensed. Each release is built by GitHub Actions from the tagged source, signed with Developer ID, and notarized by Apple, with an attestation you can check.</p>
-        <div class="download">
-          <a class="button button--primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
-          <a class="button" href="documentation/lumenkit/">Read the documentation</a>
-        </div>
+  <section class="finale" aria-labelledby="finale-title">
+    <div class="wrap finale__inner">
+      <span class="lamp lamp--small" aria-hidden="true">
+        <span class="lamp__halo"></span>
+        <span class="lamp__bulb"></span>
+      </span>
+      <h2 id="finale-title">Turn on Lumen</h2>
+      <p class="lede">Free and open source under the MIT License. Each release is built by GitHub Actions from the tagged source, signed with Developer ID, and notarized by Apple.</p>
+      <div class="download">
+        <a class="button button--primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
+        <a class="button" href="documentation/lumenkit/">Read the documentation</a>
       </div>
-      <figure class="terminal">
-        <figcaption>Check a download</figcaption>
-        <pre><code>gh attestation verify Lumen-<span data-release>{{VERSION}}</span>.dmg \
-  --repo ozeranskii/Lumen</code></pre>
-      </figure>
+      <p class="fineprint" data-release>Version {{VERSION}}, {{SIZE}}, for macOS {{MACOS}} or later. To check where a download came from, run <code>gh attestation verify Lumen-{{VERSION}}.dmg --repo ozeranskii/Lumen</code>.</p>
     </div>
   </section>
 </main>

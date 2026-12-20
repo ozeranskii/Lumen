@@ -7,6 +7,32 @@
 
 /* Tokens ------------------------------------------------------------------------------ */
 
+/* The light's values are typed, so the browser can animate them: the page's light glides
+   from one color and brightness to the next instead of jumping. */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffb35c;
+}
+
+@property --tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --level {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --power {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 :root {
   color-scheme: dark;
 
@@ -29,8 +55,15 @@
 
   /* The light on the page. lumen.js sets them as the light changes. */
   --glow: var(--glow-warm);
-  --level: 0.55;
+  --level: 0.4;
   --power: 1;
+  --tint: transparent;
+
+  /* The lights in the feature screenshots, for the room's color as each one shows. */
+  --tint-warm: var(--glow-warm);
+  --tint-teal: color(display-p3 0.3 0.85 0.8);
+  --tint-amber: var(--accent);
+  --tint-cool: var(--glow-cool);
 
   --font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-display: ui-rounded, "SF Pro Rounded", var(--font-text);
@@ -50,7 +83,21 @@
   --radius-panel: 28px;
   --radius-shot: 14px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --change: 400ms var(--ease-out);
+
+  /* Changes glide like a Matter light's transition, and the light fades in as the page
+     opens: the page's one moment of motion of its own. */
+  transition:
+    --glow 450ms ease,
+    --level 450ms ease,
+    --power 450ms ease,
+    --tint 900ms ease;
+  animation: power-on 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.3s backwards;
+}
+
+@keyframes power-on {
+  from {
+    --power: 0;
+  }
 }
 
 /* Base -------------------------------------------------------------------------------- */
@@ -322,7 +369,6 @@ svg {
       color-mix(in oklch, var(--glow) calc((5% + 12% * var(--level)) * var(--power)), transparent) 45%,
       transparent 75%
     );
-  transition: background var(--change);
 }
 
 @media (max-width: 56rem) {
@@ -360,15 +406,19 @@ svg {
   }
 }
 
-/* The demo light: an orb you can switch, with the app's sliders and scenes. */
+/* The demo light: the bulb of Lumen's icon, which you can switch, with the app's sliders
+   and scenes. Its shape is the icon's own bulb (App/AppIcon.icon), as a mask. */
 .demo {
   display: grid;
   justify-items: center;
   gap: clamp(2rem, 4vw, 3rem);
 }
 
-.orb {
-  --size: clamp(9rem, 20vw, 13.5rem);
+.lamp {
+  /* The icon's bulb fills about 60 percent of its canvas, so the box is larger than the bulb
+     and pulls the panel up into its empty edge. */
+  --size: clamp(13rem, 27vw, 20rem);
+  margin-block: calc(var(--size) * -0.12);
   position: relative;
   display: grid;
   place-items: center;
@@ -377,46 +427,58 @@ svg {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 42% 36%,
-    color-mix(in oklch, var(--glow), white 65%),
-    var(--glow) 62%,
-    color-mix(in oklch, var(--glow), black 15%)
-  );
-  box-shadow:
-    0 0 calc(var(--size) * 0.28) color-mix(in oklch, var(--glow) calc(35% + 40% * var(--level)), transparent),
-    0 0 calc(var(--size) * 0.9) color-mix(in oklch, var(--glow) calc(10% + 25% * var(--level)), transparent);
-  color: rgb(0 0 0 / 0.62);
+  background: none;
+  color: inherit;
+}
+
+button.lamp {
   cursor: pointer;
-  transition:
-    background var(--change),
-    box-shadow var(--change),
-    color var(--change);
-  animation: switch-on 1.4s var(--ease-out) 0.25s both;
 }
 
-.orb[aria-pressed="false"] {
-  background: radial-gradient(circle at 40% 30%, var(--surface-raised), var(--surface) 60%);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  color: var(--text-3);
+/* The glow around the bulb, like the icon's glow layer. */
+.lamp__halo {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--glow) calc(55% + 30% * var(--level)), transparent),
+    color-mix(in oklch, var(--glow) calc(12% + 18% * var(--level)), transparent) 45%,
+    transparent
+  );
+  opacity: var(--power);
+  pointer-events: none;
 }
 
-.orb__bulb {
-  width: 42%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.lamp__bulb {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  -webkit-mask: url("bulb.png") center / contain no-repeat;
+  mask: url("bulb.png") center / contain no-repeat;
+  background: var(--surface-raised);
 }
 
-/* The page's one moment of motion: the light switches on as the page opens. */
-@keyframes switch-on {
-  from {
-    background: radial-gradient(circle at 40% 30%, var(--surface-raised), var(--surface) 60%);
-    box-shadow: none;
-    color: var(--text-3);
-  }
+/* The lit glass: bright at its heart, taking the light's color toward the edges. */
+.lamp__bulb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 36%,
+    color-mix(in oklch, var(--glow), white 72%),
+    color-mix(in oklch, var(--glow), white 30%) 38%,
+    var(--glow) 70%
+  );
+  opacity: var(--power);
+}
+
+.lamp:focus-visible {
+  outline-offset: 0;
+}
+
+.lamp--small {
+  --size: 7rem;
 }
 
 .panel {
@@ -427,6 +489,8 @@ svg {
   border: 1px solid var(--hairline);
   border-radius: var(--radius-panel);
   background: color-mix(in oklch, var(--surface), transparent 8%);
+  /* The top edge catches the lamp's light. */
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--glow) calc(40% * var(--power)), transparent);
 }
 
 .panel[hidden] {
@@ -574,8 +638,7 @@ svg {
 .overview,
 .more,
 .devices,
-.questions,
-.source {
+.questions {
   padding-block: calc(var(--section) / 2);
 }
 
@@ -613,78 +676,98 @@ svg {
   filter: blur(40px);
 }
 
-/* Features: a screenshot and a few lines, lit by the light in the screenshot. */
-.feature {
-  --tint: var(--glow-warm);
-  position: relative;
-  isolation: isolate;
-  padding-block: clamp(3rem, 7vw, 6rem);
+/* Features: a stage that shows each feature's screenshot in turn. lumen.js marks the
+   step being read, and the room takes the color of the light in its screenshot. */
+.story {
+  padding-block: calc(var(--section) / 2);
 }
 
-.feature[data-glow="teal"] {
-  --tint: color(display-p3 0.3 0.85 0.8);
-}
-
-.feature[data-glow="amber"] {
-  --tint: var(--accent);
-}
-
-.feature[data-glow="neutral"] {
-  --tint: var(--glow-cool);
-}
-
-.feature::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* closest-side keeps the pool inside the section, so no edge shows between sections. */
-  background: radial-gradient(
-    closest-side at var(--pool-x, 32%) 50%,
-    color-mix(in oklch, var(--tint) 11%, transparent),
-    transparent
-  );
-}
-
-.feature--flip::before {
-  --pool-x: 68%;
-}
-
-.feature__grid {
+.story__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 5rem);
+  gap: clamp(4rem, 9vw, 6rem);
 }
 
-.feature--flip .shot {
-  order: 2;
+.step {
+  display: grid;
+  gap: 1.75rem;
 }
 
-.feature__copy {
+.step__copy {
   display: grid;
   gap: 1rem;
-  max-width: 26rem;
+  max-width: 28rem;
 }
 
-.feature__copy h3 {
+.step__copy h3 {
   font-size: var(--step-2);
   line-height: 1.12;
   letter-spacing: -0.024em;
+  transition: color 400ms ease;
 }
 
-.feature__copy p {
+.step__copy p {
   color: var(--text-2);
+  transition: color 400ms ease;
 }
 
-@media (max-width: 56rem) {
-  .feature__grid {
-    grid-template-columns: minmax(0, 1fr);
+/* With the script, on a wide window: the screenshots share one place that stays on screen,
+   and fade into each other as their text scrolls past. */
+@media (min-width: 56rem) {
+  .js .story__grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    column-gap: clamp(3rem, 6vw, 6rem);
+    row-gap: 0;
   }
 
-  .feature--flip .shot {
-    order: 0;
+  .js .step {
+    display: contents;
   }
+
+  .js .step .shot {
+    position: sticky;
+    top: calc(50svh - 15rem);
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: start;
+    opacity: 0;
+    scale: 0.97;
+    transition:
+      opacity 700ms var(--ease-out),
+      scale 700ms var(--ease-out);
+  }
+
+  .js .step.is-active .shot {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .js .step__copy {
+    grid-column: 2;
+    min-height: 80svh;
+    align-content: center;
+  }
+
+  .js .step:nth-child(1) .step__copy { grid-row: 1; }
+  .js .step:nth-child(2) .step__copy { grid-row: 2; }
+  .js .step:nth-child(3) .step__copy { grid-row: 3; }
+  .js .step:nth-child(4) .step__copy { grid-row: 4; }
+
+  .js .step:not(.is-active) .step__copy :is(h3, p) {
+    color: var(--text-3);
+  }
+}
+
+/* The room's light while the features are on screen. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    55vw 60vh at 30% 50%,
+    color-mix(in oklch, var(--tint) 13%, transparent),
+    transparent 70%
+  );
 }
 
 /* More: short facts in columns, under a hairline. */
@@ -718,19 +801,93 @@ svg {
   color: var(--text-2);
 }
 
-/* Devices and requirements. */
-.devices__grid,
-.source__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(2.5rem, 6vw, 6rem);
-}
-
-.devices__grid > div:first-child,
-.source__grid > div:first-child {
+/* Devices: a lighting catalogue's spec sheet, and what Lumen needs. */
+.devices__head {
   display: grid;
   gap: 1.5rem;
+  margin-bottom: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.devices__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+.spec {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.spec caption {
+  padding-bottom: 1rem;
+  font-size: var(--step--1);
+  color: var(--text-3);
+  text-align: left;
+}
+
+.spec th,
+.spec td {
+  padding: 0.875rem 1rem 0.875rem 0;
+  border-top: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.spec thead th {
+  border-top: 0;
+  padding-top: 0;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.spec tbody th {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.spec td {
+  color: var(--text-2);
+}
+
+.spec td:nth-child(2) {
+  white-space: nowrap;
+}
+
+/* What each kind of light can emit, drawn as a small capsule of its light. */
+.swatch {
+  display: inline-block;
+  width: 2.25rem;
+  height: 0.625rem;
+  margin-right: 0.625rem;
+  border-radius: 999px;
+  vertical-align: 0.05em;
+}
+
+.swatch--on {
+  background: var(--glow-warm);
+}
+
+.swatch--dim {
+  background: linear-gradient(to right, color-mix(in oklch, var(--glow-warm), black 75%), var(--glow-warm));
+}
+
+.swatch--white {
+  background: linear-gradient(to right, var(--glow-warm), var(--glow-neutral), var(--glow-cool));
+}
+
+.swatch--color {
+  background: linear-gradient(
+    to right,
+    oklch(0.75 0.17 30),
+    oklch(0.85 0.17 90),
+    oklch(0.8 0.17 150),
+    oklch(0.75 0.15 230),
+    oklch(0.7 0.18 300)
+  );
 }
 
 .needs {
@@ -758,6 +915,17 @@ svg {
   font-weight: 600;
 }
 
+@media (max-width: 56rem) {
+  .devices__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spec td:nth-child(2),
+  .spec th:nth-child(2) {
+    display: none;
+  }
+}
+
 /* Privacy: the page goes dark, like a room with the lights out. */
 .privacy {
   margin-block: calc(var(--section) / 2);
@@ -783,58 +951,55 @@ svg {
 }
 
 @media (max-width: 56rem) {
-  .devices__grid,
-  .source__grid,
   .privacy__grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Source: the light set at the top of the page lights its end too. */
-.source {
+/* Finale: the light set at the top of the page is still on at its end. */
+.finale {
   position: relative;
   isolation: isolate;
-  padding-bottom: var(--section);
+  padding-block: var(--section);
+  text-align: center;
 }
 
-.source::before {
+.finale::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background: radial-gradient(
-    closest-side at 25% 60%,
-    color-mix(in oklch, var(--glow) calc((8% + 16% * var(--level)) * var(--power)), transparent),
+    closest-side at 50% 22%,
+    color-mix(in oklch, var(--glow) calc((10% + 18% * var(--level)) * var(--power)), transparent),
     transparent
   );
-  transition: background var(--change);
 }
 
-.terminal {
-  margin: 0;
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background: var(--recess);
-  overflow: hidden;
+.finale__inner {
+  display: grid;
+  justify-items: center;
+  gap: 1.75rem;
 }
 
-.terminal figcaption {
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--hairline);
-  font-size: var(--step--1);
-  font-weight: 600;
-  color: var(--text-3);
+.finale .lede {
+  max-width: 32em;
 }
 
-.terminal pre {
-  margin: 0;
-  padding: 1.25rem;
-  overflow-x: auto;
+.finale .download {
+  justify-content: center;
+}
+
+.finale .fineprint {
+  max-width: 44em;
+}
+
+.fineprint code {
   font-family: var(--font-code);
-  font-size: 0.875rem;
-  line-height: 1.6;
+  font-size: 0.8125rem;
   letter-spacing: 0;
-  color: var(--text);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
 }
 
 /* Footer. */
@@ -891,15 +1056,20 @@ svg {
   }
 
   .stage::before,
-  .source::before,
-  .feature::before,
+  .ambient,
+  .finale::before,
+  .lamp__halo,
   .shot--hero::before {
     opacity: 0.4;
   }
 }
 
 @media (forced-colors: active) {
-  .orb,
+  .lamp__bulb {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
   .slider,
   .scenes button,
   .button {

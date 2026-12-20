@@ -25,6 +25,9 @@ for image in "$root"/docs/images/*.png; do
     sips -s format avif -s formatOptions 60 "$image" --out "$out/assets/$name.avif" >/dev/null
 done
 
+# The bulb of the app's icon, which the page's light is drawn with.
+cp "$root/App/AppIcon.icon/Assets/bulb.png" "$out/assets/bulb.png"
+
 # The minimum macOS version comes from the project, like the app's.
 macos=$(sed -n 's/^ *macOS: "\(.*\)"$/\1/p' "$root/project.yml" | head -1)
 [[ -n "$macos" ]] || { echo "project.yml names no macOS deployment target." >&2; exit 1; }
