@@ -61,7 +61,7 @@ The `justfile` holds every development task. Run `just` to list them by group, a
 | Refresh the PAA roots | `just paa-roots` |
 | Versions of Xcode and the tools | `just doctor` |
 
-Builds go to `~/Library/Caches/Lumen/DerivedData`; set `LUMEN_DERIVED_DATA` to use another folder.
+Builds go to `~/Library/Caches/Lumen/DerivedData`, and the Mac App Store variant's to `DerivedData-AppStore` beside it; set `LUMEN_DERIVED_DATA` to use another folder.
 
 - `Lumen.xcodeproj` is generated from `project.yml` and isn't committed. Change targets, settings, entitlements, and Info.plist keys in `project.yml`, then run `xcodegen generate` again.
 - `Config/Signing.local.xcconfig` holds your personal team ID and is git-ignored. Never commit it.
