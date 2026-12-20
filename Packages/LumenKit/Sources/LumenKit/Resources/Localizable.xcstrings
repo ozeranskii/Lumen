@@ -12,6 +12,28 @@
         }
       }
     },
+    "Bedroom" : {
+      "comment" : "A sample room's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спальня"
+          }
+        }
+      }
+    },
+    "Bedroom Strip" : {
+      "comment" : "A sample light's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лента в спальне"
+          }
+        }
+      }
+    },
     "Certificate error: %@" : {
       "localizations" : {
         "ru" : {
@@ -72,6 +94,17 @@
         }
       }
     },
+    "Desk Lamp" : {
+      "comment" : "A sample light's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настольная лампа"
+          }
+        }
+      }
+    },
     "Dimmable Light" : {
       "localizations" : {
         "ru" : {
@@ -92,12 +125,34 @@
         }
       }
     },
+    "Entrance" : {
+      "comment" : "A sample room's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прихожая"
+          }
+        }
+      }
+    },
     "Extended Color Light" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цветная лампа"
+          }
+        }
+      }
+    },
+    "Floor Lamp" : {
+      "comment" : "A sample light's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Торшер"
           }
         }
       }
@@ -118,6 +173,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лес"
+          }
+        }
+      }
+    },
+    "Hallway" : {
+      "comment" : "A sample light's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коридор"
           }
         }
       }
@@ -148,6 +214,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лампа"
+          }
+        }
+      }
+    },
+    "Living Room" : {
+      "comment" : "A sample room's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гостиная"
           }
         }
       }
@@ -223,6 +300,17 @@
         }
       }
     },
+    "Office" : {
+      "comment" : "A sample room's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кабинет"
+          }
+        }
+      }
+    },
     "On/Off Light" : {
       "localizations" : {
         "ru" : {
@@ -263,6 +351,17 @@
         }
       }
     },
+    "Porch Plug" : {
+      "comment" : "A sample light's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розетка на крыльце"
+          }
+        }
+      }
+    },
     "Previous State" : {
       "localizations" : {
         "ru" : {
@@ -279,6 +378,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чтение"
+          }
+        }
+      }
+    },
+    "Reading Light" : {
+      "comment" : "A sample light's name.",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лампа для чтения"
           }
         }
       }

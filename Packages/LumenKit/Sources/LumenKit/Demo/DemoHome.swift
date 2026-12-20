@@ -38,20 +38,35 @@ public enum DemoHome {
     }
 
     /// The sample lights: one of each kind Lumen supports, and one that doesn't respond.
+    ///
+    /// Their names and rooms are in the person's language, as if they had named the lights
+    /// themselves; product names stay as manufacturers write them.
     static let lights: [Light] = [
         Light(
-            name: "Desk Lamp", room: "Office", product: "Tunable White Bulb", kind: .tunableWhite, brightness: 0.6),
+            name: String(localized: "Desk Lamp", bundle: .module, comment: "A sample light's name."),
+            room: String(localized: "Office", bundle: .module, comment: "A sample room's name."),
+            product: "Tunable White Bulb", kind: .tunableWhite, brightness: 0.6),
         Light(
-            name: "Hallway", room: "Entrance", product: "Color Bulb", kind: .color, brightness: 0.8,
-            color: LightColor(hue: 0.49, saturation: 0.75)),
+            name: String(localized: "Hallway", bundle: .module, comment: "A sample light's name."),
+            room: String(localized: "Entrance", bundle: .module, comment: "A sample room's name."),
+            product: "Color Bulb", kind: .color, brightness: 0.8, color: LightColor(hue: 0.49, saturation: 0.75)),
         Light(
-            name: "Reading Light", room: "Living Room", product: "Tunable White Bulb", kind: .tunableWhite,
-            isOn: false, kelvin: 4_000),
-        Light(name: "Floor Lamp", room: "Living Room", product: "Dimmable Bulb", kind: .dimmable, brightness: 0.35),
-        Light(name: "Porch Plug", room: "Entrance", product: "Smart Plug", kind: .plug),
+            name: String(localized: "Reading Light", bundle: .module, comment: "A sample light's name."),
+            room: String(localized: "Living Room", bundle: .module, comment: "A sample room's name."),
+            product: "Tunable White Bulb", kind: .tunableWhite, isOn: false, kelvin: 4_000),
         Light(
-            name: "Bedroom Strip", room: "Bedroom", product: "Light Strip", kind: .color, brightness: 0.5,
-            color: LightColor(hue: 0.83, saturation: 0.6), isReachable: false),
+            name: String(localized: "Floor Lamp", bundle: .module, comment: "A sample light's name."),
+            room: String(localized: "Living Room", bundle: .module, comment: "A sample room's name."),
+            product: "Dimmable Bulb", kind: .dimmable, brightness: 0.35),
+        Light(
+            name: String(localized: "Porch Plug", bundle: .module, comment: "A sample light's name."),
+            room: String(localized: "Entrance", bundle: .module, comment: "A sample room's name."),
+            product: "Smart Plug", kind: .plug),
+        Light(
+            name: String(localized: "Bedroom Strip", bundle: .module, comment: "A sample light's name."),
+            room: String(localized: "Bedroom", bundle: .module, comment: "A sample room's name."),
+            product: "Light Strip", kind: .color, brightness: 0.5, color: LightColor(hue: 0.83, saturation: 0.6),
+            isReachable: false),
     ]
 
     /// The name of the Thread network the sample lights are on.
