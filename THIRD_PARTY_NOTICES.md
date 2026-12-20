@@ -400,6 +400,12 @@ IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## Website room photo
+
+- **Files:** `site/assets/room.jpg`, `site/assets/room.avif`, `site/assets/room-1200.avif`, converted and resized from the original.
+- **Source:** [A dimly lit sofa with a floor lamp behind it](https://unsplash.com/photos/a-dimly-lit-sofa-with-a-floor-lamp-behind-it-8qCTSvYbonM) by [Josh Sorenson](https://unsplash.com/@joshsorenson) on Unsplash.
+- **License:** the [Unsplash License](https://unsplash.com/license), not the MIT License. It allows use and changes without permission, but not selling the photo unaltered or using it to build a similar or competing service.
+
 ## Trademarks
 
 Matter and Zigbee are trademarks of the Connectivity Standards Alliance. Thread is a trademark of Thread Group, Inc. Apple, macOS, Siri, Spotlight, HomePod and Apple TV are trademarks of Apple Inc. Aqara is a trademark of Lumi United Technology Co., Ltd. SmartThings is a trademark of Samsung Electronics Co., Ltd. Philips and Hue are trademarks of Koninklijke Philips N.V. and Signify Holding. Google Home is a trademark of Google LLC. Lumen isn't affiliated with, endorsed by or certified by any of them.

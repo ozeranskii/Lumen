@@ -33,6 +33,14 @@
   initial-value: 1;
 }
 
+/* How far the room's lights have come on as it scrolls into view: 1 without scroll-driven
+   animations, so the room is simply lit. */
+@property --dusk {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 :root {
   color-scheme: dark;
 
@@ -121,6 +129,18 @@ html {
   hanging-punctuation: first;
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+}
+
+/* A fine grain over the whole page, like a photograph's, so the dark reads as a surface
+   rather than an empty screen. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: url("grain.svg");
+  opacity: 0.06;
 }
 
 body {
@@ -441,6 +461,19 @@ svg {
   display: block;
 }
 
+/* The headline catches the light from the lamp beside it: its words nearest the lamp take
+   the light's color, more as it brightens, and none when it's off. */
+.hero__copy h1 {
+  background: radial-gradient(
+      90% 130% at 105% 10%,
+      color-mix(in oklch, var(--glow) calc(70% * var(--power) * (0.35 + 0.65 * var(--level))), var(--text)),
+      var(--text) 75%
+    )
+    text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
 .fineprint {
   font-size: var(--step--1);
   color: var(--text-3);
@@ -680,6 +713,112 @@ button.lamp {
   color: var(--canvas);
 }
 
+/* The room: a photograph lit by the light to try. The photograph is drained of its own
+   color and darkened, then takes the light's color, brightness and pool from the custom
+   properties lumen.js sets, so a scene relights the whole room. Its overlays sit in a frame
+   with the photograph's own proportions, so the pool of light stays on the lamp. */
+.room {
+  padding-block: calc(var(--section) / 2) var(--section);
+}
+
+.room__view {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: #000;
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    0 2.5rem 6rem -2rem color-mix(in oklch, var(--glow) calc(35% * var(--power) * var(--level)), transparent);
+  transition: box-shadow 450ms ease;
+}
+
+.room__frame {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 3 / 2;
+}
+
+.room__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.15)
+    brightness(calc(0.35 + 1.25 * var(--dusk) * var(--power) * (0.3 + 0.7 * var(--level))));
+}
+
+/* The light's color over the whole room, multiplied into it as a lamp's light is, and
+   moonlight once it's off. */
+.room__frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: color-mix(in oklab, var(--glow) calc(100% * var(--power)), #4b6a9e);
+  mix-blend-mode: multiply;
+}
+
+/* The pool the lamp's two shades cast on the wall and the sofa. */
+.room__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(20% 28% at 76% 30%, var(--glow), transparent 70%),
+    radial-gradient(14% 22% at 89% 40%, var(--glow), transparent 70%),
+    radial-gradient(75% 90% at 74% 40%, color-mix(in oklch, var(--glow) 60%, transparent), transparent 75%);
+  z-index: 1;
+  mix-blend-mode: screen;
+  opacity: calc(0.75 * var(--dusk) * var(--power) * (0.2 + 0.8 * var(--level)));
+}
+
+.room__copy {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  padding-top: 8rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.45) 55%, transparent);
+}
+
+.room__copy h2 {
+  max-width: 12em;
+}
+
+.room__copy p {
+  max-width: 30em;
+  color: var(--text-2);
+}
+
+.room__scenes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.room__power[aria-pressed="false"] {
+  color: var(--text-3);
+}
+
+/* On a narrow screen the photograph is cropped to the lamp and the end of the sofa, and the
+   text goes under it. */
+@media (max-width: 40rem) {
+  .room__frame {
+    width: 165%;
+    margin-inline-start: -62%;
+  }
+
+  .room__copy {
+    position: static;
+    padding: 1.5rem 1.25rem 1.75rem;
+    background: var(--surface);
+  }
+}
+
 /* Sections ---------------------------------------------------------------------------- */
 
 .overview,
@@ -826,14 +965,21 @@ button.lamp {
     align-self: start;
     opacity: 0;
     scale: 0.97;
+    transform: perspective(1800px) rotateY(-9deg) rotateX(4deg) translateY(1.5rem);
+    filter: brightness(0.4);
     transition:
       opacity 700ms var(--ease-out),
-      scale 700ms var(--ease-out);
+      scale 700ms var(--ease-out),
+      transform 900ms var(--ease-out),
+      filter 900ms var(--ease-out);
   }
 
+  /* The screenshot being read turns to face the reader and its light comes on. */
   .js .step.is-active .shot {
     opacity: 1;
     scale: 1;
+    transform: none;
+    filter: none;
   }
 
   .js .step__copy {
@@ -1125,6 +1271,60 @@ button.lamp {
   color: var(--text-2);
 }
 
+.footer__credit {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Scroll-driven moments ----------------------------------------------------------------- */
+
+/* Where the browser ties animations to scrolling, and the person doesn't ask for less
+   motion: the room's lights come on as it scrolls in, the overview's window tips up into
+   place, and the finale's light rises. Elsewhere each is simply in its final state. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .room {
+      animation: lights-on linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+
+    .tour video {
+      transform-origin: 50% 100%;
+      animation: tip-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+
+    .finale::before {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+  }
+}
+
+@keyframes lights-on {
+  from {
+    --dusk: 0;
+  }
+}
+
+@keyframes tip-up {
+  from {
+    transform: perspective(1600px) rotateX(22deg) scale(0.92);
+    opacity: 0.4;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 25%;
+    scale: 0.7;
+  }
+}
+
 /* Accessibility settings --------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1157,9 +1357,27 @@ button.lamp {
   .tour::before {
     opacity: 0.4;
   }
+
+  body::after {
+    display: none;
+  }
+
+  .hero__copy h1 {
+    background: none;
+    color: var(--text);
+  }
+
+  .room__copy {
+    background: rgb(0 0 0 / 0.88);
+  }
 }
 
 @media (forced-colors: active) {
+  .hero__copy h1 {
+    background: none;
+    color: CanvasText;
+  }
+
   .lamp__bulb {
     forced-color-adjust: none;
     background: CanvasText;

@@ -1,5 +1,5 @@
-// Lumen's website: the masthead, the light to try, the overview's recording, and the
-// features' stage.
+// Lumen's website: the masthead, the light to try and the room it lights, the overview's
+// recording, and the features' stage.
 //
 // The light is the bulb of Lumen's icon. It turns on and off, with the app's brightness and
 // color temperature sliders and its scenes, and its color lights the page through the
@@ -30,12 +30,13 @@ if (masthead && heroDownload) {
 const demo = document.querySelector("[data-demo]");
 
 if (demo) {
-  const power = demo.querySelector("[data-power]");
+  // The light's switch and scenes: the demo's own, and the room's, which show the same light.
+  const powers = [...document.querySelectorAll("[data-power]")];
   const brightness = demo.querySelector("#brightness");
   const temperature = demo.querySelector("#temperature");
   const brightnessOutput = demo.querySelector('[data-output="brightness"]');
   const temperatureOutput = demo.querySelector('[data-output="temperature"]');
-  const scenes = [...demo.querySelectorAll("[data-scene]")];
+  const scenes = [...document.querySelectorAll("[data-scene]")];
   // Numbers follow the page's language: 2,700 K and 40% in English, 2 700 K and 40 % in Russian.
   const number = new Intl.NumberFormat(root.lang);
   const percent = new Intl.NumberFormat(root.lang, { style: "percent" });
@@ -56,8 +57,8 @@ if (demo) {
   const whiteGlow = (kelvin) => {
     const t = coolness(kelvin);
     return t <= 0.5
-      ? `color-mix(in oklch, var(--glow-neutral) ${(t * 200).toFixed(1)}%, var(--glow-warm))`
-      : `color-mix(in oklch, var(--glow-cool) ${((t - 0.5) * 200).toFixed(1)}%, var(--glow-neutral))`;
+      ? `color-mix(in oklab, var(--glow-neutral) ${(t * 200).toFixed(1)}%, var(--glow-warm))`
+      : `color-mix(in oklab, var(--glow-cool) ${((t - 0.5) * 200).toFixed(1)}%, var(--glow-neutral))`;
   };
 
   const render = () => {
@@ -68,7 +69,7 @@ if (demo) {
     root.style.setProperty("--level", (light.level / 100).toFixed(2));
     root.style.setProperty("--power", light.on ? "1" : "0");
 
-    power.setAttribute("aria-pressed", String(light.on));
+    for (const power of powers) power.setAttribute("aria-pressed", String(light.on));
     brightness.value = light.level;
     brightness.style.setProperty("--fill", `${((light.level - 1) / 99) * 100}%`);
     const levelText = percent.format(light.level / 100);
@@ -91,10 +92,12 @@ if (demo) {
     }
   };
 
-  power.addEventListener("click", () => {
-    light.on = !light.on;
-    render();
-  });
+  for (const power of powers) {
+    power.addEventListener("click", () => {
+      light.on = !light.on;
+      render();
+    });
+  }
 
   brightness.addEventListener("input", () => {
     light.level = Number(brightness.value);
@@ -122,7 +125,9 @@ if (demo) {
     });
   }
 
-  demo.querySelector("[data-controls]").hidden = false;
+  for (const controls of document.querySelectorAll("[data-controls], [data-room-controls]")) {
+    controls.hidden = false;
+  }
   render();
 }
 
