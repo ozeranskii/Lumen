@@ -38,6 +38,7 @@ A native macOS app that controls Matter lights directly, from white and color bu
 - [Why Matter over Thread](#why-matter-over-thread)
 - [Supported devices](#supported-devices)
 - [Requirements](#requirements)
+- [Installing](#installing)
 - [Building from source](#building-from-source)
 - [Adding a light](#adding-a-light)
 - [Trying Lumen without lights](#trying-lumen-without-lights)
@@ -140,10 +141,29 @@ Devices without Matter, such as Zigbee lights not exposed through a Matter bridg
 ## Requirements
 
 - **macOS 26.2 or later**, for `MTRCommissioningOperation`.
-- **Xcode 26.2 or later** and [XcodeGen](https://github.com/yonaskolb/XcodeGen), to build Lumen. There is no prebuilt app; see [Releases](#releases).
-- **An Apple ID for signing.** A free Apple ID (Personal Team) is enough; a paid Apple Developer Program membership isn't needed.
 - **A Thread border router** on the same network: HomePod mini, HomePod (2nd generation), Apple TV 4K with Ethernet, or another. You don't need one to try Lumen with its [sample lights](#trying-lumen-without-lights).
 - **Bluetooth**, to add new lights with the system setup flow. Lights already in another app only need a pairing code.
+
+To build Lumen yourself, you also need Xcode 26.2 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen), and an Apple ID for signing; a free Apple ID (Personal Team) is enough. See [Building from source](#building-from-source).
+
+## Installing
+
+1. Download `Lumen-X.Y.Z.dmg` from the [latest release](https://github.com/ozeranskii/Lumen/releases/latest).
+2. Open it and drag **Lumen** to **Applications**.
+3. Open Lumen from **Applications**, and allow it to find devices on your local network when macOS asks.
+
+The disk image is signed with Developer ID and notarized by Apple, so macOS opens it without a warning. Lumen doesn't update itself: to hear about new versions, watch the repository's releases on GitHub (**Watch → Custom → Releases**), then install the new disk image over the old app. Your lights, rooms, and keys are kept.
+
+To check that a download is the one this repository built, compare it with the release's checksums and its build attestation, made by GitHub Actions:
+
+```sh
+shasum --algorithm 256 --check SHA256SUMS --ignore-missing
+gh attestation verify Lumen-X.Y.Z.dmg --repo ozeranskii/Lumen
+```
+
+The `SHA256SUMS` of 2.2.0 doesn't match its disk image, because it was written before the notarization ticket was stapled to the image; check that image with `gh attestation verify` instead.
+
+[RELEASING.md](RELEASING.md) describes how releases are built, signed, and published.
 
 ## Building from source
 
@@ -297,7 +317,7 @@ Lights that share a device, such as a bridge's lights, share its diagnostics.
 
 1. **Check for Update** asks the [CSA Distributed Compliance Ledger](https://csa-iot.org/certification/distributed-compliance-ledger/), where manufacturers record each certified software version, for a newer version of the device's product. Lumen offers a version only if the ledger marks it valid, it applies to the installed version, and the manufacturer published an HTTPS image address and a SHA-256 checksum.
 2. **Update…** downloads the image and checks its size, checksum, and Matter OTA header against the ledger; Lumen doesn't use an image that differs in any of them.
-3. Lumen then announces itself to the device as its OTA provider (`AnnounceOTAProvider`). The device downloads the image from Lumen over the Matter network (BDX), with the progress in the card, and asks Lumen before installing it. It restarts on the new firmware, and Lumen shows the version the device reports. Keep Lumen open until the download finishes.
+3. Lumen then announces itself to the device as its OTA provider (`AnnounceOTAProvider`). The device downloads the image from Lumen over the Matter network (BDX), with the progress in the card, and asks Lumen before installing it. It restarts on the new firmware, and Lumen shows the version the device reports. Keep Lumen open until the download finishes; if you quit Lumen or relaunch it for the sample lights during an update, it asks first.
 
 The update is for the whole device, so lights that share a device update together. Lights behind a bridge update through the bridge's own app. Many manufacturers publish images in the ledger only for some products, or update their devices through their own apps instead; Lumen then reports the firmware as up to date.
 
@@ -404,9 +424,9 @@ The full [privacy policy](PRIVACY.md) says what Lumen keeps on the Mac and which
 
 ## Troubleshooting
 
-**"Controller Failed to Start" or a keychain error.** Lumen must be signed with your team so the keychain access group is authorized. Check `DEVELOPMENT_TEAM` in `Config/Signing.local.xcconfig`, run `just generate` and build from Xcode again.
+**"Controller Failed to Start" or a keychain error in a build of your own.** Lumen must be signed with your team so the keychain access group is authorized. Check `DEVELOPMENT_TEAM` in `Config/Signing.local.xcconfig`, run `just generate` and build from Xcode again.
 
-**Lumen stopped launching after a week.** The Personal Team provisioning profile expired after 7 days. Build and run from Xcode again to renew it; your lights and keys are kept.
+**A build of your own stopped launching after a week.** The Personal Team provisioning profile expired after 7 days. Build and run from Xcode again to renew it; your lights and keys are kept.
 
 **A light is unreachable.** Make sure the Thread border router is on and on the same network as the Mac, and that Lumen is allowed in **System Settings → Privacy & Security → Local Network**. The setup-code sheet (⌥⌘N) shows whether Lumen can see a border router. Lights that lost power show as unreachable until they rejoin the Thread network.
 
@@ -424,7 +444,7 @@ The full [privacy policy](PRIVACY.md) says what Lumen keeps on the Mac and which
 
 **Moving to a new Mac.** Lumen's fabric keys live in this Mac's Secure Enclave and can't be exported, by design. On a new Mac, add the lights to Lumen again; if Lumen was a light's only controller, reset the light first.
 
-**"Lumen's data was saved by a newer version."** Build and run the latest Lumen.
+**"Lumen's data was saved by a newer version."** Install the [latest release](https://github.com/ozeranskii/Lumen/releases/latest), or build the latest source.
 
 **Lights are gone after updating from 1.2.0 or earlier.** Lumen's bundle identifier changed from `com.ozeranskii.Lumen` to `dev.ozeranskii.Lumen`, which gives it a new keychain group, App Group and data, so it starts on a new fabric. Before updating, use **Settings → Reset Lumen…** in the old build, so your lights leave its fabric; then add them again in the new one. If you've updated already, reset a light that Lumen was the only controller of, and remove the old fabric from the others in the app that also controls them.
 
@@ -440,11 +460,7 @@ Bug reports, feature requests, and pull requests are welcome. For anything large
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please) from [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): each release has a tag, an entry in `CHANGELOG.md` and a GitHub release.
 
-### Installing
-
-For now, releases contain **source code only**: build the release you want as described in [Building from source](#building-from-source). An unsigned download couldn't use the keychain and App Group entitlements Lumen relies on, so none is published.
-
-The release workflow is ready to attach a disk image signed with Developer ID and notarized by Apple once signing is set up; [RELEASING.md](RELEASING.md) describes the pipeline and how to verify a download with its checksums and build attestation.
+Each release since 2.2.0 also has a disk image signed with Developer ID and notarized by Apple, its debug symbols, and a `SHA256SUMS` file; see [Installing](#installing). [RELEASING.md](RELEASING.md) describes the pipeline.
 
 ## License
 
