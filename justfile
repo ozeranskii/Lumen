@@ -417,6 +417,11 @@ screenshot name:
 tour-video language="en": (build "Debug" "true")
     binary={{ quote(debug_app / "Contents/MacOS/Lumen") }}
     suffix={{ if language == "en" { "" } else { "-" + language } }}
+    # The recording finds the window by the newest process, so it must be the one this opens.
+    if pgrep -f "$binary" >/dev/null; then
+        echo "The demo app is already running; quit it first, so the video shows this language." >&2
+        exit 1
+    fi
     open -n -a {{ quote(debug_app) }} --args -LumenDemo YES -LumenDemoTour YES \
         -AppleLanguages '({{ language }})' -AppleLocale {{ if language == "ru" { "ru_RU" } else { "en_US" } }}
     for _ in $(seq 40); do
