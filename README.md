@@ -73,6 +73,7 @@ A native macOS app that controls Matter lights directly, from white and color bu
 - **Setup help:** the first-run view and the setup-code sheet show whether the network has a Thread border router. The sheet also lists devices on the network whose pairing mode is on, shows which one matches the code, and explains what's wrong when the input isn't a Matter code.
 - **Widgets and controls:** a widget for a light and one for scenes on the desktop and in Notification Center, and Control Center and menu bar controls that turn a light on or off or apply a scene. They work while Lumen isn't running.
 - **Menu bar and Dock:** Lumen can hide its Dock icon and live in the menu bar; when it's in the Dock, its Dock menu turns all lights on or off and applies scenes.
+- **Software updates:** the app from a GitHub release checks for a new version once a day and installs it with Sparkle, after checking its signature. See [Installing](#installing).
 - **Sample lights:** try every feature without Matter lights or a Thread network. See [Trying Lumen without lights](#trying-lumen-without-lights).
 - **Localized** in English and Russian (String Catalogs).
 
@@ -202,10 +203,11 @@ To build from the command line instead:
 just build --configuration Release --signed   # or: just install, to replace ~/Applications/Lumen.app
 ```
 
-Run the logic tests with:
+Run LumenKit's tests and the app's unit tests with:
 
 ```sh
 just test
+just test-app
 ```
 
 `just` lists every other task, from linting to checking translations; see [CONTRIBUTING](CONTRIBUTING.md#development-setup).
@@ -301,6 +303,7 @@ Widgets show each light as Lumen last saw it; Lumen updates them whenever a ligh
 ### Settings
 
 - **General:** Open at Login, Show in Menu Bar, Show in Dock.
+- **Software Update** (in the app from a GitHub release): Check for Updates Automatically, Download and Install Automatically, **Check Now**, and when Lumen last checked.
 - **Lighting:** how long brightness, color temperature, and color changes take, from Instant to the smoothest setting.
 - **Security:** Allow Unverified Devices (off by default), where the fabric keys live (Secure Enclave or Keychain) and the controller's node ID.
 - **Reset Lumen…** deletes Lumen's fabric and all its keys. Lights stay in other apps.
@@ -366,6 +369,10 @@ English is the source language; Lumen is translated into Russian. Strings live i
 App/                     SwiftUI app (Xcode target, generated from project.yml)
   Intents/                 App Intents and App Shortcuts
   Views/                   Design system, main window, menu bar extra, Settings, menu commands
+  SoftwareUpdater          Software updates with Sparkle, in the Developer ID build only
+  UpdatePolicy             When an update shows, and when Lumen relaunches into it
+AppStore/                Info.plist and entitlements of the Mac App Store variant, without Sparkle
+AppTests/                Unit tests of the app's own logic
 Extension/               MatterSupport extension (system accessory setup)
 Widgets/                 WidgetKit extension: widgets and controls
 Shared/                  Sources compiled into both the app and the widget extension
@@ -391,6 +398,7 @@ Packages/LumenKit/       Logic shared by the app and the extensions, plus tests
   Support/SharedContainer  App Group defaults and the light registry (order, rooms, names)
   Resources/PAA            Manufacturer root certificates from the CSA ledger (DCL)
 scripts/update-paa-roots.sh  Refreshes Resources/PAA; a monthly workflow opens a PR
+scripts/sparkle.sh       Builds Sparkle from source, with arm64e, into the git-ignored Vendor/
 Config/                  Shared build settings; your signing team goes in Signing.local.xcconfig
 project.yml              XcodeGen project definition (Lumen.xcodeproj is generated, not committed)
 ```
@@ -412,17 +420,18 @@ Design decisions follow Apple's documentation:
 - **Adding lights**: `MatterAddDeviceRequest` and a `MatterAddDeviceExtensionRequestHandler` extension (*Adding Matter support to your ecosystem*). The app and the extension are separate controllers on one fabric, each with its own node ID, key, and storage. Both certificates carry the CASE Authenticated Tag `0x4C55_0001`, and lights grant Administer to that tag (`adminSubject`), so either controller can manage any light.
 - **Automation**: App Intents with `AppEntity`/`EntityQuery`, `AppShortcutsProvider`, and `AppDependencyManager` to reach the running controller.
 - **Widgets and controls**: WidgetKit with `AppIntentConfiguration`, interactive `Button(intent:)`, and `ControlWidgetToggle`/`ControlWidgetButton` with `AppIntentControlConfiguration`. On macOS 26 the system runs a widget's or control's intent in the widget extension (*Configuring the runtime behavior of your app intents*), so the extension is a third controller on the fabric, like the setup extension; it reads each light's capabilities and ranges from snapshots the app keeps in the App Group, and sends only commands the light supports. The app reloads widgets and controls when a snapshot changes, and timelines otherwise never refresh on their own.
+- **Software updates**: [Sparkle](https://sparkle-project.org) 2, built from source because its prebuilt framework has no arm64e slice. It reads the latest release's `appcast.xml`, requires the feed and the update to carry the EdDSA signature of Lumen's releases, and installs through its sandboxed installer service. Gentle reminders keep an update found in the background from taking focus. The Mac App Store variant (`LumenAppStore` in `project.yml`) leaves Sparkle out, since the App Store updates it (App Review Guidelines 2.4.5).
 - **Networking**: App Sandbox, `network.client` and `network.server` (Matter runs over UDP), `NSLocalNetworkUsageDescription`, `NSBonjourServices` (`_matter._tcp`, `_matterc._udp`, `_matterd._udp`, `_meshcop._udp`) (TN3179).
 - **Localization**: English source strings in String Catalogs (`Localizable`, `InfoPlist`, `AppShortcuts`), Russian translation; LumenKit ships its own catalog.
 - **UI**: Liquid Glass chrome over a dark content layer of Lumen's own, following the Human Interface Guidelines' split between the two (*Materials*: "Don't use Liquid Glass in the content layer"). The chrome is standard: a `NavigationSplitView` whose `List` sidebar floats on glass with system selection, keyboard navigation, type-select, and `onMove` reordering; a unified toolbar without a title or background (`toolbar(removing: .title)`, `toolbarBackgroundVisibility`) whose items group on glass, with `ToolbarSpacer` keeping the inspector toggle on the trailing edge and `glassProminent` marking the one primary action, Add Light; the standard `inspector` for a light's settings; and the system material for the menu bar panel. The stage, lit by the lights that are on, extends beneath the sidebar with `backgroundExtensionEffect()` and fades under the toolbar with a soft `scrollEdgeEffectStyle`. Dark only is deliberate: the lights are the content, the case the *Dark Mode* guidelines allow for, so `NSApp.appearance` sets it app-wide, reaching sheets, alerts, and menus, and there's no appearance setting. `Views/DesignSystem.swift` holds the type scale (SF Pro Rounded titles, SF Pro text, SF Mono values and labels), spacing, radii, sizes, halos, surfaces, buttons, and the switch; text fields use `ConcentricRectangle` to stay concentric with their card. Colors are asset catalog tokens (`Canvas`, `Recess`, `Surface`, `SurfaceRaised`, `Hairline`, `TextPrimary`/`Secondary`/`Tertiary`, the amber `AccentColor`, `Positive`, `Caution`, `Danger`) with Increase Contrast variants; secondary text meets 7:1 on the canvas, cards, and the sidebar, and every text color meets WCAG AA. The orbs, tiles, and capsule sliders are custom artwork built from standard SwiftUI primitives, so keyboard and VoiceOver keep working: tiles are buttons, switches and orbs are toggle styles, and sliders expose a standard `Slider` to accessibility (`accessibilityRepresentation`) and respond to the arrow keys. Animations honor Reduce Motion. Menu commands, the Settings window, alerts, and confirmation dialogs stay standard. Also SF Symbols, an Icon Composer app icon, `MenuBarExtra(isInserted:)` with `.menuBarExtraStyle(.window)`, `Settings`, and `SMAppService` for launch at login.
 
 ## Privacy and security
 
-- **No cloud, no accounts, no analytics.** Lumen talks only to your lights: over your local network, and over Thread through the border router. It has no server, and it goes to the internet only when you check for or install a firmware update: it asks the Distributed Compliance Ledger of the Connectivity Standards Alliance (CSA) for the device's newest version, sending only the vendor ID, product ID, and version numbers, and downloads the image from the address the manufacturer published there.
+- **No cloud, no accounts, no analytics.** Lumen talks only to your lights: over your local network, and over Thread through the border router. It has no server, and it goes to the internet only for updates. When you check for or install a firmware update, it asks the Distributed Compliance Ledger of the Connectivity Standards Alliance (CSA) for the device's newest version, sending only the vendor ID, product ID, and version numbers, and downloads the image from the address the manufacturer published there. The app from a GitHub release also checks GitHub for a new version of itself, once a day unless you turn that off, and sends no information about your Mac.
 - **Your own fabric.** Lumen is its own Matter administrator with its own root certificate authority. It doesn't share keys with Apple Home or a vendor, and removing a light from Lumen removes only Lumen's fabric.
 - **Keys stay on the Mac.** Fabric keys are P-256 keys generated in the Secure Enclave where available (otherwise in software) and stored in the data protection keychain, shared only with Lumen's own extensions through a keychain access group. Matter.framework's controller secrets go to the keychain too.
 - **Verified devices.** Lumen checks each light's device attestation against the CSA production PAA roots bundled with the app and refuses lights that fail, unless you turn on **Allow Unverified Devices** (meant only for your own or test devices).
-- **Sandboxed.** The app and the extension run in the App Sandbox with the hardened runtime, and use only local network, keychain, and App Group entitlements.
+- **Sandboxed.** The app and its extensions run in the App Sandbox with the hardened runtime and Enhanced Security, and use only network, keychain, and App Group entitlements. The app from a GitHub release also reaches Sparkle's installer service, through the two Mach service names that Sparkle's sandboxing guide lists.
 
 The full [privacy policy](PRIVACY.md) says what Lumen keeps on the Mac and which connections it makes. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -464,10 +473,10 @@ Bug reports, feature requests, and pull requests are welcome. For anything large
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please) from [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): each release has a tag, an entry in `CHANGELOG.md` and a GitHub release.
 
-Each release since 2.2.0 also has a disk image signed with Developer ID and notarized by Apple, its debug symbols, and a `SHA256SUMS` file; see [Installing](#installing). [RELEASING.md](RELEASING.md) describes the pipeline.
+Each release since 2.2.0 also has a disk image signed with Developer ID and notarized by Apple, its debug symbols, and a `SHA256SUMS` file, and since 2.3.0 the `appcast.xml` that Lumen updates itself from; see [Installing](#installing). [RELEASING.md](RELEASING.md) describes the pipeline.
 
 ## License
 
-Lumen is released under the [MIT License](LICENSE). The bundled Matter PAA root certificates come from the CSA Distributed Compliance Ledger and are also distributed in [project-chip/connectedhomeip](https://github.com/project-chip/connectedhomeip) under the Apache License 2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Lumen is released under the [MIT License](LICENSE). The bundled Matter PAA root certificates come from the CSA Distributed Compliance Ledger and are also distributed in [project-chip/connectedhomeip](https://github.com/project-chip/connectedhomeip) under the Apache License 2.0, and the release builds include [Sparkle](https://github.com/sparkle-project/Sparkle) under its MIT License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Lumen isn't affiliated with or certified by the Connectivity Standards Alliance, Apple, or Aqara.
