@@ -162,3 +162,6 @@ Config/Signing.local.xcconfig
 ### lychee ###
 # The link checker's cache of results (`cache = true` in lychee.toml).
 .lycheecache
+
+# Sparkle, built from source by scripts/sparkle.sh
+Vendor/

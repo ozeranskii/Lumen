@@ -6,6 +6,7 @@ import SwiftUI
 /// Guidelines recommend.
 struct SettingsView: View {
     @Environment(MatterStack.self) private var stack
+    @Environment(SoftwareUpdater.self) private var updater
     @AppStorage(SettingsKey.showMenuBarExtra) private var showMenuBarExtra = SettingsDefault.showMenuBarExtra
     @AppStorage(SettingsKey.showInDock) private var showInDock = SettingsDefault.showInDock
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -37,6 +38,10 @@ struct SettingsView: View {
                     }
             }
             .toggleStyle(.checkbox)
+
+            if updater.isAvailable {
+                SoftwareUpdateSettings()
+            }
 
             Section {
                 Picker("Transition", selection: $stack.transition) {
