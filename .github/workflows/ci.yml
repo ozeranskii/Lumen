@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - "App/**"
+      - "AppStore/**"
+      - "AppTests/**"
       - "Extension/**"
       - "Widgets/**"
       - "Shared/**"
@@ -17,6 +19,7 @@ on:
       - ".periphery.yml"
       - "justfile"
       - "scripts/ci/**"
+      - "scripts/sparkle.sh"
       - "UITests/**"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
@@ -52,7 +55,7 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          pattern='^(App|Extension|Widgets|Shared|Packages|Config|UITests|scripts/ci)/|^(project\.yml|\.periphery\.yml|justfile|\.github/workflows/ci\.yml)$'
+          pattern='^(App|AppStore|AppTests|Extension|Widgets|Shared|Packages|Config|UITests|scripts/ci)/|^(project\.yml|\.periphery\.yml|justfile|scripts/sparkle\.sh|\.github/workflows/ci\.yml)$'
           build=true
           if [[ "$EVENT" == pull_request ]]; then
             files="$(gh api "repos/$REPOSITORY/pulls/$NUMBER/files" --paginate --jq '.[].filename')"

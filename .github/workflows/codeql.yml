@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - "App/**"
+      - "AppStore/**"
+      - "AppTests/**"
       - "Extension/**"
       - "Widgets/**"
       - "Shared/**"
@@ -17,6 +19,7 @@ on:
       - "project.yml"
       - "justfile"
       - "scripts/ci/**"
+      - "scripts/sparkle.sh"
       - ".github/workflows/codeql.yml"
   # Picks up new queries for code that hasn't changed.
   schedule:

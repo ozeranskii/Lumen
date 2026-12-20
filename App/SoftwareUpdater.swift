@@ -73,10 +73,13 @@ final class SoftwareUpdater: NSObject {
         /// Sparkle's go-ahead for a relaunch that waits for firmware updates to finish.
         @ObservationIgnored private var postponedRelaunch: (() -> Void)?
     #else
+        /// Always false: the Mac App Store build gets its updates from the App Store, and
+        /// its Settings show no update controls.
         var checksAutomatically: Bool {
             get { false }
             set {}
         }
+        /// Always false: the Mac App Store build gets its updates from the App Store.
         var installsAutomatically: Bool {
             get { false }
             set {}

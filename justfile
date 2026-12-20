@@ -153,9 +153,14 @@ test filter="" coverage="false":
     swift test {{ if coverage == "true" { "--enable-code-coverage" } else { "" } }} \
         {{ if filter != "" { "--filter " + quote(filter) } else { "" } }}
 
-# Run the app's unit tests (AppTests), which need no app or signing identity.
+# Run the app's unit tests (AppTests); like the UI tests, they build ad hoc, with no team.
 [group("test")]
+[script]
 test-app: generate
+    products={{ quote(ui_test_data / "Build/Products/Debug") }}
+    # The scheme's test action builds the app and its extensions too, which registers
+    # them with the system; unregister them afterwards, as test-ui does.
+    trap 'scripts/unregister-build.sh "$products"' EXIT
     xcodebuild test -project {{ project }} -scheme {{ scheme }} -destination 'platform=macOS' \
         -xcconfig Config/UITesting.xcconfig -derivedDataPath {{ quote(ui_test_data) }} \
         -only-testing:LumenTests
