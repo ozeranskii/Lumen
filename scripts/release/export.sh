@@ -66,6 +66,10 @@ if [ "$method" = app-store-connect ]; then
     pkgutil --expand-full "$package" "$work/package"
     app="$(find "$work/package" -name Lumen.app -type d -prune -print -quit)"
     [ -n "$app" ] || { echo "$package holds no Lumen.app." >&2; exit 1; }
+    # Mac App Store apps update through the App Store only (App Review Guidelines 2.4.5),
+    # so a build for it mustn't carry Sparkle.
+    [ ! -e "$app/Contents/Frameworks/Sparkle.framework" ] ||
+        { echo "$package includes Sparkle, which the Mac App Store doesn't allow." >&2; exit 1; }
 else
     app="$export_path/Lumen.app"
 fi
@@ -86,11 +90,15 @@ while IFS= read -r -d '' bundle; do
         echo "$bundle has the get-task-allow entitlement, which notarization and App Review reject." >&2
         exit 1
     fi
-    grep -q "com.apple.security.hardened-process" <<<"$entitlements" ||
-        { echo "$bundle isn't signed with the Enhanced Security entitlements." >&2; exit 1; }
-    # The keychain access group and the App Group need the profile at launch.
-    [ -f "$bundle/Contents/embedded.provisionprofile" ] ||
-        { echo "$bundle has no embedded provisioning profile." >&2; exit 1; }
+    # Sparkle's Updater.app, inside its framework, is Sparkle's own: it has neither Lumen's
+    # entitlements nor a profile, and needs neither.
+    if [[ "$bundle" != "$app/Contents/Frameworks/"* ]]; then
+        grep -q "com.apple.security.hardened-process" <<<"$entitlements" ||
+            { echo "$bundle isn't signed with the Enhanced Security entitlements." >&2; exit 1; }
+        # The keychain access group and the App Group need the profile at launch.
+        [ -f "$bundle/Contents/embedded.provisionprofile" ] ||
+            { echo "$bundle has no embedded provisioning profile." >&2; exit 1; }
+    fi
     executable="$bundle/Contents/MacOS/$(defaults read "$bundle/Contents/Info" CFBundleExecutable)"
     [[ " $(lipo -archs "$executable") " == *" arm64e "* ]] ||
         { echo "$bundle has no arm64e slice for pointer authentication." >&2; exit 1; }

@@ -19,9 +19,10 @@ Once Developer ID signing is set up, the same release also carries a signed, not
    3. archives the Release configuration, exports it for Developer ID, and verifies the signature, the hardened runtime, and the absence of `get-task-allow` in every bundle (`build.sh`). The build number (`CFBundleVersion`) is the number of commits up to the tag, so it grows with every release, as the App Store requires; the version (`CFBundleShortVersionString`) is the tag's;
    4. builds a signed `Lumen-X.Y.Z.dmg` and zips the debug symbols (`package.sh`);
    5. notarizes the disk image with an App Store Connect API key, staples the ticket, and checks it with Gatekeeper (`notarize.sh`);
-   6. creates a [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for the disk image and the symbols;
-   7. writes `SHA256SUMS` from the final files, since stapling changes the disk image, uploads the assets, adds download and verification notes, and publishes the release (`publish.sh`);
-   8. deletes the keychain and the generated signing settings, even when an earlier step failed.
+   6. writes `appcast.xml`, the feed through which the app updates itself with [Sparkle](https://sparkle-project.org): the previous release's feed plus an item for this disk image, with the release's notes, signed with the EdDSA update key (`appcast.sh`);
+   7. creates a [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for the disk image and the symbols;
+   8. writes `SHA256SUMS` from the final files, since stapling changes the disk image, uploads the assets and the feed, adds download and verification notes, and publishes the release (`publish.sh`);
+   9. deletes the keychain and the generated signing settings, even when an earlier step failed.
 
 If the job fails, the release stays a draft that only maintainers see. Fix the cause, then run **Signed release** from the Actions tab on `main` and enter the tag; it replaces any assets on the draft and publishes it. A published release can't be rebuilt: release a new version instead.
 
@@ -63,13 +64,27 @@ gh variable set DEVELOPER_ID_ENABLED --body true
 | `APP_STORE_CONNECT_API_KEY` | secret | `release` environment | base64 of `AuthKey_<ID>.p8` |
 | `APP_STORE_CONNECT_API_KEY_ID` | secret | `release` environment | the key ID |
 | `APP_STORE_CONNECT_ISSUER_ID` | secret | `release` environment | the issuer ID |
+| `SPARKLE_PRIVATE_KEY` | secret | `release` environment | the EdDSA update key, as `generate_keys -x` exports it |
 | `APPLE_TEAM_ID` | variable | `release` environment | the team ID |
 | `LUMEN_BUNDLE_ID` | variable | `release` environment | optional; only for a fork with its own identifier |
 | `DEVELOPER_ID_ENABLED` | variable | repository | `true` turns signing on |
 
 `DEVELOPER_ID_ENABLED` is a repository variable because the workflow reads it before a job enters the environment. Each profile names its bundle identifier, so an added extension needs only its profile in the zip; the workflow doesn't change. Delete the local `.p12`, `.p8`, and zip once they're stored.
 
-### 3. Environment protection
+### 3. Software update key
+
+The app checks for updates in the feed of the latest release, `https://github.com/ozeranskii/Lumen/releases/latest/download/appcast.xml`, and accepts a feed and an update only with a valid signature from one EdDSA key ([Sparkle's documentation](https://sparkle-project.org/documentation/#3-segue-for-security-concerns)). The private key signs every release, so it lives in your login keychain and in the `release` environment, nowhere else. `just generate` builds Sparkle's tools into `Vendor/Sparkle/bin`:
+
+```sh
+Vendor/Sparkle/bin/generate_keys              # creates the key in the login keychain once and prints its public half
+Vendor/Sparkle/bin/generate_keys -x sparkle.key
+gh secret set SPARKLE_PRIVATE_KEY --env release < sparkle.key
+rm sparkle.key
+```
+
+Put the public half into `LUMEN_UPDATE_PUBLIC_KEY` in `Config/Base.xcconfig`. Keep a backup of the keychain item: an app can verify updates only with the key whose public half it has, so a lost key means people must download the next version by hand. A fork that publishes its own releases sets its own feed and key in `Signing.local.xcconfig`, or clears both, which turns updates off.
+
+### 4. Environment protection
 
 The `release` environment accepts deployments only from `main`, administrators can't bypass that rule, and **Required reviewers** makes every signing run wait for the maintainer's approval.
 
@@ -91,6 +106,8 @@ The attestation proves the disk image was built by this repository's workflow fr
 - **Developer ID certificate:** check its expiry in Certificates, Identifiers & Profiles. Before it expires, create a new one, update `DEVELOPER_ID_CERTIFICATE_P12` and the password, regenerate the profiles with it, and update `DEVELOPER_ID_PROFILES`.
 - **Profiles:** Developer ID profiles stay valid for 18 years ([Apple](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)). An app that embeds an expired profile doesn't launch, so regenerate them well before then, and whenever an App ID's capabilities change.
 - **API key:** API keys don't expire. Revoke and replace the key if it may have leaked, and when the person who created it leaves.
+- **Sparkle:** `scripts/sparkle.sh` pins Sparkle's version and commit, and builds it from source because the prebuilt framework has no arm64e slice. To update it, set both to a new [release](https://github.com/sparkle-project/Sparkle/releases) and read Sparkle's [upgrade notes](https://sparkle-project.org/documentation/upgrading/).
+- **Update key:** it doesn't expire. If it may have leaked, generate a new one and follow Sparkle's [key rotation](https://sparkle-project.org/documentation/#rotating-signing-keys) steps, so that installed copies still accept the next update.
 - **Xcode:** releases are built with the newest stable Xcode, the same as CI's **Release build** job: update `runs-on` and `DEVELOPER_DIR` in `sign-release.yml` and in that job together. CI's **App build** job keeps the oldest supported Xcode, 26.2, which the README names.
 
 ## Mac App Store
@@ -113,6 +130,8 @@ The same releases can also go to the Mac App Store. The **Mac App Store** workfl
 The export keeps Lumen's own build number, the number of commits up to the tag (`manageAppVersionAndBuildNumber` is off in `Config/ExportOptions-AppStore.plist`), so the store's build matches the Developer ID build of the same release. App Store Connect accepts each build number once: a second upload of the same tag fails, so fix a rejected build with a new release. `Info.plist` declares that Lumen uses only exempt encryption, so uploads skip the export compliance question.
 
 `archive.sh` makes one archive and `export.sh` exports it for the channel that its export options name, so the Developer ID build (`build.sh`) and the App Store build share the same steps. To check a Mac App Store package locally without uploading it, run `just export-app-store`: it archives with your team from `Config/Signing.local.xcconfig`, lets Xcode pick or create your distribution certificates and profiles, and runs the same checks on `Lumen.pkg`.
+
+Mac App Store apps get their updates from the store only ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#software-requirements) 2.4.5), so the store's build must leave out Sparkle, which the Developer ID build embeds. `export.sh` refuses a store package that includes it; a store build without Sparkle isn't set up yet.
 
 ### One-time setup
 
@@ -179,5 +198,4 @@ Delete the local `.p12` files, `.p8`, and zip once they're stored.
 
 These are deliberately not set up yet:
 
-- **Sparkle updates.** Integrating [Sparkle](https://sparkle-project.org/documentation/) would add an EdDSA key pair, the public key in `Info.plist`, and an `appcast.xml` that this workflow generates and publishes.
 - **Homebrew cask.** Homebrew accepts only signed, notarized apps ([Acceptable Casks](https://docs.brew.sh/Acceptable-Casks)). With signed releases in place, a cask can be submitted and bumped automatically.

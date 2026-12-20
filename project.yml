@@ -6,6 +6,9 @@ options:
   developmentLanguage: en
   createIntermediateGroups: true
   groupSortPosition: top
+  # Sparkle, which updates Lumen outside the Mac App Store, is built from source with an
+  # arm64e slice; the script reuses its last build. See scripts/sparkle.sh.
+  preGenCommand: scripts/sparkle.sh
 
 configFiles:
   Debug: Config/Base.xcconfig
@@ -55,6 +58,8 @@ targets:
       - package: LumenKit
       - target: LumenSetup
       - target: LumenWidgets
+      - framework: Vendor/Sparkle/Sparkle.framework
+        embed: true
     entitlements:
       path: App/Lumen.entitlements
       properties:
@@ -77,6 +82,11 @@ targets:
           - $(AppIdentifierPrefix)$(LUMEN_BUNDLE_ID)
         com.apple.security.application-groups:
           - $(TeamIdentifierPrefix)$(LUMEN_BUNDLE_ID)
+        # Sparkle installs updates through its Installer XPC service, which a sandboxed app
+        # reaches through these two Mach services (sparkle-project.org/documentation/sandboxing).
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
     info:
       path: App/Info.plist
       properties:
@@ -97,6 +107,25 @@ targets:
           - _matterc._udp
           - _matterd._udp
           - _meshcop._udp
+        # Software updates with Sparkle (sparkle-project.org/documentation/customization).
+        # The feed and the key come from Config/Base.xcconfig; a fork clears them there.
+        SUFeedURL: $(LUMEN_UPDATE_FEED_URL)
+        SUPublicEDKey: $(LUMEN_UPDATE_PUBLIC_KEY)
+        # The app is sandboxed and already has network.client, so Sparkle needs only its
+        # installer service, not its downloader.
+        SUEnableInstallerLauncherService: true
+        # Every update is signed with the EdDSA key, and so is the feed: Sparkle checks the
+        # archive's signature before extracting it, and requires a signed feed that names
+        # this app's bundle identifier. If the feed's signature has failed for 20 days
+        # (SUSignedFeedFailureExpirationInterval's default), Sparkle falls back to showing
+        # the feed's updates without release notes or automatic installation, which keeps
+        # Sparkle's key rotation possible; the update itself must still carry a valid
+        # signature.
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
+        # Lumen asks nothing about the Mac beyond the update check itself.
+        SUEnableSystemProfiling: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(LUMEN_BUNDLE_ID)

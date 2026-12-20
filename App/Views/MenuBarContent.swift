@@ -8,6 +8,7 @@ import SwiftUI
 /// require for menu bar extras.
 struct MenuBarContent: View {
     @Environment(MatterStack.self) private var stack
+    @Environment(SoftwareUpdater.self) private var updater
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -44,6 +45,10 @@ struct MenuBarContent: View {
                     }
                 }
                 .accessibilityElement(children: .contain)
+            }
+
+            if let version = updater.pendingVersion {
+                PendingUpdateBanner(updater: updater, version: version)
             }
 
             footer
@@ -226,9 +231,11 @@ private struct SceneChip: View {
 
 #if DEBUG
     #Preview("Demo lights") {
+        let stack = MatterStack.demo()
         MenuBarContent()
-            .environment(MatterStack.demo())
+            .environment(stack)
             .environment(AppState())
+            .environment(SoftwareUpdater(stack: stack))
             .preferredColorScheme(.dark)
     }
 #endif

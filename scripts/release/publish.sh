@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Writes SHA-256 checksums of the release assets, attaches the assets and the checksums to
-# an existing GitHub release, adds download and verification instructions to its notes,
+# Writes SHA-256 checksums of the release assets, attaches the assets, the checksums and
+# the update feed (appcast.sh) to an existing GitHub release, adds download and verification instructions to its notes,
 # once, and publishes the release.
 #
 # Usage: scripts/release/publish.sh <tag> <dist directory>
@@ -26,6 +26,9 @@ files=("$dist"/*.dmg "$dist"/*.zip)
 # notarization ticket changes the disk image after package.sh made it.
 (cd "$dist" && shasum --algorithm 256 -- "${files[@]##*/}" >SHA256SUMS && cat SHA256SUMS)
 assets=("${files[@]}" "$dist"/SHA256SUMS)
+# The update feed isn't a download for people, so it has no checksum; Sparkle checks its
+# EdDSA signature instead.
+[ -f "$dist/appcast.xml" ] && assets+=("$dist/appcast.xml")
 # --clobber lets a rebuild replace the assets of the same release.
 gh release upload "$tag" "${assets[@]}" --clobber
 

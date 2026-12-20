@@ -41,6 +41,56 @@
         }
       }
     },
+    "Check for Updates…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить обновления…"
+          }
+        }
+      }
+    },
+    "Check for Updates Automatically" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматически проверять обновления"
+          }
+        }
+      }
+    },
+    "Check Now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить"
+          }
+        }
+      }
+    },
+    "Download and Install Automatically" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматически загружать и устанавливать"
+          }
+        }
+      }
+    },
+    "Last checked %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя проверка: %@"
+          }
+        }
+      }
+    },
     "%lld dBm" : {
       "localizations" : {
         "ru" : {
@@ -1278,6 +1328,16 @@
         }
       }
     },
+    "Lumen %@ Is Available" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступна версия Lumen %@"
+          }
+        }
+      }
+    },
     "Lumen asks the Matter registry for the device’s newest firmware, sending only its vendor, product and version numbers." : {
       "localizations" : {
         "ru" : {
@@ -1633,6 +1693,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нет"
+          }
+        }
+      }
+    },
+    "Not checked yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё не проверялось"
           }
         }
       }
@@ -2515,6 +2585,16 @@
         }
       }
     },
+    "Show the update" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать обновление"
+          }
+        }
+      }
+    },
     "Showing Sample Lights" : {
       "comment" : "Title of the card that explains the simulated sample lights while Lumen shows them.",
       "localizations" : {
@@ -3245,12 +3325,32 @@
         }
       }
     },
+    "Update to Lumen %@…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить Lumen до %@…"
+          }
+        }
+      }
+    },
     "Updated to version %@." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновлено до версии %@."
+          }
+        }
+      }
+    },
+    "Updates come from Lumen’s releases on GitHub and are signed by its developer. Automatic updates install when Lumen quits." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновления загружаются из выпусков Lumen на GitHub и подписаны его разработчиком. Автоматические обновления устанавливаются при выходе из Lumen."
           }
         }
       }

@@ -152,7 +152,9 @@ To build Lumen yourself, you also need Xcode 26.2 or later, [XcodeGen](https://g
 2. Open it and drag **Lumen** to **Applications**.
 3. Open Lumen from **Applications**, and allow it to find devices on your local network when macOS asks.
 
-The disk image is signed with Developer ID and notarized by Apple, so macOS opens it without a warning. Lumen doesn't update itself: to hear about new versions, watch the repository's releases on GitHub (**Watch → Custom → Releases**), then install the new disk image over the old app. Your lights, rooms, and keys are kept.
+The disk image is signed with Developer ID and notarized by Apple, so macOS opens it without a warning.
+
+Lumen keeps itself up to date: once a day it checks the latest release on GitHub and offers the new version with its release notes, and **Lumen → Check for Updates…** checks right away. The update is the release's disk image, which Lumen installs only if it carries the EdDSA signature of Lumen's releases and a valid code signature. **Lumen → Settings… → Software Update** turns the daily check off or lets Lumen install updates by itself when it quits. Your lights, rooms, and keys are kept. Version 2.2.1 and earlier don't update themselves; install the next version from its disk image once.
 
 To check that a download is the one this repository built, compare it with the release's checksums and its build attestation, made by GitHub Actions:
 
@@ -189,6 +191,8 @@ The `SHA256SUMS` of 2.2.0 doesn't match its disk image, because it was written b
    just generate
    open Lumen.xcodeproj
    ```
+
+   The first time, `just generate` also builds [Sparkle](https://sparkle-project.org), the update framework, from its source on GitHub into the git-ignored `Vendor` folder, which takes a minute (`scripts/sparkle.sh`). A build of your own doesn't update itself, because it has no update key; see [RELEASING.md](RELEASING.md).
 
 4. Select the **Lumen** scheme and run it (⌘R).
 

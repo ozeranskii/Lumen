@@ -28,11 +28,16 @@ enum ProjectLinks {
 struct AppInfoCommands: Commands {
     /// Lumen's lights, the person's or the sample ones.
     let stack: MatterStack
+    /// Lumen's updater, whose command follows About Lumen as in other Mac apps.
+    let updater: SoftwareUpdater
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Lumen") {
                 NSApp.orderFrontStandardAboutPanel(options: [.credits: Self.credits()])
+            }
+            if updater.isAvailable {
+                CheckForUpdatesButton(updater: updater)
             }
         }
         CommandGroup(replacing: .help) {

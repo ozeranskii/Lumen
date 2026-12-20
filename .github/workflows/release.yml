@@ -49,6 +49,11 @@ jobs:
           Lumen is distributed as source. Download the source code below, or check out this tag, and build it with Xcode, signed with your own Apple ID; a free Personal Team is enough. See [Building from source]($REPOSITORY_URL#building-from-source).
           NOTES
           } > notes.md
+          # Installed copies update from the latest release's feed (appcast.sh), so a
+          # release without a build carries the previous feed over unchanged.
+          if gh release download --pattern appcast.xml --dir feed; then
+            gh release upload "$TAG" feed/appcast.xml
+          fi
           gh release edit "$TAG" --notes-file notes.md --draft=false
 
   # Signs, notarizes and attaches the app once Developer ID signing is set up; skipped
@@ -72,3 +77,4 @@ jobs:
       APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
       APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}

@@ -25,7 +25,7 @@ struct LumenApp: App {
         .windowBackgroundDragBehavior(.enabled)
         .defaultSize(width: 1000, height: 660)
         .commands {
-            AppInfoCommands(stack: appDelegate.stack)
+            AppInfoCommands(stack: appDelegate.stack, updater: appDelegate.updater)
             SidebarCommands()
             LightCommands(stack: appDelegate.stack, appState: appDelegate.appState)
             LightSettingsCommands(appState: appDelegate.appState)
@@ -35,6 +35,7 @@ struct LumenApp: App {
             MenuBarContent()
                 .environment(appDelegate.stack)
                 .environment(appDelegate.appState)
+                .environment(appDelegate.updater)
         } label: {
             Label("Lumen", systemImage: appDelegate.stack.anyOn ? "lightbulb.2.fill" : "lightbulb.2")
         }
@@ -46,6 +47,7 @@ struct LumenApp: App {
                 MenuBarContent()
                     .environment(appDelegate.stack)
                     .environment(appDelegate.appState)
+                    .environment(appDelegate.updater)
                     .background(.regularMaterial, in: .rect(cornerRadius: Radius.card))
             }
             .windowStyle(.plain)
@@ -56,6 +58,7 @@ struct LumenApp: App {
         Settings {
             SettingsView()
                 .environment(appDelegate.stack)
+                .environment(appDelegate.updater)
         }
     }
 }
@@ -64,6 +67,8 @@ struct LumenApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let stack = DemoMode.stack()
     let appState = AppState()
+    /// Starts with Lumen, so that its scheduled checks run from launch.
+    private(set) lazy var updater = SoftwareUpdater(stack: stack)
 
     override init() {
         SettingsDefault.register()
@@ -84,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         stack.start()
+        _ = updater
         // The sample lights stay out of Siri's phrases and the person's snapshots.
         guard !DemoMode.isEnabled else {
             Task { await DemoMode.showLightsInWidgets(of: stack) }

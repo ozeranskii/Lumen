@@ -39,5 +39,19 @@
 	<string>© 2026 Sergei Ozeranskii</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Lumen finds and controls Matter lights on your home network.</string>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>$(LUMEN_UPDATE_FEED_URL)</string>
+	<key>SUPublicEDKey</key>
+	<string>$(LUMEN_UPDATE_PUBLIC_KEY)</string>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

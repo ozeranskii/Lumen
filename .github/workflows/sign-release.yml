@@ -28,6 +28,8 @@ on:
         required: false
       APP_STORE_CONNECT_ISSUER_ID:
         required: false
+      SPARKLE_PRIVATE_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -98,6 +100,13 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: scripts/release/notarize.sh "$RUNNER_TEMP/build/dist/Lumen-${TAG#v}.dmg"
+      # After stapling, which changes the disk image that the feed signs.
+      - name: Write the update feed
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/release/appcast.sh "$TAG" "$RUNNER_TEMP/build/dist"
       # Verify a download with: gh attestation verify Lumen-<version>.dmg --repo <owner>/Lumen
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
