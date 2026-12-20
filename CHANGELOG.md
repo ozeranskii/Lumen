@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.3.0](https://github.com/ozeranskii/Lumen/compare/v2.2.1...v2.3.0) (2026-12-20)
+
+
+### Features
+
+* update Lumen from its GitHub releases with Sparkle ([#45](https://github.com/ozeranskii/Lumen/issues/45)) ([3e78d7e](https://github.com/ozeranskii/Lumen/commit/3e78d7e3dca0019512c56ead24cd86ef7d5d4af0))
+
+
+### Bug Fixes
+
+* **release:** name the installer certificate by its hash for App Store exports ([#42](https://github.com/ozeranskii/Lumen/issues/42)) ([15c6e75](https://github.com/ozeranskii/Lumen/commit/15c6e759ede3cf77128ed76f485b26dd3853de6d))
+
 ## [2.2.1](https://github.com/ozeranskii/Lumen/compare/v2.2.0...v2.2.1) (2026-12-19)
 
 
