@@ -45,7 +45,8 @@ struct FirmwareEmulatorTests {
                 DevelopmentFirmware.key: requestor.image,
             ], forName: UserDefaults.argumentDomain)
         let root = URL.temporaryDirectory.appending(path: "LumenFirmwareTest-\(UUID())", directoryHint: .isDirectory)
-        let settings = try #require(UserDefaults(suiteName: "LumenFirmwareTest-\(UUID())"))
+        let scratch = TestDefaults()
+        let settings = try scratch.make()
         let stack = MatterStack(
             paths: AppPaths(root: root), keyStore: .inMemory(), registry: LightRegistry(defaults: settings),
             settings: settings)
@@ -53,6 +54,7 @@ struct FirmwareEmulatorTests {
             stack.shutdown()
             try? FileManager.default.removeItem(at: root)
             UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            withExtendedLifetime(scratch) {}
         }
 
         stack.start()

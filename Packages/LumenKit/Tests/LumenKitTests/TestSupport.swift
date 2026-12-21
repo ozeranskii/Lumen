@@ -4,6 +4,25 @@ import Testing
 
 @testable import LumenKit
 
+/// A user defaults domain that no other test shares, kept in a temporary folder that goes
+/// with the test.
+///
+/// A domain named like `LumenKitTests.<UUID>` would live in `~/Library/Preferences`, and
+/// `removePersistentDomain(forName:)` only empties it: its file stays, one per test run.
+/// A suite name that is an absolute path is that file instead, here in the folder.
+final class TestDefaults: Sendable {
+    let folder = URL.temporaryDirectory.appending(path: "LumenKitTests-\(UUID())", directoryHint: .isDirectory)
+    var suiteName: String { folder.appending(path: "Settings").path() }
+
+    func make() throws -> UserDefaults {
+        try #require(UserDefaults(suiteName: suiteName))
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
+
 /// What Lumen keeps between launches, for one test: keys in memory instead of the
 /// keychain, and files and settings that no other test shares.
 @MainActor
@@ -11,16 +30,16 @@ final class StoredState {
     let keyStore = KeyStore.inMemory()
     let paths = AppPaths(
         root: .temporaryDirectory.appending(path: "LumenKitTests-\(UUID())", directoryHint: .isDirectory))
-    let suiteName = "LumenKitTests.\(UUID().uuidString)"
+    private let defaults = TestDefaults()
+    var suiteName: String { defaults.suiteName }
     let settings: UserDefaults
 
     init() throws {
-        settings = try #require(UserDefaults(suiteName: suiteName))
+        settings = try defaults.make()
     }
 
     deinit {
         try? FileManager.default.removeItem(at: paths.root)
-        UserDefaults().removePersistentDomain(forName: suiteName)
     }
 
     var registry: LightRegistry { LightRegistry(defaults: settings) }

@@ -639,11 +639,10 @@ final class OTAProviderRequestTests {
     /// The image that `just test-firmware` passes to a debug build for the SDK's example devices.
     @Suite("Development firmware")
     struct DevelopmentFirmwareTests {
-        private let suiteName = "LumenKitTests.\(UUID().uuidString)"
+        private let scratch = TestDefaults()
 
         private func load(_ path: String?) throws -> DevelopmentFirmware? {
-            let defaults = try #require(UserDefaults(suiteName: suiteName))
-            defer { defaults.removePersistentDomain(forName: suiteName) }
+            let defaults = try scratch.make()
             defaults.set(path, forKey: DevelopmentFirmware.key)
             return DevelopmentFirmware.load(from: defaults)
         }

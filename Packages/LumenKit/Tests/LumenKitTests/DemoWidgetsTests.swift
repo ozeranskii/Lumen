@@ -5,7 +5,8 @@ import Testing
 
 @Suite("Demo widgets")
 struct DemoWidgetsTests {
-    private let suite = "LumenKitTests.\(UUID().uuidString)"
+    private let scratch = TestDefaults()
+    private var suite: String { scratch.suiteName }
     private let light = LightSnapshot(
         id: LightID(nodeID: 1, endpoint: 1), name: "Desk Lamp", capabilities: [.brightness, .colorTemperature])
 

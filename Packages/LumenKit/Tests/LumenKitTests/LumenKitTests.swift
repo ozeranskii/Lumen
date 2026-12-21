@@ -483,10 +483,10 @@ struct FabricTests {
 
 @Suite("Light registry")
 struct LightRegistryTests {
+    private let scratch = TestDefaults()
+
     private func makeRegistry() throws -> (LightRegistry, UserDefaults) {
-        let suite = "LumenKitTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = try scratch.make()
         return (LightRegistry(defaults: defaults), defaults)
     }
 
@@ -659,9 +659,9 @@ struct LightSnapshotTests {
     }
 
     @Test func storeKeepsOrderAndUpdatesInPlace() throws {
-        let suite = "LightSnapshotTests.\(UUID())"
-        defer { UserDefaults().removePersistentDomain(forName: suite) }
-        let store = LightSnapshotStore(suiteName: suite)
+        let scratch = TestDefaults()
+        defer { withExtendedLifetime(scratch) {} }
+        let store = LightSnapshotStore(suiteName: scratch.suiteName)
         let first = LightSnapshot(id: LightID(nodeID: 1, endpoint: 1), name: "A")
         let second = LightSnapshot(id: LightID(nodeID: 2, endpoint: 1), name: "B")
         #expect(store.store([first, second]))
@@ -675,11 +675,11 @@ struct LightSnapshotTests {
 
 #if DEBUG
     @Suite struct DevelopmentAttestationTests {
+        private let scratch = TestDefaults()
         private let defaults: UserDefaults
-        private let suite = "LumenKitTests.DevelopmentAttestation.\(UUID().uuidString)"
 
         init() throws {
-            defaults = try #require(UserDefaults(suiteName: suite))
+            defaults = try scratch.make()
         }
 
         @Test func trustsNothingWithoutLaunchArguments() {
@@ -695,7 +695,6 @@ struct LightSnapshotTests {
                 productAttestationAuthorities: [root], certificationDeclarationSigners: [signer]
             )
             #expect(DevelopmentAttestation.load(from: defaults) == expected)
-            defaults.removePersistentDomain(forName: suite)
         }
     }
 #endif
